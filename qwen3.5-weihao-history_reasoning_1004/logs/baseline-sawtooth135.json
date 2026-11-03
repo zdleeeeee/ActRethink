@@ -1,0 +1,83 @@
+{
+  "note": "Pre-optimisation baseline. Same config as the staging eval, same game contention. Compare a new run against this with parse_log.py / the same fields.",
+  "archived_in": "logs/server-through-2026-09-04.jsonl.gz (last run; 39 runs total in that archive)",
+  "git_baseline": "15f439e (weihao/sawtooth-context)",
+  "config": {
+    "model_path": "/mnt/e/gi_llava_bc700_mix_5epoch/step-400/",
+    "max_len": 131072,
+    "context_scheme": "sawtooth",
+    "cycle_images": 135,
+    "max_context_images": 15,
+    "idle_reset_secs": 10.0
+  },
+  "n_requests": 57208,
+  "n_episodes": 656,
+  "timing_ms": {
+    "total_ms": {
+      "mean": 319.9,
+      "p50": 315.7,
+      "p90": 406.7,
+      "p99": 497.2,
+      "max": 21651.1
+    },
+    "prefill_ms": {
+      "mean": 134.6,
+      "p50": 133.8,
+      "p90": 172.2,
+      "p99": 282.2,
+      "max": 670.8
+    },
+    "decode_ms": {
+      "mean": 171.1,
+      "p50": 173.1,
+      "p90": 232.0,
+      "p99": 328.6,
+      "max": 21848.5
+    },
+    "close_ms": {
+      "mean": 15.3,
+      "p50": 14.8,
+      "p90": 18.2,
+      "p99": 19.8,
+      "max": 21.6
+    },
+    "preprocess_ms": {
+      "mean": 2.8,
+      "p50": 2.5,
+      "p90": 4.0,
+      "p99": 5.0,
+      "max": 35.8
+    },
+    "parse_ms": {
+      "mean": 0.8,
+      "p50": 0.5,
+      "p90": 0.6,
+      "p99": 0.9,
+      "max": 2053.6
+    },
+    "prepare_ms": {
+      "mean": 0.4,
+      "p50": 0.4,
+      "p90": 0.5,
+      "p99": 2.1,
+      "max": 27.1
+    }
+  },
+  "speculative": {
+    "accept_rate": 0.5745,
+    "slot_accept": [
+      0.9394,
+      0.4953,
+      0.2888
+    ],
+    "n_generated": 20.7,
+    "n_drafted": 23.84,
+    "iters_per_turn": 7.947
+  },
+  "context": {
+    "max_kv": 126070,
+    "mean_kv": 52594,
+    "max_mtp_seq": 6109,
+    "n_prefill_tok_p50": 890
+  }
+}

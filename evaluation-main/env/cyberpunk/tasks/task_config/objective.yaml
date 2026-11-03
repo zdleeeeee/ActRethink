@@ -1,0 +1,17 @@
+QuestObjectiveSucceeded:
+  current:
+    save_name:
+    init_pos:
+    init_yaw:
+    target_objective_hash:
+    target_quest_hash:
+    prompt: "完成当前追踪任务目标。"
+    max_step: 300
+  find_car:
+    save_name: eval_find_car
+    init_pos:
+    init_yaw:
+    target_objective_hash: 971913977
+    target_quest_hash: 150337889
+    prompt: "找到雷菲尔德。"
+    max_step: 300

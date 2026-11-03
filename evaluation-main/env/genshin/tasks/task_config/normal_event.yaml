@@ -1,0 +1,31 @@
+NormalEvent:
+  task1:
+    init_pos: [2258.7903, 215.94656, -886.3703]
+    rot: 103.664
+    prompt: 前往合成台合成史莱姆原浆
+    max_step: 200
+    end_events: ["CombineNotifyEvent"]
+  task2:
+    init_pos: [2249.0378, 216.04474, -886.7995]
+    rot: 293.283
+    prompt: 前往灶台烹饪甜甜花酿鸡
+    max_step: 200
+    end_events: ["PlayerCookNotifyEvent"]
+  task3:
+    init_pos: [2249.0378, 216.04474, -886.7995]
+    rot: 293.283
+    prompt: 打开角色界面，升级安柏的圣遗物
+    max_step: 200
+    end_events: ["ReliquaryUpgradeNotifyEvent"]
+  task4:
+    init_pos: [2249.0378, 216.04474, -886.7995]
+    rot: 293.283
+    prompt: 打开角色界面，升级安柏的武器
+    max_step: 200
+    end_events: ["WeaponUpgradeNotifyEvent"]
+  task5:
+    init_pos: [2225.1401, 209.9897, -921.91034]
+    rot: 261.71
+    prompt: 前往铁匠处锻造精锻用魔矿
+    max_step: 200
+    end_events: ["ForgeQueueDataNotifyEvent"]

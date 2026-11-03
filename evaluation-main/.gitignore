@@ -1,0 +1,80 @@
+# Ignore JSON files
+# *.json
+
+# Ignore JSONL files
+*.jsonl
+
+# Ignore MP4 video files
+*.mp4
+
+# Ignore VSCode settings folder
+.vscode/
+
+# Ignore Parquet files
+*.parquet
+
+# Ignore Python cache files and directories
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Ignore execution data files
+execution_data/
+
+# Ignore Cyberpunk docs
+cyberpunk/docs/
+
+# Ignore local research docs
+docs/
+
+# Ignore Cyberpunk scripts
+cyberpunk/scripts/
+
+# Ignore local Claude instructions
+CLAUDE.md
+
+# Ignore temporary and log files
+*.log
+*.tmp
+.env
+.env.*
+!.env.example
+
+# Ignore machine-local Cyberpunk paths
+env/cyberpunk/local_paths.json
+env/cyberpunk/saves/死城/
+env/cyberpunk/saves/猎物何时来/
+env/cyberpunk/saves/高级动物/
+
+# Ignore bundled CET release binaries; keep env/cyberpunk/cet/README.md tracked.
+env/cyberpunk/cet/bin/
+
+# Ignore Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Ignore system files
+.DS_Store
+Thumbs.db
+
+test/
+test*.py
+*.egg-info
+task_results/
+.env_*
+.codex*
+tools/
+
+# Ignore PyInstaller build artifacts
+build/
+*.spec
+dist/*
+!dist/
+
+raw_data/
+output/
+others/
+.claude/
+
+# Machine-local evaluation commands
+/test_eval.txt
+test*

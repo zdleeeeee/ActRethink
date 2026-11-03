@@ -1,0 +1,411 @@
+CollectGarbage:
+  task1:
+    init_pos: [2595, 226, -1571]
+    rot: 26
+    prompt: 靠近并拾取前方的红色日落果
+    object_id: 100002
+    max_step: 50
+    target_pos: [2596.7205, 229.11125, -1554.4088]
+  task2:
+    init_pos: [2402, 210, -1109]
+    rot: 316
+    prompt: 靠近并拾取前方的蓝色小灯草
+    object_id: 100055
+    max_step: 50
+    target_pos: [2390.136, 212.16599, -1097.4507]
+  task3:
+    init_pos: [1943.2211, 221.14398, -1102.9576]
+    rot: 271.464
+    prompt: 靠近并拾取前方的蓝色风神瞳
+    object_id: 107001
+    max_step: 50
+    target_pos: [1928.3699, 220.46967, -1106.4778]
+  task4:
+    init_pos: [2226.287, 203.6326, -1097.7578]
+    rot: 13.129064
+    prompt: 靠近并采摘左前方的黄色树莓
+    object_id: 100051
+    max_step: 50
+    target_pos: [2223.2556, 203.80197, -1086.3086]
+  task5:
+    init_pos: [2604.3, 231.42477, -1513.6425]
+    rot: 30
+    prompt: 靠近并采摘前方的蓝色薄荷
+    object_id: 100016
+    max_step: 50
+    target_pos: [2613.213, 232.7596, -1503.7019]
+  task6:
+    init_pos: [2340.0347, 206.29758, -1145.0448]
+    rot: 273
+    prompt: 靠近并采摘左侧的嘟嘟莲
+    object_id: 100056
+    max_step: 50
+    target_pos: [2340.6746, 205.35443, -1152.0692]
+  task7:
+    init_pos: [2645.804, 226.15826, -1406.5615]
+    rot: 317
+    prompt: 靠近并采摘左前方的黄色甜甜花
+    object_id: 100012
+    max_step: 50
+    target_pos: [2637.3872, 224.57056, -1403.3402]
+  task8:
+    init_pos: [1978.1289, 220.25233, -561.8145]
+    max_step: 50
+    object_id: 100056
+    prompt: 采集嘟嘟莲
+    rot: 50.29696
+    target_pos: [1985.281, 222.111, -556.02]
+  task9:
+    init_pos: [1611.5615, 199.63986, -404.6756]
+    max_step: 50
+    object_id: 100056
+    prompt: 采集嘟嘟莲
+    rot: 72.81411
+    target_pos: [1624.226, 202.94, -395.999]
+  task10:
+    init_pos: [2579.5256, 356.97137, -1688.2258]
+    max_step: 50
+    object_id: 100023
+    prompt: 采集塞西莉亚花
+    rot: 132.41676
+    target_pos: [2587.761, 363.933, -1695.544]
+  task11:
+    init_pos: [2601.9524, 373.20578, -1750.8885]
+    max_step: 50
+    object_id: 100023
+    prompt: 采集塞西莉亚花
+    rot: 50.846275
+    target_pos: [2611.064, 376.413, -1745.358]
+  task12:
+    init_pos: [2315.0444, 211.66974, -1183.6295]
+    max_step: 50
+    object_id: 100055
+    prompt: 采集小灯草
+    rot: 351.24362
+    target_pos: [2315.301, 214.009, -1166.209]
+  task13:
+    init_pos: [2013.48, 224.183, -1531.81]
+    max_step: 50
+    object_id: 100055
+    prompt: 采集小灯草
+    rot: 208.43
+    target_pos: [2011.827, 224.183, -1537.774]
+  task14:
+    init_pos: [2190.6477, 212.73116, -876.81384]
+    max_step: 50
+    object_id: 100025
+    prompt: 采集前方墙上的慕风蘑菇
+    rot: 329.63287
+    target_pos: [2196.916992, 221.174957, -881.408691]
+  task15:
+    init_pos: [2927.4346, 273.3613, -1249.8356]
+    max_step: 50
+    object_id: 100022
+    prompt: 采集落落莓
+    rot: 92.49122
+    target_pos: [2943.213, 275.882, -1246.305]
+  task16:
+    init_pos: [1949.5028, 270.61252, -225.93106]
+    max_step: 50
+    object_id: 100021
+    prompt: 采集钩钩果
+    rot: 356.38538
+    target_pos: [1948.302, 275.093, -218.61]
+  task17:
+    init_pos: [1919.7938, 195.24432, -1355.2418]
+    max_step: 50
+    object_id: 100024
+    prompt: 采集风车菊
+    rot: 49.291664
+    target_pos: [1930.236328, 196.37439, -1342.823975]
+  task18:
+    init_pos: [2840.9565, 213.55856, 83.73706]
+    max_step: 50
+    object_id: 100024
+    prompt: 采集风车菊
+    rot: 43.30943
+    target_pos: [2847.214844, 215.720947, 91.662056]
+  task19:
+    init_pos: [2151.275, 213.49669, -594.16516]
+    rot: 130.84567
+    prompt: 击打铁矿石，拾取掉落的铁矿石
+    object_id: 101002
+    max_step: 75
+  task20:
+    init_pos: [2041.1447, 226.01648, -1519.8982]
+    rot: 351.58423
+    prompt: 切换角色为凯亚，对前方的树木使用普通攻击以获得掉落的木材
+    object_id: 101307
+    max_step: 50
+  task21:
+    init_pos: [875.63, 208.850494, 280.03]
+    max_step: 50
+    object_id: 100029
+    prompt: 采集霓裳花
+    rot: 226.32
+    target_pos: [876.295105, 208.850494, 275.890717]
+    ood: 1
+  task22:
+    init_pos: [1036.9766, 205.91628, 375.2202]
+    max_step: 50
+    object_id: 100029
+    prompt: 采集霓裳花
+    rot: 334.48346
+    target_pos: [1026.090942, 207.322418, 366.648102]
+    ood: 1
+  task23:
+    init_pos: [606.3328, 200.09447, -45.287914]
+    max_step: 50
+    object_id: 100033
+    prompt: 采集星螺
+    rot: 247.56248
+    target_pos: [592.802, 202.956, -45.789]
+    ood: 1
+  task24:
+    init_pos: [1605.4099, 283.78543, 637.79346]
+    max_step: 50
+    object_id: 100031
+    prompt: 采集清心
+    rot: 196.9744
+    target_pos: [1601.291, 290.575, 626.391]
+    ood: 1
+  task25:
+    init_pos: [-513.70764, 249.0346, 460.43597]
+    max_step: 50
+    object_id: 100030
+    prompt: 采集琉璃百合
+    rot: 60.662857
+    target_pos: [-499.377, 251.037, 466.362]
+    ood: 1
+  task26:
+    init_pos: [-70.92675, 213.30464, -660.3113]
+    max_step: 50
+    object_id: 100034
+    prompt: 采集琉璃袋
+    rot: 228.8522
+    target_pos: [-75.64, 216.922, -667.546]
+    ood: 1
+  task27:
+    init_pos: [655.6347, 183.45709, 1114.2146]
+    max_step: 50
+    object_id: 100027
+    prompt: 采集绝云椒椒
+    rot: 172.6609
+    target_pos: [658.606, 189.286, 1101.582]
+    ood: 1
+  task28:
+    init_pos: [540.6423, 375, 1402.8792]
+    rot: 294.50302
+    prompt: 攀爬并拾取前方山顶的白色植物清心
+    object_id: 100031
+    max_step: 100
+    ood: 1
+  task29:
+    init_pos: [-603.0033, 315, 826.6123]
+    rot: 179.91211
+    prompt: 拾取清心
+    object_id: 100031
+    max_step: 50
+    ood: 1
+  task30:
+    init_pos: [-2478.8015, 461, -4401.8213]
+    rot: 327.74316
+    prompt: 靠近并拾取前方的紫色雷神瞳
+    object_id: 107014
+    max_step: 50
+    ood: 1
+  task31:
+    init_pos: [-2771.7578, 225, -4450.221]
+    rot: 136.51479
+    prompt: 靠近并拾取石柱上方的紫色雷神瞳
+    object_id: 107014
+    max_step: 150
+    ood: 1
+  task32:
+    init_pos: [-2803.8188, 235, -4487.869]
+    rot: 258.26898
+    prompt: 靠近并采摘前方的黄色树莓
+    object_id: 100051
+    max_step: 50
+    ood: 1
+  task33:
+    init_pos: [740.66406, 254.34494, -279.3851]
+    rot: 204.09377
+    prompt: 拾取岩神瞳
+    object_id: 107003
+    max_step: 50
+    ood: 1
+  task34:
+    init_pos: [438.59, 200.35529, -469.15152]
+    rot: 105.51591
+    prompt: 靠近并采摘前方沙滩上的蓝色贝壳
+    object_id: 100033
+    max_step: 50
+    ood: 1
+  task35:
+    init_pos: [663.64056, 200.1617, 20.95589]
+    rot: 279.96216
+    prompt: 靠近并拾取前方的黄色岩神瞳
+    object_id: 107003
+    max_step: 50
+    ood: 1
+  task36:
+    init_pos: [-3679.3848, 202.77748, -2198.181]
+    rot: 160.25148
+    prompt: 采摘前方的紫色植物鸣草
+    object_id: 101205
+    max_step: 50
+    ood: 1
+  task37:
+    init_pos: [-3744.36, 279.424, -2990.43]
+    max_step: 50
+    object_id: 100012
+    prompt: 采集甜甜花
+    rot: 165.94
+    target_pos: [-3744.753, 279.424, -2994.158]
+  task38:
+    init_pos: [-4691.59, 204.881, -3804.5]
+    max_step: 50
+    object_id: 100016
+    prompt: 采集薄荷
+    rot: 213.17
+    target_pos: [-4692.218, 204.881, -3808.764]
+  task39:
+    init_pos: [-4706.25, 225.737, -3762.78]
+    max_step: 50
+    object_id: 100016
+    prompt: 采集薄荷
+    rot: 31.33
+    target_pos: [-4709.719, 225.737, -3761.45]
+  task40:
+    init_pos: [-4731.99, 222.758, -3751.08]
+    max_step: 50
+    object_id: 100016
+    prompt: 采集薄荷
+    rot: 69.99
+    target_pos: [-4737.587, 222.758, -3749.911]
+  task41:
+    init_pos: [246.33, 215.535, 70.69]
+    max_step: 50
+    object_id: 100002
+    prompt: 采集日落果
+    rot: 333.81
+    target_pos: [245.096, 215.535, 76.985]
+  task42:
+    init_pos: [1433.79, 219.482, 637.72]
+    max_step: 50
+    object_id: 100002
+    prompt: 采集日落果
+    rot: 63.63
+    target_pos: [1430.604, 219.482, 643.084]
+  task43:
+    init_pos: [1515.85, 244.223, 734.17]
+    max_step: 50
+    object_id: 100002
+    prompt: 采集日落果
+    rot: 95.3
+    target_pos: [1511.908, 244.223, 734.641]
+  task44:
+    init_pos: [-843.74, 159.342, 1338.67]
+    max_step: 50
+    object_id: 100012
+    prompt: 采集甜甜花
+    rot: 225.48
+    target_pos: [-840.648, 159.342, 1337.282]
+  task45:
+    init_pos: [-835.07, 159.133, 1185.76]
+    max_step: 50
+    object_id: 100012
+    prompt: 采集甜甜花
+    rot: 145.76
+    target_pos: [-835.362, 159.133, 1180.972]
+  task46:
+    init_pos: [1288.07, 203.0, 984.94]
+    max_step: 50
+    object_id: 100015
+    prompt: 采集金鱼草
+    rot: 299.3
+    target_pos: [1293.748, 203.0, 987.616]
+  task47:
+    init_pos: [1401.07, 202.976, 935.58]
+    max_step: 50
+    object_id: 100015
+    prompt: 采集金鱼草
+    rot: 64.07
+    target_pos: [1397.544, 202.976, 937.382]
+  task48:
+    init_pos: [1705.1176, 204.92795, -465.89212]
+    max_step: 50
+    object_id: 100025
+    prompt: 采集慕风蘑菇
+    rot: 290.68515
+    target_pos: [1702.112305, 205.938126, -468.023621]
+  task49:
+    init_pos: [2073.268, 210.24512, -1273.4974]
+    rot: 359
+    prompt: 靠近并拾取前方的蓝色风神瞳
+    object_id: 107001
+    max_step: 50
+    target_pos: [2071.6782, 204.27356, -1263.9191]
+  task50:
+    init_pos: [1856.1775, 195.25479, -1331.999]
+    rot: 159.22423
+    prompt: 爬上右侧的石柱，到达最高处后收集位于左侧空中的蓝色风神瞳
+    object_id: 107001
+    max_step: 300
+    target_pos: [1862.21, 197.1027, -1348.3619]
+  task51:
+    init_pos: [1711.4655, 201.04132, -285.75372]
+    rot: 276.0509
+    prompt: 切换角色为凯亚，不断释放E技能冻结水面，以收集前方浮在水面上的风神瞳
+    object_id: 107001
+    max_step: 300
+    target_pos: [1682.4677, 198.83932, -281.00888]
+  task52:
+    init_pos: [1481.9249, 268.76282, -1617.8451]
+    rot: 321.22806
+    prompt: 收集前方飘在空中的风神瞳
+    object_id: 107001
+    max_step: 50
+    target_pos: [1472.6483, 258.52332, -1597.3652]
+  task53:
+    init_pos: [2542.9502, 218.10466, 373.43973]
+    rot: 128.31325
+    prompt: 激活元素方碑，沿着风场飞行收集风神瞳
+    object_id: 107001
+    max_step: 200
+    target_pos: [2592.5195, 248.03009, 338.1742]
+  task54:
+    init_pos: [1905.4147, 252.16405, -836.2879]
+    rot: 98.59981
+    prompt: 收集风种子以激发风场，收集飞在空中的风神瞳
+    object_id: 107001
+    max_step: 400
+    target_pos: [1932.3718, 265.5229, -841.5341]
+  task10001:
+    init_pos: [1856.1775, 195.25479, -1331.999]
+    rot: 159.22423
+    prompt: 收集位于空中的风神瞳
+    object_id: 107001
+    max_step: 300
+    target_pos: [1862.21, 197.1027, -1348.3619]
+  task10002:
+    init_pos: [1711.4655, 201.04132, -285.75372]
+    rot: 276.0509
+    prompt: 收集前方浮在水面上的风神瞳
+    object_id: 107001
+    max_step: 300
+    target_pos: [1682.4677, 198.83932, -281.00888]
+  task10003:
+    init_pos: [2151.275, 213.49669, -594.16516]
+    rot: 130.84567
+    prompt: 收集铁矿石
+    object_id: 101002
+    max_step: 75
+  task10004:
+    init_pos: [1905.4147, 252.16405, -836.2879]
+    rot: 98.59981
+    prompt: 收集在空中的风神瞳
+    object_id: 107001
+    max_step: 400
+    target_pos: [1932.3718, 265.5229, -841.5341]

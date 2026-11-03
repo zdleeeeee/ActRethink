@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qwen35-infer"
+version = "0.1.0"
+requires-python = ">=3.10,<3.14"
+dynamic = ["dependencies"]
+
+[project.scripts]
+qwen35-server = "server:main"
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements-inference.txt"]}
+
+[tool.setuptools]
+py-modules = [
+    "infer", "kernels", "server", "attention_backend", "runtime_defaults",
+    "cpu_layout", "prefill_graph", "inplace_sliding", "sliding_kernels",
+    "decode_dequant", "decode_gemm_bk", "decode_gemm_tp4", "decode_preamble_graph",
+    "gdn_norm_t4", "gdn_t4_candidate", "spec_sampler_split", "spec_sampler_exact_parallel",
+]

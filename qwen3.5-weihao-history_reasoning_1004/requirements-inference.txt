@@ -1,0 +1,17 @@
+# Runtime versions used by the validated GH200 build. Install torch from cu129 first.
+torch==2.8.0
+torchvision==0.23.0
+triton==3.4.0
+transformers==5.14.1
+tokenizers==0.22.2
+flash-linear-attention==0.5.2
+fla-core==0.5.2
+safetensors==0.8.0
+Pillow==11.3.0
+numpy==2.2.6
+fastapi==0.141.1
+uvicorn==0.52.4
+huggingface-hub==1.29.0
+einops==0.8.2
+orjson==3.12.0
+# causal-conv1d and FA3 are compiled separately by install_inference.sh.

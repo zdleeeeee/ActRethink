@@ -1,0 +1,20 @@
+PickupItem:
+  money:
+    save_name:
+    init_pos:
+    init_yaw:
+    target_item_id: Items.money
+    target_quantity: 1
+    quantity_mode: inventory_delta
+    prompt: "获取金钱。"
+    max_step: 120
+  kyubi:
+    save_name:
+    init_pos:
+    init_yaw:
+    target_item_id: Items.Preset_Nova_Pimp 
+    target_item_prefix: Items.Preset_Nova_
+    target_quantity: 1
+    quantity_mode: event
+    prompt: "拾取当前场景中名为Nova的物品。"
+    max_step: 120

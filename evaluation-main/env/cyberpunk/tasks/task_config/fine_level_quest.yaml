@@ -1,0 +1,3809 @@
+# Independent fine-level suite; YAML order is execution order.
+# Source: cyberpunk_objectives - Sheet1.csv; only is_eval_ckpt=1, in CSV order.
+# Save copies use fine_level__ names so original saves are never replaced.
+FineLevelQuest:
+  00_救人:
+    enabled: true
+    save_name: fine_level__00_救人
+    source_save_name: 00_救人
+    selection_csv_row: 2
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“等待并且不要被发现”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 救人
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/00_救人_10_等待并且不要被发现
+      title: 等待并且不要被发现
+      journal_path: quests/main_quest/prologue/q001_intro/mission0/wait_until_scavs_pass_you
+      objective_hash: 2454261564
+      quest_hash: 771252797
+    start_objective:
+      title: 跟随杰克
+      journal_path: quests/main_quest/prologue/q001_intro/premission0/02_follow_jackie
+      objective_hash: 3499173183
+      quest_hash: 771252797
+  00_救人_10_等待并且不要被发现:
+    enabled: true
+    save_name: fine_level__00_救人_10_等待并且不要被发现
+    source_save_name: 00_救人_10_等待并且不要被发现
+    selection_csv_row: 13
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和杰克交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 救人
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/00_救人_17_和杰克交谈
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q001_intro/mission0/talk_jackie
+      objective_hash: 3768706461
+      quest_hash: 771252797
+    start_objective:
+      title: 等待并且不要被发现
+      journal_path: quests/main_quest/prologue/q001_intro/mission0/wait_until_scavs_pass_you
+      objective_hash: 2454261564
+      quest_hash: 771252797
+  00_救人_17_和杰克交谈:
+    enabled: true
+    save_name: fine_level__00_救人_17_和杰克交谈
+    source_save_name: 00_救人_17_和杰克交谈
+    selection_csv_row: 20
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和杰克坐车回去”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 救人
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/00_救人_22_和杰克坐车回去
+      title: 和杰克坐车回去
+      journal_path: quests/main_quest/prologue/q001_intro/ride_to_mb/03_ride_w_jackie
+      objective_hash: 1838174217
+      quest_hash: 771252797
+    start_objective:
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q001_intro/mission0/talk_jackie
+      objective_hash: 3768706461
+      quest_hash: 771252797
+  00_救人_22_和杰克坐车回去:
+    enabled: true
+    save_name: fine_level__00_救人_22_和杰克坐车回去
+    source_save_name: 00_救人_22_和杰克坐车回去
+    selection_csv_row: 25
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“下车”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 救人
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/00_救人_24_下车
+      title: 下车
+      journal_path: quests/main_quest/prologue/q001_intro/ride_to_mb/04_leave_the_car
+      objective_hash: 2994054212
+      quest_hash: 771252797
+    start_objective:
+      title: 和杰克坐车回去
+      journal_path: quests/main_quest/prologue/q001_intro/ride_to_mb/03_ride_w_jackie
+      objective_hash: 1838174217
+      quest_hash: 771252797
+  00_救人_24_下车:
+    enabled: true
+    save_name: fine_level__00_救人_24_下车
+    source_save_name: 00_救人_24_下车
+    selection_csv_row: 27
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和杰克见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 救人
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/01_义体大夫_00_和杰克见面
+      title: 和杰克见面
+      journal_path: quests/main_quest/prologue/q001_01_victor/megabuilding/go_to_jackie
+      objective_hash: 353622670
+      quest_hash: 1377961062
+    start_objective:
+      title: 下车
+      journal_path: quests/main_quest/prologue/q001_intro/ride_to_mb/04_leave_the_car
+      objective_hash: 2994054212
+      quest_hash: 771252797
+  01_义体大夫_00_和杰克见面:
+    enabled: true
+    save_name: fine_level__01_义体大夫_00_和杰克见面
+    source_save_name: 01_义体大夫_00_和杰克见面
+    selection_csv_row: 31
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和杰克交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 义体大夫
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/01_义体大夫_01_和杰克交谈
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q001_01_victor/megabuilding/talk_jackie_person
+      objective_hash: 2440774498
+      quest_hash: 1377961062
+    start_objective:
+      title: 和杰克见面
+      journal_path: quests/main_quest/prologue/q001_01_victor/megabuilding/go_to_jackie
+      objective_hash: 353622670
+      quest_hash: 1377961062
+  01_义体大夫_01_和杰克交谈:
+    enabled: true
+    save_name: fine_level__01_义体大夫_01_和杰克交谈
+    source_save_name: 01_义体大夫_01_和杰克交谈
+    selection_csv_row: 32
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“坐进驾驶席”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 义体大夫
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/01_义体大夫_03_坐进驾驶席
+      title: 坐进驾驶席
+      journal_path: quests/main_quest/prologue/q001_01_victor/megabuilding/get_inside_car
+      objective_hash: 1953323520
+      quest_hash: 1377961062
+    start_objective:
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q001_01_victor/megabuilding/talk_jackie_person
+      objective_hash: 2440774498
+      quest_hash: 1377961062
+  01_义体大夫_03_坐进驾驶席:
+    enabled: true
+    save_name: fine_level__01_义体大夫_03_坐进驾驶席
+    source_save_name: 01_义体大夫_03_坐进驾驶席
+    selection_csv_row: 34
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和维克多交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 义体大夫
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/01_义体大夫_06_和维克多交谈
+      title: 和维克多交谈
+      journal_path: quests/main_quest/prologue/q001_01_victor/ripperdoc/talk_to_viktor
+      objective_hash: 2430379634
+      quest_hash: 1377961062
+    start_objective:
+      title: 坐进驾驶席
+      journal_path: quests/main_quest/prologue/q001_01_victor/megabuilding/get_inside_car
+      objective_hash: 1953323520
+      quest_hash: 1377961062
+  01_义体大夫_06_和维克多交谈:
+    enabled: true
+    save_name: fine_level__01_义体大夫_06_和维克多交谈
+    source_save_name: 01_义体大夫_06_和维克多交谈
+    selection_csv_row: 37
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和杰克交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 义体大夫
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/02_扬名立万
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q001_02_dex/dex/ask_jackie
+      objective_hash: 4030653304
+      quest_hash: 3890953698
+    start_objective:
+      title: 和维克多交谈
+      journal_path: quests/main_quest/prologue/q001_01_victor/ripperdoc/talk_to_viktor
+      objective_hash: 2430379634
+      quest_hash: 1377961062
+  02_扬名立万:
+    enabled: true
+    save_name: fine_level__02_扬名立万
+    source_save_name: 02_扬名立万
+    selection_csv_row: 39
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和杰克见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 扬名立万
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/03_拿货_00_和杰克见面
+      title: 和杰克见面
+      journal_path: quests/main_quest/prologue/q003_maelstrom/maelstrom_deal/01_meet_jackie
+      objective_hash: 1729257185
+      quest_hash: 796156855
+    start_objective:
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q001_02_dex/dex/ask_jackie
+      objective_hash: 4030653304
+      quest_hash: 3890953698
+  03_拿货_00_和杰克见面:
+    enabled: true
+    save_name: fine_level__03_拿货_00_和杰克见面
+    source_save_name: 03_拿货_00_和杰克见面
+    selection_csv_row: 44
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“联络军用科技特工梅瑞德斯·斯托特”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拿货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/03_拿货_03_联络军用科技特工梅瑞德斯·斯托特
+      title: 联络军用科技特工梅瑞德斯·斯托特
+      journal_path: quests/main_quest/prologue/q003_maelstrom/militech/01_call_militech
+      objective_hash: 3726754772
+      quest_hash: 796156855
+    start_objective:
+      title: 和杰克见面
+      journal_path: quests/main_quest/prologue/q003_maelstrom/maelstrom_deal/01_meet_jackie
+      objective_hash: 1729257185
+      quest_hash: 796156855
+  03_拿货_03_联络军用科技特工梅瑞德斯·斯托特:
+    enabled: true
+    save_name: fine_level__03_拿货_03_联络军用科技特工梅瑞德斯·斯托特
+    source_save_name: 03_拿货_03_联络军用科技特工梅瑞德斯·斯托特
+    selection_csv_row: 47
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“联络军用科技特工梅瑞德斯·斯托特”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拿货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/03_拿货_07_联络军用科技特工梅瑞德斯·斯托特
+      title: 联络军用科技特工梅瑞德斯·斯托特
+      journal_path: quests/main_quest/prologue/q003_maelstrom/militech/01_call_militech
+      objective_hash: 3726754772
+      quest_hash: 796156855
+    start_objective:
+      title: 联络军用科技特工梅瑞德斯·斯托特
+      journal_path: quests/main_quest/prologue/q003_maelstrom/militech/01_call_militech
+      objective_hash: 3726754772
+      quest_hash: 796156855
+  03_拿货_07_联络军用科技特工梅瑞德斯·斯托特:
+    enabled: true
+    save_name: fine_level__03_拿货_07_联络军用科技特工梅瑞德斯·斯托特
+    source_save_name: 03_拿货_07_联络军用科技特工梅瑞德斯·斯托特
+    selection_csv_row: 51
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“使用对讲机和漩涡帮交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拿货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/03_拿货_08_使用对讲机和漩涡帮交谈
+      title: 使用对讲机和漩涡帮交谈
+      journal_path: quests/main_quest/prologue/q003_maelstrom/maelstrom_deal/04a_talk_through_intercom
+      objective_hash: 3747021690
+      quest_hash: 796156855
+    start_objective:
+      title: 联络军用科技特工梅瑞德斯·斯托特
+      journal_path: quests/main_quest/prologue/q003_maelstrom/militech/01_call_militech
+      objective_hash: 3726754772
+      quest_hash: 796156855
+  03_拿货_08_使用对讲机和漩涡帮交谈:
+    enabled: true
+    save_name: fine_level__03_拿货_08_使用对讲机和漩涡帮交谈
+    source_save_name: 03_拿货_08_使用对讲机和漩涡帮交谈
+    selection_csv_row: 52
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“穿过维修管道”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拿货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/03_拿货_12_穿过维修管道
+      title: 穿过维修管道
+      journal_path: quests/main_quest/prologue/q003_maelstrom/03_escape/01_leave_office
+      objective_hash: 510173550
+      quest_hash: 796156855
+    start_objective:
+      title: 使用对讲机和漩涡帮交谈
+      journal_path: quests/main_quest/prologue/q003_maelstrom/maelstrom_deal/04a_talk_through_intercom
+      objective_hash: 3747021690
+      quest_hash: 796156855
+  03_拿货_12_穿过维修管道:
+    enabled: true
+    save_name: fine_level__03_拿货_12_穿过维修管道
+    source_save_name: 03_拿货_12_穿过维修管道
+    selection_csv_row: 56
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“逃离全食品工厂”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拿货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/03_拿货_14_逃离全食品工厂
+      title: 逃离全食品工厂
+      journal_path: quests/main_quest/prologue/q003_maelstrom/03_escape/03_escape_allfoods
+      objective_hash: 2687866588
+      quest_hash: 796156855
+    start_objective:
+      title: 穿过维修管道
+      journal_path: quests/main_quest/prologue/q003_maelstrom/03_escape/01_leave_office
+      objective_hash: 510173550
+      quest_hash: 796156855
+  03_拿货_14_逃离全食品工厂:
+    enabled: true
+    save_name: fine_level__03_拿货_14_逃离全食品工厂
+    source_save_name: 03_拿货_14_逃离全食品工厂
+    selection_csv_row: 58
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和杰克交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拿货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/03_拿货_19_和杰克交谈
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q003_maelstrom/maelstrom_end/finish
+      objective_hash: 911563359
+      quest_hash: 796156855
+    start_objective:
+      title: 逃离全食品工厂
+      journal_path: quests/main_quest/prologue/q003_maelstrom/03_escape/03_escape_allfoods
+      objective_hash: 2687866588
+      quest_hash: 796156855
+  03_拿货_19_和杰克交谈:
+    enabled: true
+    save_name: fine_level__03_拿货_19_和杰克交谈
+    source_save_name: 03_拿货_19_和杰克交谈
+    selection_csv_row: 63
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在 6:00 PM 到 6:00 AM 之间前往丽姿酒吧”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拿货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/04_情报
+      title: 在 6:00 PM 到 6:00 AM 之间前往丽姿酒吧
+      journal_path: quests/main_quest/prologue/q004_braindance/evelyn/go_to_nightclub
+      objective_hash: 2574759805
+      quest_hash: 1974078802
+    start_objective:
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q003_maelstrom/maelstrom_end/finish
+      objective_hash: 911563359
+      quest_hash: 796156855
+  04_情报:
+    enabled: true
+    save_name: fine_level__04_情报
+    source_save_name: 04_情报
+    selection_csv_row: 65
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随艾芙琳去 VIP 房间”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 情报
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/04_情报_03_跟随艾芙琳去 VIP 房间
+      title: 跟随艾芙琳去 VIP 房间
+      journal_path: quests/main_quest/prologue/q004_braindance/evelyn/follow_evelyn
+      objective_hash: 1344963866
+      quest_hash: 1974078802
+    start_objective:
+      title: 在 6:00 PM 到 6:00 AM 之间前往丽姿酒吧
+      journal_path: quests/main_quest/prologue/q004_braindance/evelyn/go_to_nightclub
+      objective_hash: 2574759805
+      quest_hash: 1974078802
+  04_情报_03_跟随艾芙琳去 VIP 房间:
+    enabled: true
+    save_name: fine_level__04_情报_03_跟随艾芙琳去 VIP 房间
+    source_save_name: 04_情报_03_跟随艾芙琳去 VIP 房间
+    selection_csv_row: 69
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和朱迪交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 情报
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/04_情报_06_和朱迪交谈
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/prologue/q004_braindance/evelyn/talk_with_judy
+      objective_hash: 2264341862
+      quest_hash: 1974078802
+    start_objective:
+      title: 跟随艾芙琳去 VIP 房间
+      journal_path: quests/main_quest/prologue/q004_braindance/evelyn/follow_evelyn
+      objective_hash: 1344963866
+      quest_hash: 1974078802
+  04_情报_06_和朱迪交谈:
+    enabled: true
+    save_name: fine_level__04_情报_06_和朱迪交谈
+    source_save_name: 04_情报_06_和朱迪交谈
+    selection_csv_row: 72
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和艾芙琳交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 情报
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/04_情报_08_和艾芙琳交谈
+      title: 和艾芙琳交谈
+      journal_path: quests/main_quest/prologue/q004_braindance/finale/talk_evelyn
+      objective_hash: 2836325818
+      quest_hash: 1974078802
+    start_objective:
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/prologue/q004_braindance/evelyn/talk_with_judy
+      objective_hash: 2264341862
+      quest_hash: 1974078802
+  04_情报_08_和艾芙琳交谈:
+    enabled: true
+    save_name: fine_level__04_情报_08_和艾芙琳交谈
+    source_save_name: 04_情报_08_和艾芙琳交谈
+    selection_csv_row: 74
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和杰克交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 情报
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_01_和杰克交谈
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q005_heist/the_plan/talk_jackie
+      objective_hash: 247922430
+      quest_hash: 1130542605
+    start_objective:
+      title: 和艾芙琳交谈
+      journal_path: quests/main_quest/prologue/q004_braindance/finale/talk_evelyn
+      objective_hash: 2836325818
+      quest_hash: 1974078802
+  05_偷货_01_和杰克交谈:
+    enabled: true
+    save_name: fine_level__05_偷货_01_和杰克交谈
+    source_save_name: 05_偷货_01_和杰克交谈
+    selection_csv_row: 79
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随德克斯特的保镖”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_04_跟随德克斯特的保镖
+      title: 跟随德克斯特的保镖
+      journal_path: quests/main_quest/prologue/q005_heist/the_plan/follow_bodyguard
+      objective_hash: 4100503327
+      quest_hash: 1130542605
+    start_objective:
+      title: 和杰克交谈
+      journal_path: quests/main_quest/prologue/q005_heist/the_plan/talk_jackie
+      objective_hash: 247922430
+      quest_hash: 1130542605
+  05_偷货_04_跟随德克斯特的保镖:
+    enabled: true
+    save_name: fine_level__05_偷货_04_跟随德克斯特的保镖
+    source_save_name: 05_偷货_04_跟随德克斯特的保镖
+    selection_csv_row: 82
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“参加简报会”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_06_参加简报会
+      title: 参加简报会
+      journal_path: quests/main_quest/prologue/q005_heist/the_plan/participate_briefing
+      objective_hash: 1000879899
+      quest_hash: 1130542605
+    start_objective:
+      title: 跟随德克斯特的保镖
+      journal_path: quests/main_quest/prologue/q005_heist/the_plan/follow_bodyguard
+      objective_hash: 4100503327
+      quest_hash: 1130542605
+  05_偷货_06_参加简报会:
+    enabled: true
+    save_name: fine_level__05_偷货_06_参加简报会
+    source_save_name: 05_偷货_06_参加简报会
+    selection_csv_row: 84
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“等待杰克去拿小平头”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_09_等待杰克去拿小平头
+      title: 等待杰克去拿小平头
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/wait_for_jackie_trunk
+      objective_hash: 560916095
+      quest_hash: 1130542605
+    start_objective:
+      title: 参加简报会
+      journal_path: quests/main_quest/prologue/q005_heist/the_plan/participate_briefing
+      objective_hash: 1000879899
+      quest_hash: 1130542605
+  05_偷货_09_等待杰克去拿小平头:
+    enabled: true
+    save_name: fine_level__05_偷货_09_等待杰克去拿小平头
+    source_save_name: 05_偷货_09_等待杰克去拿小平头
+    selection_csv_row: 87
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在前台登记”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_13_在前台登记
+      title: 在前台登记
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/check_in
+      objective_hash: 2155099385
+      quest_hash: 1130542605
+    start_objective:
+      title: 等待杰克去拿小平头
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/wait_for_jackie_trunk
+      objective_hash: 560916095
+      quest_hash: 1130542605
+  05_偷货_13_在前台登记:
+    enabled: true
+    save_name: fine_level__05_偷货_13_在前台登记
+    source_save_name: 05_偷货_13_在前台登记
+    selection_csv_row: 91
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随杰克”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_17_跟随杰克
+      title: 跟随杰克
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/follow_jackie
+      objective_hash: 3564845251
+      quest_hash: 1130542605
+    start_objective:
+      title: 在前台登记
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/check_in
+      objective_hash: 2155099385
+      quest_hash: 1130542605
+  05_偷货_17_跟随杰克:
+    enabled: true
+    save_name: fine_level__05_偷货_17_跟随杰克
+    source_save_name: 05_偷货_17_跟随杰克
+    selection_csv_row: 95
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“拿走控制芯片”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_24_拿走控制芯片
+      title: 拿走控制芯片
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/take_control_chip
+      objective_hash: 3044450138
+      quest_hash: 1130542605
+    start_objective:
+      title: 跟随杰克
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/follow_jackie
+      objective_hash: 3564845251
+      quest_hash: 1130542605
+  05_偷货_24_拿走控制芯片:
+    enabled: true
+    save_name: fine_level__05_偷货_24_拿走控制芯片
+    source_save_name: 05_偷货_24_拿走控制芯片
+    selection_csv_row: 102
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往赖宣的顶层公寓”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_27_前往赖宣的顶层公寓
+      title: 前往赖宣的顶层公寓
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/go_to_suite
+      objective_hash: 3422750802
+      quest_hash: 1130542605
+    start_objective:
+      title: 拿走控制芯片
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/take_control_chip
+      objective_hash: 3044450138
+      quest_hash: 1130542605
+  05_偷货_27_前往赖宣的顶层公寓:
+    enabled: true
+    save_name: fine_level__05_偷货_27_前往赖宣的顶层公寓
+    source_save_name: 05_偷货_27_前往赖宣的顶层公寓
+    selection_csv_row: 105
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往保险箱”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_29_前往保险箱
+      title: 前往保险箱
+      journal_path: quests/main_quest/prologue/q005_heist/03b_penthouse/open_cabinet
+      objective_hash: 2050767180
+      quest_hash: 1130542605
+    start_objective:
+      title: 前往赖宣的顶层公寓
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_undercover/go_to_suite
+      objective_hash: 3422750802
+      quest_hash: 1130542605
+  05_偷货_29_前往保险箱:
+    enabled: true
+    save_name: fine_level__05_偷货_29_前往保险箱
+    source_save_name: 05_偷货_29_前往保险箱
+    selection_csv_row: 107
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“到电梯那里去”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_38_到电梯那里去
+      title: 到电梯那里去
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_escape/04_get_to_lobby
+      objective_hash: 1095974846
+      quest_hash: 1130542605
+    start_objective:
+      title: 前往保险箱
+      journal_path: quests/main_quest/prologue/q005_heist/03b_penthouse/open_cabinet
+      objective_hash: 2050767180
+      quest_hash: 1130542605
+  05_偷货_38_到电梯那里去:
+    enabled: true
+    save_name: fine_level__05_偷货_38_到电梯那里去
+    source_save_name: 05_偷货_38_到电梯那里去
+    selection_csv_row: 116
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往大厅”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_43_前往大厅
+      title: 前往大厅
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_escape/15_enter_the_lobby
+      objective_hash: 2349293107
+      quest_hash: 1130542605
+    start_objective:
+      title: 到电梯那里去
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_escape/04_get_to_lobby
+      objective_hash: 1095974846
+      quest_hash: 1130542605
+  05_偷货_43_前往大厅:
+    enabled: true
+    save_name: fine_level__05_偷货_43_前往大厅
+    source_save_name: 05_偷货_43_前往大厅
+    selection_csv_row: 121
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“进入德拉曼”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_47_进入德拉曼
+      title: 进入德拉曼
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_escape/07_get_to_delamain
+      objective_hash: 3996194516
+      quest_hash: 1130542605
+    start_objective:
+      title: 前往大厅
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_escape/15_enter_the_lobby
+      objective_hash: 2349293107
+      quest_hash: 1130542605
+  05_偷货_47_进入德拉曼:
+    enabled: true
+    save_name: fine_level__05_偷货_47_进入德拉曼
+    source_save_name: 05_偷货_47_进入德拉曼
+    selection_csv_row: 125
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和德克斯特交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/05_偷货_49_和德克斯特交谈
+      title: 和德克斯特交谈
+      journal_path: quests/main_quest/prologue/q005_heist/return/talk_dex
+      objective_hash: 341621162
+      quest_hash: 1130542605
+    start_objective:
+      title: 进入德拉曼
+      journal_path: quests/main_quest/prologue/q005_heist/arasaka_escape/07_get_to_delamain
+      objective_hash: 3996194516
+      quest_hash: 1130542605
+  05_偷货_49_和德克斯特交谈:
+    enabled: true
+    save_name: fine_level__05_偷货_49_和德克斯特交谈
+    source_save_name: 05_偷货_49_和德克斯特交谈
+    selection_csv_row: 127
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随蜘蛛墨菲”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 偷货
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/06_我心如火_00_跟随蜘蛛墨菲
+      title: 跟随蜘蛛墨菲
+      journal_path: quests/main_quest/act_01/q101_01_firestorm/johnny/follow_spider_murphy
+      objective_hash: 4245605829
+      quest_hash: 657461329
+    start_objective:
+      title: 和德克斯特交谈
+      journal_path: quests/main_quest/prologue/q005_heist/return/talk_dex
+      objective_hash: 341621162
+      quest_hash: 1130542605
+  06_我心如火_00_跟随蜘蛛墨菲:
+    enabled: true
+    save_name: fine_level__06_我心如火_00_跟随蜘蛛墨菲
+    source_save_name: 06_我心如火_00_跟随蜘蛛墨菲
+    selection_csv_row: 131
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和陌生人交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 我心如火
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/07_黑梦_00_和陌生人交谈
+      title: 和陌生人交谈
+      journal_path: quests/main_quest/act_01/q101_resurrection/base/johnny_talk
+      objective_hash: 3998539667
+      quest_hash: 1336846915
+    start_objective:
+      title: 跟随蜘蛛墨菲
+      journal_path: quests/main_quest/act_01/q101_01_firestorm/johnny/follow_spider_murphy
+      objective_hash: 4245605829
+      quest_hash: 657461329
+  07_黑梦_00_和陌生人交谈:
+    enabled: true
+    save_name: fine_level__07_黑梦_00_和陌生人交谈
+    source_save_name: 07_黑梦_00_和陌生人交谈
+    selection_csv_row: 141
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“离开公寓”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 黑梦
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/07_黑梦_01_离开公寓
+      title: 离开公寓
+      journal_path: quests/main_quest/act_01/q101_resurrection/base/prepare_before_leave
+      objective_hash: 1674165884
+      quest_hash: 1336846915
+    start_objective:
+      title: 和陌生人交谈
+      journal_path: quests/main_quest/act_01/q101_resurrection/base/johnny_talk
+      objective_hash: 3998539667
+      quest_hash: 1336846915
+  07_黑梦_01_离开公寓:
+    enabled: true
+    save_name: fine_level__07_黑梦_01_离开公寓
+    source_save_name: 07_黑梦_01_离开公寓
+    selection_csv_row: 142
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和竹村见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 黑梦
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/07_黑梦_02_和竹村见面
+      title: 和竹村见面
+      journal_path: quests/main_quest/act_01/q101_resurrection/takemura/meet_with_takemura
+      objective_hash: 3046421523
+      quest_hash: 1336846915
+    start_objective:
+      title: 离开公寓
+      journal_path: quests/main_quest/act_01/q101_resurrection/base/prepare_before_leave
+      objective_hash: 1674165884
+      quest_hash: 1336846915
+  07_黑梦_02_和竹村见面:
+    enabled: true
+    save_name: fine_level__07_黑梦_02_和竹村见面
+    source_save_name: 07_黑梦_02_和竹村见面
+    selection_csv_row: 143
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和竹村交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 黑梦
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/07_黑梦_03_和竹村交谈
+      title: 和竹村交谈
+      journal_path: quests/main_quest/act_01/q101_resurrection/takemura/talk_takemura
+      objective_hash: 4166569493
+      quest_hash: 1336846915
+    start_objective:
+      title: 和竹村见面
+      journal_path: quests/main_quest/act_01/q101_resurrection/takemura/meet_with_takemura
+      objective_hash: 3046421523
+      quest_hash: 1336846915
+  07_黑梦_03_和竹村交谈:
+    enabled: true
+    save_name: fine_level__07_黑梦_03_和竹村交谈
+    source_save_name: 07_黑梦_03_和竹村交谈
+    selection_csv_row: 144
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和朱迪见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 黑梦
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物
+      title: 和朱迪见面
+      journal_path: quests/main_quest/act_01/q105_dollhouse/lizzies/meet_judy
+      objective_hash: 641321709
+      quest_hash: 2972821318
+    start_objective:
+      title: 和竹村交谈
+      journal_path: quests/main_quest/act_01/q101_resurrection/takemura/talk_takemura
+      objective_hash: 4166569493
+      quest_hash: 1336846915
+  08_高级动物:
+    enabled: true
+    save_name: fine_level__08_高级动物
+    source_save_name: 08_高级动物
+    selection_csv_row: 145
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和朱迪交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物_00_和朱迪交谈
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_dollhouse/lizzies/talk_judy
+      objective_hash: 1484014362
+      quest_hash: 2972821318
+    start_objective:
+      title: 和朱迪见面
+      journal_path: quests/main_quest/act_01/q105_dollhouse/lizzies/meet_judy
+      objective_hash: 641321709
+      quest_hash: 2972821318
+  08_高级动物_00_和朱迪交谈:
+    enabled: true
+    save_name: fine_level__08_高级动物_00_和朱迪交谈
+    source_save_name: 08_高级动物_00_和朱迪交谈
+    selection_csv_row: 146
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往超级摩天楼 H8”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物_03_前往超级摩天楼 H8
+      title: 前往超级摩天楼 H8
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/location
+      objective_hash: 3548301495
+      quest_hash: 2972821318
+    start_objective:
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_dollhouse/lizzies/talk_judy
+      objective_hash: 1484014362
+      quest_hash: 2972821318
+  08_高级动物_03_前往超级摩天楼 H8:
+    enabled: true
+    save_name: fine_level__08_高级动物_03_前往超级摩天楼 H8
+    source_save_name: 08_高级动物_03_前往超级摩天楼 H8
+    selection_csv_row: 149
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“乘坐电梯前往云顶”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物_04_乘坐电梯前往云顶
+      title: 乘坐电梯前往云顶
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/elevator
+      objective_hash: 3683986251
+      quest_hash: 2972821318
+    start_objective:
+      title: 前往超级摩天楼 H8
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/location
+      objective_hash: 3548301495
+      quest_hash: 2972821318
+  08_高级动物_04_乘坐电梯前往云顶:
+    enabled: true
+    save_name: fine_level__08_高级动物_04_乘坐电梯前往云顶
+    source_save_name: 08_高级动物_04_乘坐电梯前往云顶
+    selection_csv_row: 150
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在云顶的前台登记”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物_06_在云顶的前台登记
+      title: 在云顶的前台登记
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/go_reception
+      objective_hash: 565911055
+      quest_hash: 2972821318
+    start_objective:
+      title: 乘坐电梯前往云顶
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/elevator
+      objective_hash: 3683986251
+      quest_hash: 2972821318
+  08_高级动物_06_在云顶的前台登记:
+    enabled: true
+    save_name: fine_level__08_高级动物_06_在云顶的前台登记
+    source_save_name: 08_高级动物_06_在云顶的前台登记
+    selection_csv_row: 152
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“存放你的武器”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物_07_存放你的武器
+      title: 存放你的武器
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/weapons
+      objective_hash: 2462259476
+      quest_hash: 2972821318
+    start_objective:
+      title: 在云顶的前台登记
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/go_reception
+      objective_hash: 565911055
+      quest_hash: 2972821318
+  08_高级动物_07_存放你的武器:
+    enabled: true
+    save_name: fine_level__08_高级动物_07_存放你的武器
+    source_save_name: 08_高级动物_07_存放你的武器
+    selection_csv_row: 153
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“向汤姆打听艾芙琳的事情”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物_12_向汤姆打听艾芙琳的事情
+      title: 向汤姆打听艾芙琳的事情
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/talk_tom1
+      objective_hash: 2575567016
+      quest_hash: 2972821318
+    start_objective:
+      title: 存放你的武器
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/weapons
+      objective_hash: 2462259476
+      quest_hash: 2972821318
+  08_高级动物_12_向汤姆打听艾芙琳的事情:
+    enabled: true
+    save_name: fine_level__08_高级动物_12_向汤姆打听艾芙琳的事情
+    source_save_name: 08_高级动物_12_向汤姆打听艾芙琳的事情
+    selection_csv_row: 158
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往木头人的办公室”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物_13_前往木头人的办公室
+      title: 前往木头人的办公室
+      journal_path: quests/main_quest/act_01/q105_dollhouse/04_woodman/office
+      objective_hash: 3722642619
+      quest_hash: 2972821318
+    start_objective:
+      title: 向汤姆打听艾芙琳的事情
+      journal_path: quests/main_quest/act_01/q105_dollhouse/dollhouse/talk_tom1
+      objective_hash: 2575567016
+      quest_hash: 2972821318
+  08_高级动物_13_前往木头人的办公室:
+    enabled: true
+    save_name: fine_level__08_高级动物_13_前往木头人的办公室
+    source_save_name: 08_高级动物_13_前往木头人的办公室
+    selection_csv_row: 159
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和强尼交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/08_高级动物_17_和强尼交谈
+      title: 和强尼交谈
+      journal_path: quests/main_quest/act_01/q105_dollhouse/05_leave_dollhouse/03a_talk_johnny
+      objective_hash: 155022584
+      quest_hash: 2972821318
+    start_objective:
+      title: 前往木头人的办公室
+      journal_path: quests/main_quest/act_01/q105_dollhouse/04_woodman/office
+      objective_hash: 3722642619
+      quest_hash: 2972821318
+  08_高级动物_17_和强尼交谈:
+    enabled: true
+    save_name: fine_level__08_高级动物_17_和强尼交谈
+    source_save_name: 08_高级动物_17_和强尼交谈
+    selection_csv_row: 163
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和强尼交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 高级动物
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/09_裂头蚴2
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/00_talk_with_johnny
+      objective_hash: 3439859727
+      quest_hash: 189903109
+    start_objective:
+      title: 和强尼交谈
+      journal_path: quests/main_quest/act_01/q105_dollhouse/05_leave_dollhouse/03a_talk_johnny
+      objective_hash: 155022584
+      quest_hash: 2972821318
+  09_裂头蚴2:
+    enabled: true
+    save_name: fine_level__09_裂头蚴2
+    source_save_name: 09_裂头蚴2
+    selection_csv_row: 164
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往扭扭街”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 裂头蚴
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/10_垃圾场
+      title: 前往扭扭街
+      journal_path: quests/main_quest/act_01/q105_02_jigjig/jigjig/location
+      objective_hash: 4205852218
+      quest_hash: 4031805797
+    start_objective:
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/00_talk_with_johnny
+      objective_hash: 3439859727
+      quest_hash: 189903109
+  10_垃圾场:
+    enabled: true
+    save_name: fine_level__10_垃圾场
+    source_save_name: 10_垃圾场
+    selection_csv_row: 165
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和打手交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 垃圾场
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/10_垃圾场_02_和打手交谈
+      title: 和打手交谈
+      journal_path: quests/main_quest/act_01/q105_02_jigjig/jigjig/talk_goons
+      objective_hash: 861538546
+      quest_hash: 4031805797
+    start_objective:
+      title: 前往扭扭街
+      journal_path: quests/main_quest/act_01/q105_02_jigjig/jigjig/location
+      objective_hash: 4205852218
+      quest_hash: 4031805797
+  10_垃圾场_02_和打手交谈:
+    enabled: true
+    save_name: fine_level__10_垃圾场_02_和打手交谈
+    source_save_name: 10_垃圾场_02_和打手交谈
+    selection_csv_row: 168
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“审问指头哥”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 垃圾场
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/10_垃圾场_05_审问指头哥
+      title: 审问指头哥
+      journal_path: quests/main_quest/act_01/q105_02_jigjig/jigjig/evelyn
+      objective_hash: 4281393484
+      quest_hash: 4031805797
+    start_objective:
+      title: 和打手交谈
+      journal_path: quests/main_quest/act_01/q105_02_jigjig/jigjig/talk_goons
+      objective_hash: 861538546
+      quest_hash: 4031805797
+  10_垃圾场_05_审问指头哥:
+    enabled: true
+    save_name: fine_level__10_垃圾场_05_审问指头哥
+    source_save_name: 10_垃圾场_05_审问指头哥
+    selection_csv_row: 171
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和朱迪交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 垃圾场
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/11_祸不单行
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/00_talk_judy
+      objective_hash: 3294481521
+      quest_hash: 82370993
+    start_objective:
+      title: 审问指头哥
+      journal_path: quests/main_quest/act_01/q105_02_jigjig/jigjig/evelyn
+      objective_hash: 4281393484
+      quest_hash: 4031805797
+  11_祸不单行:
+    enabled: true
+    save_name: fine_level__11_祸不单行
+    source_save_name: 11_祸不单行
+    selection_csv_row: 172
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和朱迪交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 祸不单行
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/11_祸不单行_00_和朱迪交谈
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/00_talk_judy
+      objective_hash: 3294481521
+      quest_hash: 82370993
+    start_objective:
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/00_talk_judy
+      objective_hash: 3294481521
+      quest_hash: 82370993
+  11_祸不单行_00_和朱迪交谈:
+    enabled: true
+    save_name: fine_level__11_祸不单行_00_和朱迪交谈
+    source_save_name: 11_祸不单行_00_和朱迪交谈
+    selection_csv_row: 173
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“进入一个终端，找到欢爱夜之城的域”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 祸不单行
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/11_祸不单行_01_进入一个终端，找到欢爱夜之城的域
+      title: 进入一个终端，找到欢爱夜之城的域
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/01a_01_go_terminal
+      objective_hash: 449549263
+      quest_hash: 82370993
+    start_objective:
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/00_talk_judy
+      objective_hash: 3294481521
+      quest_hash: 82370993
+  11_祸不单行_01_进入一个终端，找到欢爱夜之城的域:
+    enabled: true
+    save_name: fine_level__11_祸不单行_01_进入一个终端，找到欢爱夜之城的域
+    source_save_name: 11_祸不单行_01_进入一个终端，找到欢爱夜之城的域
+    selection_csv_row: 174
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“找到网上的黑超梦贩子”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 祸不单行
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/11_祸不单行_03_找到网上的黑超梦贩子
+      title: 找到网上的黑超梦贩子
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/01a_03_underground
+      objective_hash: 454957714
+      quest_hash: 82370993
+    start_objective:
+      title: 进入一个终端，找到欢爱夜之城的域
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/01a_01_go_terminal
+      objective_hash: 449549263
+      quest_hash: 82370993
+  11_祸不单行_03_找到网上的黑超梦贩子:
+    enabled: true
+    save_name: fine_level__11_祸不单行_03_找到网上的黑超梦贩子
+    source_save_name: 11_祸不单行_03_找到网上的黑超梦贩子
+    selection_csv_row: 176
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“从贩子手里购买非法超梦”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 祸不单行
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/11_祸不单行_05_从贩子手里购买非法超梦
+      title: 从贩子手里购买非法超梦
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/01d_buy_braindance
+      objective_hash: 4029292012
+      quest_hash: 82370993
+    start_objective:
+      title: 找到网上的黑超梦贩子
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/01a_03_underground
+      objective_hash: 454957714
+      quest_hash: 82370993
+  11_祸不单行_05_从贩子手里购买非法超梦:
+    enabled: true
+    save_name: fine_level__11_祸不单行_05_从贩子手里购买非法超梦
+    source_save_name: 11_祸不单行_05_从贩子手里购买非法超梦
+    selection_csv_row: 178
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“带着朱迪穿过地下层”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 祸不单行
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/11_祸不单行_08_带着朱迪穿过地下层
+      title: 带着朱迪穿过地下层
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/braindance/escort_judy_01
+      objective_hash: 2766278382
+      quest_hash: 82370993
+    start_objective:
+      title: 从贩子手里购买非法超梦
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/06_finding_studio/01d_buy_braindance
+      objective_hash: 4029292012
+      quest_hash: 82370993
+  11_祸不单行_08_带着朱迪穿过地下层:
+    enabled: true
+    save_name: fine_level__11_祸不单行_08_带着朱迪穿过地下层
+    source_save_name: 11_祸不单行_08_带着朱迪穿过地下层
+    selection_csv_row: 181
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和朱迪交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 祸不单行
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/12_两生花
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_04_judys/judys/talk_judy
+      objective_hash: 3875055122
+      quest_hash: 1516877557
+    start_objective:
+      title: 带着朱迪穿过地下层
+      journal_path: quests/main_quest/act_01/q105_03_braindance_studio/braindance/escort_judy_01
+      objective_hash: 2766278382
+      quest_hash: 82370993
+  12_两生花:
+    enabled: true
+    save_name: fine_level__12_两生花
+    source_save_name: 12_两生花
+    selection_csv_row: 182
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和朱迪交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 两生花
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/12_两生花_05_和朱迪交谈
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_04_judys/judys/talk_judy
+      objective_hash: 3875055122
+      quest_hash: 1516877557
+    start_objective:
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_04_judys/judys/talk_judy
+      objective_hash: 3875055122
+      quest_hash: 1516877557
+  12_两生花_05_和朱迪交谈:
+    enabled: true
+    save_name: fine_level__12_两生花_05_和朱迪交谈
+    source_save_name: 12_两生花_05_和朱迪交谈
+    selection_csv_row: 188
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和汉兹先生交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 两生花
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/13_荒街老友
+      title: 和汉兹先生交谈
+      journal_path: quests/main_quest/act_01/q110_01_voodooboys/01_fixer/02_talk_to_fixer
+      objective_hash: 1631125406
+      quest_hash: 3997108866
+    start_objective:
+      title: 和朱迪交谈
+      journal_path: quests/main_quest/act_01/q105_04_judys/judys/talk_judy
+      objective_hash: 3875055122
+      quest_hash: 1516877557
+  13_荒街老友:
+    enabled: true
+    save_name: fine_level__13_荒街老友
+    source_save_name: 13_荒街老友
+    selection_csv_row: 190
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和竹村见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 猎物何时来
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/13_荒街老友_00_和竹村见面
+      title: 和竹村见面
+      journal_path: quests/main_quest/act_01/q112_01_old_friend/00_secret_meeting/00a_meet_takemura
+      objective_hash: 1462586288
+      quest_hash: 3514555831
+    start_objective:
+      title: 和汉兹先生交谈
+      journal_path: quests/main_quest/act_01/q110_01_voodooboys/01_fixer/02_talk_to_fixer
+      objective_hash: 1631125406
+      quest_hash: 3997108866
+  13_荒街老友_00_和竹村见面:
+    enabled: true
+    save_name: fine_level__13_荒街老友_00_和竹村见面
+    source_save_name: 13_荒街老友_00_和竹村见面
+    selection_csv_row: 191
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“去找和歌子”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 荒街老友
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/13_荒街老友_02_去找和歌子
+      title: 去找和歌子
+      journal_path: quests/main_quest/act_01/q112_01_old_friend/00c_wakako/00c_01_meet_wakako
+      objective_hash: 1648748456
+      quest_hash: 3514555831
+    start_objective:
+      title: 和竹村见面
+      journal_path: quests/main_quest/act_01/q112_01_old_friend/00_secret_meeting/00a_meet_takemura
+      objective_hash: 1462586288
+      quest_hash: 3514555831
+  13_荒街老友_02_去找和歌子:
+    enabled: true
+    save_name: fine_level__13_荒街老友_02_去找和歌子
+    source_save_name: 13_荒街老友_02_去找和歌子
+    selection_csv_row: 193
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和和歌子交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 荒街老友
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/13_荒街老友_03_和和歌子交谈
+      title: 和和歌子交谈
+      journal_path: quests/main_quest/act_01/q112_01_old_friend/00c_wakako/00c_03_talk_wakako
+      objective_hash: 115792203
+      quest_hash: 3514555831
+    start_objective:
+      title: 去找和歌子
+      journal_path: quests/main_quest/act_01/q112_01_old_friend/00c_wakako/00c_01_meet_wakako
+      objective_hash: 1648748456
+      quest_hash: 3514555831
+  13_荒街老友_03_和和歌子交谈:
+    enabled: true
+    save_name: fine_level__13_荒街老友_03_和和歌子交谈
+    source_save_name: 13_荒街老友_03_和和歌子交谈
+    selection_csv_row: 194
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和竹村交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 荒街老友
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/13_荒街老友_04_和竹村交谈
+      title: 和竹村交谈
+      journal_path: quests/main_quest/act_01/q112_01_old_friend/00c_wakako/00c_02_talk_takemura
+      objective_hash: 2495159911
+      quest_hash: 3514555831
+    start_objective:
+      title: 和和歌子交谈
+      journal_path: quests/main_quest/act_01/q112_01_old_friend/00c_wakako/00c_03_talk_wakako
+      objective_hash: 115792203
+      quest_hash: 3514555831
+  13_荒街老友_04_和竹村交谈:
+    enabled: true
+    save_name: fine_level__13_荒街老友_04_和竹村交谈
+    source_save_name: 13_荒街老友_04_和竹村交谈
+    selection_csv_row: 195
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往来生”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 荒街老友
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城
+      title: 前往来生
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/go_afterlife
+      objective_hash: 1985455823
+      quest_hash: 3062825933
+    start_objective:
+      title: 和竹村交谈
+      journal_path: quests/main_quest/act_01/q112_01_old_friend/00c_wakako/00c_02_talk_takemura
+      objective_hash: 2495159911
+      quest_hash: 3514555831
+  14_死城:
+    enabled: true
+    save_name: fine_level__14_死城
+    source_save_name: 14_死城
+    selection_csv_row: 196
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和罗格交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_00_和罗格交谈
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/talk_rogue
+      objective_hash: 699205662
+      quest_hash: 3062825933
+    start_objective:
+      title: 前往来生
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/go_afterlife
+      objective_hash: 1985455823
+      quest_hash: 3062825933
+  14_死城_00_和罗格交谈:
+    enabled: true
+    save_name: fine_level__14_死城_00_和罗格交谈
+    source_save_name: 14_死城_00_和罗格交谈
+    selection_csv_row: 197
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“等待罗格结束对话”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_01_等待罗格结束对话
+      title: 等待罗格结束对话
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/wait_for_rogue
+      objective_hash: 4044682404
+      quest_hash: 3062825933
+    start_objective:
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/talk_rogue
+      objective_hash: 699205662
+      quest_hash: 3062825933
+  14_死城_01_等待罗格结束对话:
+    enabled: true
+    save_name: fine_level__14_死城_01_等待罗格结束对话
+    source_save_name: 14_死城_01_等待罗格结束对话
+    selection_csv_row: 198
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和罗格交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_02_和罗格交谈
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/talk_rogue
+      objective_hash: 699205662
+      quest_hash: 3062825933
+    start_objective:
+      title: 等待罗格结束对话
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/wait_for_rogue
+      objective_hash: 4044682404
+      quest_hash: 3062825933
+  14_死城_02_和罗格交谈:
+    enabled: true
+    save_name: fine_level__14_死城_02_和罗格交谈
+    source_save_name: 14_死城_02_和罗格交谈
+    selection_csv_row: 199
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“收集 €$15000”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_03_收集 €$15000
+      title: 收集 €$15000
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/gather_money
+      objective_hash: 4085168528
+      quest_hash: 3062825933
+    start_objective:
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/talk_rogue
+      objective_hash: 699205662
+      quest_hash: 3062825933
+  14_死城_03_收集 €$15000:
+    enabled: true
+    save_name: fine_level__14_死城_03_收集 €$15000
+    source_save_name: 14_死城_03_收集 €$15000
+    selection_csv_row: 200
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往来生”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_04_前往来生
+      title: 前往来生
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/go_afterlife
+      objective_hash: 1985455823
+      quest_hash: 3062825933
+    start_objective:
+      title: 收集 €$15000
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/gather_money
+      objective_hash: 4085168528
+      quest_hash: 3062825933
+  14_死城_04_前往来生:
+    enabled: true
+    save_name: fine_level__14_死城_04_前往来生
+    source_save_name: 14_死城_04_前往来生
+    selection_csv_row: 201
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和罗格交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_05_和罗格交谈
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/talk_rogue
+      objective_hash: 699205662
+      quest_hash: 3062825933
+    start_objective:
+      title: 前往来生
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/go_afterlife
+      objective_hash: 1985455823
+      quest_hash: 3062825933
+  14_死城_05_和罗格交谈:
+    enabled: true
+    save_name: fine_level__14_死城_05_和罗格交谈
+    source_save_name: 14_死城_05_和罗格交谈
+    selection_csv_row: 202
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“联络帕南”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_10_联络帕南
+      title: 联络帕南
+      journal_path: quests/main_quest/act_01/q103_warhead/panam/call_panam
+      objective_hash: 3473045690
+      quest_hash: 3062825933
+    start_objective:
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/afterlife/talk_rogue
+      objective_hash: 699205662
+      quest_hash: 3062825933
+  14_死城_10_联络帕南:
+    enabled: true
+    save_name: fine_level__14_死城_10_联络帕南
+    source_save_name: 14_死城_10_联络帕南
+    selection_csv_row: 207
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和帕南见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_11_和帕南见面
+      title: 和帕南见面
+      journal_path: quests/main_quest/act_01/q103_warhead/panam/go_to_panam
+      objective_hash: 2504371219
+      quest_hash: 3062825933
+    start_objective:
+      title: 联络帕南
+      journal_path: quests/main_quest/act_01/q103_warhead/panam/call_panam
+      objective_hash: 3473045690
+      quest_hash: 3062825933
+  14_死城_11_和帕南见面:
+    enabled: true
+    save_name: fine_level__14_死城_11_和帕南见面
+    source_save_name: 14_死城_11_和帕南见面
+    selection_csv_row: 208
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和帕南交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_12_和帕南交谈
+      title: 和帕南交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/panam/talk_panam
+      objective_hash: 1733732147
+      quest_hash: 3062825933
+    start_objective:
+      title: 和帕南见面
+      journal_path: quests/main_quest/act_01/q103_warhead/panam/go_to_panam
+      objective_hash: 2504371219
+      quest_hash: 3062825933
+  14_死城_12_和帕南交谈:
+    enabled: true
+    save_name: fine_level__14_死城_12_和帕南交谈
+    source_save_name: 14_死城_12_和帕南交谈
+    selection_csv_row: 209
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和米契以及蝎子交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_14_和米契以及蝎子交谈
+      title: 和米契以及蝎子交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/talk_scorp_mitch
+      objective_hash: 2429221987
+      quest_hash: 3062825933
+    start_objective:
+      title: 和帕南交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/panam/talk_panam
+      objective_hash: 1733732147
+      quest_hash: 3062825933
+  14_死城_14_和米契以及蝎子交谈:
+    enabled: true
+    save_name: fine_level__14_死城_14_和米契以及蝎子交谈
+    source_save_name: 14_死城_14_和米契以及蝎子交谈
+    selection_csv_row: 211
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随帕南”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_15_跟随帕南
+      title: 跟随帕南
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/follow_panam
+      objective_hash: 1904796214
+      quest_hash: 3062825933
+    start_objective:
+      title: 和米契以及蝎子交谈
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/talk_scorp_mitch
+      objective_hash: 2429221987
+      quest_hash: 3062825933
+  14_死城_15_跟随帕南:
+    enabled: true
+    save_name: fine_level__14_死城_15_跟随帕南
+    source_save_name: 14_死城_15_跟随帕南
+    selection_csv_row: 212
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和帕南商讨计划”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_19_和帕南商讨计划
+      title: 和帕南商讨计划
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/gt_talk_panam
+      objective_hash: 809105004
+      quest_hash: 3062825933
+    start_objective:
+      title: 跟随帕南
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/follow_panam
+      objective_hash: 1904796214
+      quest_hash: 3062825933
+  14_死城_19_和帕南商讨计划:
+    enabled: true
+    save_name: fine_level__14_死城_19_和帕南商讨计划
+    source_save_name: 14_死城_19_和帕南商讨计划
+    selection_csv_row: 216
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在变电站附近等待帕南”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_25_在变电站附近等待帕南
+      title: 在变电站附近等待帕南
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/go_power_station
+      objective_hash: 2324054577
+      quest_hash: 3062825933
+    start_objective:
+      title: 和帕南商讨计划
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/gt_talk_panam
+      objective_hash: 809105004
+      quest_hash: 3062825933
+  14_死城_25_在变电站附近等待帕南:
+    enabled: true
+    save_name: fine_level__14_死城_25_在变电站附近等待帕南
+    source_save_name: 14_死城_25_在变电站附近等待帕南
+    selection_csv_row: 222
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“恢复配电柜的电力”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_30_恢复配电柜的电力
+      title: 恢复配电柜的电力
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/restore_power
+      objective_hash: 1011355474
+      quest_hash: 3062825933
+    start_objective:
+      title: 在变电站附近等待帕南
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/go_power_station
+      objective_hash: 2324054577
+      quest_hash: 3062825933
+  14_死城_30_恢复配电柜的电力:
+    enabled: true
+    save_name: fine_level__14_死城_30_恢复配电柜的电力
+    source_save_name: 14_死城_30_恢复配电柜的电力
+    selection_csv_row: 227
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“拿到帕南车子的钥匙”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_34_拿到帕南车子的钥匙
+      title: 拿到帕南车子的钥匙
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/find_key
+      objective_hash: 2700821775
+      quest_hash: 3062825933
+    start_objective:
+      title: 恢复配电柜的电力
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/restore_power
+      objective_hash: 1011355474
+      quest_hash: 3062825933
+  14_死城_34_拿到帕南车子的钥匙:
+    enabled: true
+    save_name: fine_level__14_死城_34_拿到帕南车子的钥匙
+    source_save_name: 14_死城_34_拿到帕南车子的钥匙
+    selection_csv_row: 231
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“上车”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_35_上车
+      title: 上车
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/get_in_car
+      objective_hash: 3680899337
+      quest_hash: 3062825933
+    start_objective:
+      title: 拿到帕南车子的钥匙
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/find_key
+      objective_hash: 2700821775
+      quest_hash: 3062825933
+  14_死城_35_上车:
+    enabled: true
+    save_name: fine_level__14_死城_35_上车
+    source_save_name: 14_死城_35_上车
+    selection_csv_row: 232
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随帕南”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/14_死城_37_跟随帕南
+      title: 跟随帕南
+      journal_path: quests/main_quest/act_01/q103_warhead/roadhouse/follow_panam_bar
+      objective_hash: 3952771543
+      quest_hash: 3062825933
+    start_objective:
+      title: 上车
+      journal_path: quests/main_quest/act_01/q103_warhead/ghost_town/get_in_car
+      objective_hash: 3680899337
+      quest_hash: 3062825933
+  14_死城_37_跟随帕南:
+    enabled: true
+    save_name: fine_level__14_死城_37_跟随帕南
+    source_save_name: 14_死城_37_跟随帕南
+    selection_csv_row: 234
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在半夜和帕南见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 死城
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/15_拉闸
+      title: 在半夜和帕南见面
+      journal_path: quests/main_quest/act_01/q104_01_sabotage/preparations/meet_panam
+      objective_hash: 183137214
+      quest_hash: 2185001813
+    start_objective:
+      title: 跟随帕南
+      journal_path: quests/main_quest/act_01/q103_warhead/roadhouse/follow_panam_bar
+      objective_hash: 3952771543
+      quest_hash: 3062825933
+  15_拉闸:
+    enabled: true
+    save_name: fine_level__15_拉闸
+    source_save_name: 15_拉闸
+    selection_csv_row: 236
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“坐在副驾驶席上”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拉闸
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/15_拉闸_01_坐在副驾驶席上
+      title: 坐在副驾驶席上
+      journal_path: quests/main_quest/act_01/q104_01_sabotage/preparations/car1
+      objective_hash: 2195777980
+      quest_hash: 2185001813
+    start_objective:
+      title: 在半夜和帕南见面
+      journal_path: quests/main_quest/act_01/q104_01_sabotage/preparations/meet_panam
+      objective_hash: 183137214
+      quest_hash: 2185001813
+  15_拉闸_01_坐在副驾驶席上:
+    enabled: true
+    save_name: fine_level__15_拉闸_01_坐在副驾驶席上
+    source_save_name: 15_拉闸_01_坐在副驾驶席上
+    selection_csv_row: 238
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和竹村核对一下计划”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 拉闸
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/16_危险游戏_00_和竹村核对一下计划
+      title: 和竹村核对一下计划
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/01_market/01a_meet_takemura1
+      objective_hash: 1247501491
+      quest_hash: 3503651879
+    start_objective:
+      title: 坐在副驾驶席上
+      journal_path: quests/main_quest/act_01/q104_01_sabotage/preparations/car1
+      objective_hash: 2195777980
+      quest_hash: 2185001813
+  16_危险游戏_00_和竹村核对一下计划:
+    enabled: true
+    save_name: fine_level__16_危险游戏_00_和竹村核对一下计划
+    source_save_name: 16_危险游戏_00_和竹村核对一下计划
+    selection_csv_row: 243
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“攻进保安室”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 危险游戏
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/16_危险游戏_02_攻进保安室
+      title: 攻进保安室
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/01_market/01h_infiltrate_security
+      objective_hash: 1401934723
+      quest_hash: 3503651879
+    start_objective:
+      title: 和竹村核对一下计划
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/01_market/01a_meet_takemura1
+      objective_hash: 1247501491
+      quest_hash: 3503651879
+  16_危险游戏_02_攻进保安室:
+    enabled: true
+    save_name: fine_level__16_危险游戏_02_攻进保安室
+    source_save_name: 16_危险游戏_02_攻进保安室
+    selection_csv_row: 245
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和竹村核对一下计划”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 危险游戏
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/16_危险游戏_04_和竹村核对一下计划
+      title: 和竹村核对一下计划
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/01_market/01a_meet_takemura1
+      objective_hash: 1247501491
+      quest_hash: 3503651879
+    start_objective:
+      title: 攻进保安室
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/01_market/01h_infiltrate_security
+      objective_hash: 1401934723
+      quest_hash: 3503651879
+  16_危险游戏_04_和竹村核对一下计划:
+    enabled: true
+    save_name: fine_level__16_危险游戏_04_和竹村核对一下计划
+    source_save_name: 16_危险游戏_04_和竹村核对一下计划
+    selection_csv_row: 247
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“坐在竹村旁边”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 危险游戏
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/16_危险游戏_05_坐在竹村旁边
+      title: 坐在竹村旁边
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/01_market/01c_sit_down
+      objective_hash: 2762788548
+      quest_hash: 3503651879
+    start_objective:
+      title: 和竹村核对一下计划
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/01_market/01a_meet_takemura1
+      objective_hash: 1247501491
+      quest_hash: 3503651879
+  16_危险游戏_05_坐在竹村旁边:
+    enabled: true
+    save_name: fine_level__16_危险游戏_05_坐在竹村旁边
+    source_save_name: 16_危险游戏_05_坐在竹村旁边
+    selection_csv_row: 248
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“回到街上”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 危险游戏
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/16_危险游戏_09_回到街上
+      title: 回到街上
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/03_takemura/03b_return
+      objective_hash: 4195741533
+      quest_hash: 3503651879
+    start_objective:
+      title: 坐在竹村旁边
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/01_market/01c_sit_down
+      objective_hash: 2762788548
+      quest_hash: 3503651879
+  16_危险游戏_09_回到街上:
+    enabled: true
+    save_name: fine_level__16_危险游戏_09_回到街上
+    source_save_name: 16_危险游戏_09_回到街上
+    selection_csv_row: 252
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“闯入荒坂工业园”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 危险游戏
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/16_危险游戏_11_闯入荒坂工业园
+      title: 闯入荒坂工业园
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/04_infiltration/04d_get_inside
+      objective_hash: 1404369871
+      quest_hash: 3503651879
+    start_objective:
+      title: 回到街上
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/03_takemura/03b_return
+      objective_hash: 4195741533
+      quest_hash: 3503651879
+  16_危险游戏_11_闯入荒坂工业园:
+    enabled: true
+    save_name: fine_level__16_危险游戏_11_闯入荒坂工业园
+    source_save_name: 16_危险游戏_11_闯入荒坂工业园
+    selection_csv_row: 254
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“击败康陶干员”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 危险游戏
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_00_击败康陶干员
+      title: 击败康陶干员
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/kill_petrochem_av
+      objective_hash: 1630722164
+      quest_hash: 3809244301
+    start_objective:
+      title: 闯入荒坂工业园
+      journal_path: quests/main_quest/act_01/q112_02_industrial_park/04_infiltration/04d_get_inside
+      objective_hash: 1404369871
+      quest_hash: 3503651879
+  17_天空过客_00_击败康陶干员:
+    enabled: true
+    save_name: fine_level__17_天空过客_00_击败康陶干员
+    source_save_name: 17_天空过客_00_击败康陶干员
+    selection_csv_row: 255
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和米契交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_04_和米契交谈
+      title: 和米契交谈
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/get_info_from_mitch
+      objective_hash: 3019949511
+      quest_hash: 3809244301
+    start_objective:
+      title: 击败康陶干员
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/kill_petrochem_av
+      objective_hash: 1630722164
+      quest_hash: 3809244301
+  17_天空过客_04_和米契交谈:
+    enabled: true
+    save_name: fine_level__17_天空过客_04_和米契交谈
+    source_save_name: 17_天空过客_04_和米契交谈
+    selection_csv_row: 259
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和帕南交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_05_和帕南交谈
+      title: 和帕南交谈
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/tracking_plan
+      objective_hash: 3666891615
+      quest_hash: 3809244301
+    start_objective:
+      title: 和米契交谈
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/get_info_from_mitch
+      objective_hash: 3019949511
+      quest_hash: 3809244301
+  17_天空过客_05_和帕南交谈:
+    enabled: true
+    save_name: fine_level__17_天空过客_05_和帕南交谈
+    source_save_name: 17_天空过客_05_和帕南交谈
+    selection_csv_row: 260
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随康陶的踪迹”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_08_跟随康陶的踪迹
+      title: 跟随康陶的踪迹
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/airstrip_oil_tracks
+      objective_hash: 3502604837
+      quest_hash: 3809244301
+    start_objective:
+      title: 和帕南交谈
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/tracking_plan
+      objective_hash: 3666891615
+      quest_hash: 3809244301
+  17_天空过客_08_跟随康陶的踪迹:
+    enabled: true
+    save_name: fine_level__17_天空过客_08_跟随康陶的踪迹
+    source_save_name: 17_天空过客_08_跟随康陶的踪迹
+    selection_csv_row: 263
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随康陶的下一道踪迹”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_09_跟随康陶的下一道踪迹
+      title: 跟随康陶的下一道踪迹
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/follow_tracks_post_airstrip
+      objective_hash: 329906883
+      quest_hash: 3809244301
+    start_objective:
+      title: 跟随康陶的踪迹
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/airstrip_oil_tracks
+      objective_hash: 3502604837
+      quest_hash: 3809244301
+  17_天空过客_09_跟随康陶的下一道踪迹:
+    enabled: true
+    save_name: fine_level__17_天空过客_09_跟随康陶的下一道踪迹
+    source_save_name: 17_天空过客_09_跟随康陶的下一道踪迹
+    selection_csv_row: 264
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“进入加油站”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_11_进入加油站
+      title: 进入加油站
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/reach_gas_station
+      objective_hash: 1164653139
+      quest_hash: 3809244301
+    start_objective:
+      title: 跟随康陶的下一道踪迹
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/follow_tracks_post_airstrip
+      objective_hash: 329906883
+      quest_hash: 3809244301
+  17_天空过客_11_进入加油站:
+    enabled: true
+    save_name: fine_level__17_天空过客_11_进入加油站
+    source_save_name: 17_天空过客_11_进入加油站
+    selection_csv_row: 266
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“面对赫尔曼”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_12_面对赫尔曼
+      title: 面对赫尔曼
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/confront_anders
+      objective_hash: 4027355382
+      quest_hash: 3809244301
+    start_objective:
+      title: 进入加油站
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/reach_gas_station
+      objective_hash: 1164653139
+      quest_hash: 3809244301
+  17_天空过客_12_面对赫尔曼:
+    enabled: true
+    save_name: fine_level__17_天空过客_12_面对赫尔曼
+    source_save_name: 17_天空过客_12_面对赫尔曼
+    selection_csv_row: 267
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和赫尔曼交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_16_和赫尔曼交谈
+      title: 和赫尔曼交谈
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/talk_with_courier
+      objective_hash: 3996756374
+      quest_hash: 3809244301
+    start_objective:
+      title: 面对赫尔曼
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/confront_anders
+      objective_hash: 4027355382
+      quest_hash: 3809244301
+  17_天空过客_16_和赫尔曼交谈:
+    enabled: true
+    save_name: fine_level__17_天空过客_16_和赫尔曼交谈
+    source_save_name: 17_天空过客_16_和赫尔曼交谈
+    selection_csv_row: 271
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“离开房间”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/17_天空过客_17_离开房间
+      title: 离开房间
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/leave_roadhouse
+      objective_hash: 2657906481
+      quest_hash: 3809244301
+    start_objective:
+      title: 和赫尔曼交谈
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/talk_with_courier
+      objective_hash: 3996756374
+      quest_hash: 3809244301
+  17_天空过客_17_离开房间:
+    enabled: true
+    save_name: fine_level__17_天空过客_17_离开房间
+    source_save_name: 17_天空过客_17_离开房间
+    selection_csv_row: 272
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和强尼交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 天空过客
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/18_裂头蚴1_00_和强尼交谈
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/00_talk_with_johnny
+      objective_hash: 3439859727
+      quest_hash: 189903109
+    start_objective:
+      title: 离开房间
+      journal_path: quests/main_quest/act_01/q104_02_av_chase/finding_courier/leave_roadhouse
+      objective_hash: 2657906481
+      quest_hash: 3809244301
+  18_裂头蚴1_00_和强尼交谈:
+    enabled: true
+    save_name: fine_level__18_裂头蚴1_00_和强尼交谈
+    source_save_name: 18_裂头蚴1_00_和强尼交谈
+    selection_csv_row: 273
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往礼拜堂”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 裂头蚴
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/19_猎物何时来-等待虎口拔牙
+      title: 前往礼拜堂
+      journal_path: quests/main_quest/act_01/q110_01_voodooboys/02_make_contact/01_go_to_chapel
+      objective_hash: 1464024700
+      quest_hash: 3997108866
+    start_objective:
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/00_talk_with_johnny
+      objective_hash: 3439859727
+      quest_hash: 189903109
+  19_猎物何时来-等待虎口拔牙:
+    enabled: true
+    save_name: fine_level__19_猎物何时来-等待虎口拔牙
+    source_save_name: 19_猎物何时来-等待虎口拔牙
+    selection_csv_row: 274
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和普拉西德交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 猎物何时来
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/19_猎物何时来_06_和普拉西德交谈
+      title: 和普拉西德交谈
+      journal_path: quests/main_quest/act_01/q110_01_voodooboys/02_make_contact/08_talk_to_placide
+      objective_hash: 2495849910
+      quest_hash: 3997108866
+    start_objective:
+      title: 前往礼拜堂
+      journal_path: quests/main_quest/act_01/q110_01_voodooboys/02_make_contact/01_go_to_chapel
+      objective_hash: 1464024700
+      quest_hash: 3997108866
+  19_猎物何时来_06_和普拉西德交谈:
+    enabled: true
+    save_name: fine_level__19_猎物何时来_06_和普拉西德交谈
+    source_save_name: 19_猎物何时来_06_和普拉西德交谈
+    selection_csv_row: 281
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随普拉西德”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 猎物何时来
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/19_猎物何时来_07_跟随普拉西德
+      title: 跟随普拉西德
+      journal_path: quests/main_quest/act_01/q110_01_voodooboys/02_make_contact/01_follow_placide
+      objective_hash: 1196994452
+      quest_hash: 3997108866
+    start_objective:
+      title: 和普拉西德交谈
+      journal_path: quests/main_quest/act_01/q110_01_voodooboys/02_make_contact/08_talk_to_placide
+      objective_hash: 2495849910
+      quest_hash: 3997108866
+  19_猎物何时来_07_跟随普拉西德:
+    enabled: true
+    save_name: fine_level__19_猎物何时来_07_跟随普拉西德
+    source_save_name: 19_猎物何时来_07_跟随普拉西德
+    selection_csv_row: 282
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“离开巴蒂大酒店”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 猎物何时来
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_00_离开巴蒂大酒店
+      title: 离开巴蒂大酒店
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/01_exit_the_hotel
+      objective_hash: 1636972240
+      quest_hash: 2217802542
+    start_objective:
+      title: 跟随普拉西德
+      journal_path: quests/main_quest/act_01/q110_01_voodooboys/02_make_contact/01_follow_placide
+      objective_hash: 1196994452
+      quest_hash: 3997108866
+  20_勇往直前_00_离开巴蒂大酒店:
+    enabled: true
+    save_name: fine_level__20_勇往直前_00_离开巴蒂大酒店
+    source_save_name: 20_勇往直前_00_离开巴蒂大酒店
+    selection_csv_row: 285
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和普拉西德的人见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_01_和普拉西德的人见面
+      title: 和普拉西德的人见面
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/01b_meet_placides_men
+      objective_hash: 306580017
+      quest_hash: 2217802542
+    start_objective:
+      title: 离开巴蒂大酒店
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/01_exit_the_hotel
+      objective_hash: 1636972240
+      quest_hash: 2217802542
+  20_勇往直前_01_和普拉西德的人见面:
+    enabled: true
+    save_name: fine_level__20_勇往直前_01_和普拉西德的人见面
+    source_save_name: 20_勇往直前_01_和普拉西德的人见面
+    selection_csv_row: 286
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和普拉西德的人交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_02_和普拉西德的人交谈
+      title: 和普拉西德的人交谈
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/01c_talk_to_voodoo_boy
+      objective_hash: 2894641599
+      quest_hash: 2217802542
+    start_objective:
+      title: 和普拉西德的人见面
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/01b_meet_placides_men
+      objective_hash: 306580017
+      quest_hash: 2217802542
+  20_勇往直前_02_和普拉西德的人交谈:
+    enabled: true
+    save_name: fine_level__20_勇往直前_02_和普拉西德的人交谈
+    source_save_name: 20_勇往直前_02_和普拉西德的人交谈
+    selection_csv_row: 287
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“进入商场”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_03_进入商场
+      title: 进入商场
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/02_get_inside_the_mall
+      objective_hash: 3312736759
+      quest_hash: 2217802542
+    start_objective:
+      title: 和普拉西德的人交谈
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/01c_talk_to_voodoo_boy
+      objective_hash: 2894641599
+      quest_hash: 2217802542
+  20_勇往直前_03_进入商场:
+    enabled: true
+    save_name: fine_level__20_勇往直前_03_进入商场
+    source_save_name: 20_勇往直前_03_进入商场
+    selection_csv_row: 288
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“找到大厅里的货车”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_04_找到大厅里的货车
+      title: 找到大厅里的货车
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/03_locate_the_truck
+      objective_hash: 424714768
+      quest_hash: 2217802542
+    start_objective:
+      title: 进入商场
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/02_get_inside_the_mall
+      objective_hash: 3312736759
+      quest_hash: 2217802542
+  20_勇往直前_04_找到大厅里的货车:
+    enabled: true
+    save_name: fine_level__20_勇往直前_04_找到大厅里的货车
+    source_save_name: 20_勇往直前_04_找到大厅里的货车
+    selection_csv_row: 289
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和货车连接”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_05_和货车连接
+      title: 和货车连接
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/04_inflitrate_the_truck
+      objective_hash: 1489958433
+      quest_hash: 2217802542
+    start_objective:
+      title: 找到大厅里的货车
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/03_locate_the_truck
+      objective_hash: 424714768
+      quest_hash: 2217802542
+  20_勇往直前_05_和货车连接:
+    enabled: true
+    save_name: fine_level__20_勇往直前_05_和货车连接
+    source_save_name: 20_勇往直前_05_和货车连接
+    selection_csv_row: 290
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在电影院里找到特工”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_06_在电影院里找到特工
+      title: 在电影院里找到特工
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/05_find_netwatch_agent
+      objective_hash: 1938081079
+      quest_hash: 2217802542
+    start_objective:
+      title: 和货车连接
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/04_inflitrate_the_truck
+      objective_hash: 1489958433
+      quest_hash: 2217802542
+  20_勇往直前_06_在电影院里找到特工:
+    enabled: true
+    save_name: fine_level__20_勇往直前_06_在电影院里找到特工
+    source_save_name: 20_勇往直前_06_在电影院里找到特工
+    selection_csv_row: 291
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“对付野人王”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_07_对付野人王
+      title: 对付野人王
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/05a_kill_animals_boss
+      objective_hash: 908723547
+      quest_hash: 2217802542
+    start_objective:
+      title: 在电影院里找到特工
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/05_find_netwatch_agent
+      objective_hash: 1938081079
+      quest_hash: 2217802542
+  20_勇往直前_07_对付野人王:
+    enabled: true
+    save_name: fine_level__20_勇往直前_07_对付野人王
+    source_save_name: 20_勇往直前_07_对付野人王
+    selection_csv_row: 292
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“离开大帝国商场”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_09_离开大帝国商场
+      title: 离开大帝国商场
+      journal_path: quests/main_quest/act_01/q110_voodoo/04_confrontation/00_leave_the_mall
+      objective_hash: 2704609678
+      quest_hash: 2217802542
+    start_objective:
+      title: 对付野人王
+      journal_path: quests/main_quest/act_01/q110_voodoo/03_mall_job/05a_kill_animals_boss
+      objective_hash: 908723547
+      quest_hash: 2217802542
+  20_勇往直前_09_离开大帝国商场:
+    enabled: true
+    save_name: fine_level__20_勇往直前_09_离开大帝国商场
+    source_save_name: 20_勇往直前_09_离开大帝国商场
+    selection_csv_row: 294
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往巴蒂大酒店”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_10_前往巴蒂大酒店
+      title: 前往巴蒂大酒店
+      journal_path: quests/main_quest/act_01/q110_voodoo/04_confrontation/01_go_to_netrunners_den
+      objective_hash: 582474199
+      quest_hash: 2217802542
+    start_objective:
+      title: 离开大帝国商场
+      journal_path: quests/main_quest/act_01/q110_voodoo/04_confrontation/00_leave_the_mall
+      objective_hash: 2704609678
+      quest_hash: 2217802542
+  20_勇往直前_10_前往巴蒂大酒店:
+    enabled: true
+    save_name: fine_level__20_勇往直前_10_前往巴蒂大酒店
+    source_save_name: 20_勇往直前_10_前往巴蒂大酒店
+    selection_csv_row: 295
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和警卫交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_11_和警卫交谈
+      title: 和警卫交谈
+      journal_path: quests/main_quest/act_01/q110_voodoo/04_confrontation/01b_talk_to_guards
+      objective_hash: 3087323111
+      quest_hash: 2217802542
+    start_objective:
+      title: 前往巴蒂大酒店
+      journal_path: quests/main_quest/act_01/q110_voodoo/04_confrontation/01_go_to_netrunners_den
+      objective_hash: 582474199
+      quest_hash: 2217802542
+  20_勇往直前_11_和警卫交谈:
+    enabled: true
+    save_name: fine_level__20_勇往直前_11_和警卫交谈
+    source_save_name: 20_勇往直前_11_和警卫交谈
+    selection_csv_row: 296
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和布丽奇特交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/20_勇往直前_14_和布丽奇特交谈
+      title: 和布丽奇特交谈
+      journal_path: quests/main_quest/act_01/q110_voodoo/04_confrontation/02a_talk_to_brigitte
+      objective_hash: 3867716891
+      quest_hash: 2217802542
+    start_objective:
+      title: 和警卫交谈
+      journal_path: quests/main_quest/act_01/q110_voodoo/04_confrontation/01b_talk_to_guards
+      objective_hash: 3087323111
+      quest_hash: 2217802542
+  20_勇往直前_14_和布丽奇特交谈:
+    enabled: true
+    save_name: fine_level__20_勇往直前_14_和布丽奇特交谈
+    source_save_name: 20_勇往直前_14_和布丽奇特交谈
+    selection_csv_row: 299
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随布丽奇特”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 勇往直前
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/21_电波_00_跟随布丽奇特
+      title: 跟随布丽奇特
+      journal_path: quests/main_quest/act_01/q110_03_cyberspace/05_alt/01_follow_queen
+      objective_hash: 570422860
+      quest_hash: 495629330
+    start_objective:
+      title: 和布丽奇特交谈
+      journal_path: quests/main_quest/act_01/q110_voodoo/04_confrontation/02a_talk_to_brigitte
+      objective_hash: 3867716891
+      quest_hash: 2217802542
+  21_电波_00_跟随布丽奇特:
+    enabled: true
+    save_name: fine_level__21_电波_00_跟随布丽奇特
+    source_save_name: 21_电波_00_跟随布丽奇特
+    selection_csv_row: 300
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和布丽奇特交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 电波
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/21_电波_01_和布丽奇特交谈
+      title: 和布丽奇特交谈
+      journal_path: quests/main_quest/act_01/q110_03_cyberspace/05_alt/02_talk_to_queen
+      objective_hash: 2962506750
+      quest_hash: 495629330
+    start_objective:
+      title: 跟随布丽奇特
+      journal_path: quests/main_quest/act_01/q110_03_cyberspace/05_alt/01_follow_queen
+      objective_hash: 570422860
+      quest_hash: 495629330
+  21_电波_01_和布丽奇特交谈:
+    enabled: true
+    save_name: fine_level__21_电波_01_和布丽奇特交谈
+    source_save_name: 21_电波_01_和布丽奇特交谈
+    selection_csv_row: 301
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往更衣室”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 电波
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/22_永不消逝_00_前往更衣室
+      title: 前往更衣室
+      journal_path: quests/main_quest/act_01/q108_johnny/01_concert/01_go_backstage
+      objective_hash: 2627515125
+      quest_hash: 154780279
+    start_objective:
+      title: 和布丽奇特交谈
+      journal_path: quests/main_quest/act_01/q110_03_cyberspace/05_alt/02_talk_to_queen
+      objective_hash: 2962506750
+      quest_hash: 495629330
+  22_永不消逝_00_前往更衣室:
+    enabled: true
+    save_name: fine_level__22_永不消逝_00_前往更衣室
+    source_save_name: 22_永不消逝_00_前往更衣室
+    selection_csv_row: 304
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和奥特交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 永不消逝
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/23_裂头蚴3
+      title: 和奥特交谈
+      journal_path: quests/main_quest/act_01/q110_03_cyberspace/05_alt/04_talk_to_alt
+      objective_hash: 4086450544
+      quest_hash: 495629330
+    start_objective:
+      title: 前往更衣室
+      journal_path: quests/main_quest/act_01/q108_johnny/01_concert/01_go_backstage
+      objective_hash: 2627515125
+      quest_hash: 154780279
+  23_裂头蚴3:
+    enabled: true
+    save_name: fine_level__23_裂头蚴3
+    source_save_name: 23_裂头蚴3
+    selection_csv_row: 310
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和竹村交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 电波
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/24_虎口拔牙
+      title: 和竹村交谈
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05b2_talk_takemura
+      objective_hash: 2568992447
+      quest_hash: 1510899217
+    start_objective:
+      title: 和奥特交谈
+      journal_path: quests/main_quest/act_01/q110_03_cyberspace/05_alt/04_talk_to_alt
+      objective_hash: 4086450544
+      quest_hash: 495629330
+  24_虎口拔牙:
+    enabled: true
+    save_name: fine_level__24_虎口拔牙
+    source_save_name: 24_虎口拔牙
+    selection_csv_row: 311
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和竹村交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 虎口拔牙
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/24_虎口拔牙_00_和竹村交谈
+      title: 和竹村交谈
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05f3_talk_takemura_no_mp
+      objective_hash: 3838808133
+      quest_hash: 1510899217
+    start_objective:
+      title: 和竹村交谈
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05b2_talk_takemura
+      objective_hash: 2568992447
+      quest_hash: 1510899217
+  24_虎口拔牙_00_和竹村交谈:
+    enabled: true
+    save_name: fine_level__24_虎口拔牙_00_和竹村交谈
+    source_save_name: 24_虎口拔牙_00_和竹村交谈
+    selection_csv_row: 312
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“消灭狙击手”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 虎口拔牙
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/24_虎口拔牙_01_消灭狙击手
+      title: 消灭狙击手
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05c_kill_snipers
+      objective_hash: 3189854579
+      quest_hash: 1510899217
+    start_objective:
+      title: 和竹村交谈
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05f3_talk_takemura_no_mp
+      objective_hash: 3838808133
+      quest_hash: 1510899217
+  24_虎口拔牙_01_消灭狙击手:
+    enabled: true
+    save_name: fine_level__24_虎口拔牙_01_消灭狙击手
+    source_save_name: 24_虎口拔牙_01_消灭狙击手
+    selection_csv_row: 313
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“到网络黑客那里去”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 虎口拔牙
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/24_虎口拔牙_03_到网络黑客那里去
+      title: 到网络黑客那里去
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05d_get_in_position
+      objective_hash: 3508845740
+      quest_hash: 1510899217
+    start_objective:
+      title: 消灭狙击手
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05c_kill_snipers
+      objective_hash: 3189854579
+      quest_hash: 1510899217
+  24_虎口拔牙_03_到网络黑客那里去:
+    enabled: true
+    save_name: fine_level__24_虎口拔牙_03_到网络黑客那里去
+    source_save_name: 24_虎口拔牙_03_到网络黑客那里去
+    selection_csv_row: 315
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“断开黑客和网络的连接”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 虎口拔牙
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/24_虎口拔牙_04_断开黑客和网络的连接
+      title: 断开黑客和网络的连接
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05d2_jack_out
+      objective_hash: 536872760
+      quest_hash: 1510899217
+    start_objective:
+      title: 到网络黑客那里去
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05d_get_in_position
+      objective_hash: 3508845740
+      quest_hash: 1510899217
+  24_虎口拔牙_04_断开黑客和网络的连接:
+    enabled: true
+    save_name: fine_level__24_虎口拔牙_04_断开黑客和网络的连接
+    source_save_name: 24_虎口拔牙_04_断开黑客和网络的连接
+    selection_csv_row: 316
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“击败小田”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 虎口拔牙
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/25_303 号房
+      title: 击败小田
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05f_fight_cyberninja
+      objective_hash: 2792793320
+      quest_hash: 1510899217
+    start_objective:
+      title: 断开黑客和网络的连接
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05d2_jack_out
+      objective_hash: 536872760
+      quest_hash: 1510899217
+  25_303 号房:
+    enabled: true
+    save_name: fine_level__25_303 号房
+    source_save_name: 25_303 号房
+    selection_csv_row: 319
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往藏身处”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 303 号房
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/25_303 号房_00_前往藏身处
+      title: 前往藏身处
+      journal_path: quests/main_quest/act_01/q112_04_hideout/06_safe_house/06c_go_safehouse
+      objective_hash: 2321140184
+      quest_hash: 1544449885
+    start_objective:
+      title: 击败小田
+      journal_path: quests/main_quest/act_01/q112_03_dashi_parade/05_parade/05f_fight_cyberninja
+      objective_hash: 2792793320
+      quest_hash: 1510899217
+  25_303 号房_00_前往藏身处:
+    enabled: true
+    save_name: fine_level__25_303 号房_00_前往藏身处
+    source_save_name: 25_303 号房_00_前往藏身处
+    selection_csv_row: 320
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“敲门”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 303 号房
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/25_303 号房_01_敲门
+      title: 敲门
+      journal_path: quests/main_quest/act_01/q112_04_hideout/06_safe_house/06d_knock
+      objective_hash: 3178834619
+      quest_hash: 1544449885
+    start_objective:
+      title: 前往藏身处
+      journal_path: quests/main_quest/act_01/q112_04_hideout/06_safe_house/06c_go_safehouse
+      objective_hash: 2321140184
+      quest_hash: 1544449885
+  25_303 号房_01_敲门:
+    enabled: true
+    save_name: fine_level__25_303 号房_01_敲门
+    source_save_name: 25_303 号房_01_敲门
+    selection_csv_row: 321
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和荒坂华子交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 303 号房
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/25_303 号房_03_和荒坂华子交谈
+      title: 和荒坂华子交谈
+      journal_path: quests/main_quest/act_01/q112_04_hideout/06_safe_house/06g_interrogate_hanako
+      objective_hash: 3494099635
+      quest_hash: 1544449885
+    start_objective:
+      title: 敲门
+      journal_path: quests/main_quest/act_01/q112_04_hideout/06_safe_house/06d_knock
+      objective_hash: 3178834619
+      quest_hash: 1544449885
+  25_303 号房_03_和荒坂华子交谈:
+    enabled: true
+    save_name: fine_level__25_303 号房_03_和荒坂华子交谈
+    source_save_name: 25_303 号房_03_和荒坂华子交谈
+    selection_csv_row: 323
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“离开大楼”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 303 号房
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/25_303 号房_05_离开大楼
+      title: 离开大楼
+      journal_path: quests/main_quest/act_01/q112_04_hideout/06_safe_house/06h_flee
+      objective_hash: 3439247130
+      quest_hash: 1544449885
+    start_objective:
+      title: 和荒坂华子交谈
+      journal_path: quests/main_quest/act_01/q112_04_hideout/06_safe_house/06g_interrogate_hanako
+      objective_hash: 3494099635
+      quest_hash: 1544449885
+  25_303 号房_05_离开大楼:
+    enabled: true
+    save_name: fine_level__25_303 号房_05_离开大楼
+    source_save_name: 25_303 号房_05_离开大楼
+    selection_csv_row: 325
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和陌生人交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 303 号房
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/25_303 号房_07_和陌生人交谈
+      title: 和陌生人交谈
+      journal_path: quests/main_quest/act_01/q112_04_hideout/07_safe_house/07b_take_call
+      objective_hash: 1719338749
+      quest_hash: 1544449885
+    start_objective:
+      title: 离开大楼
+      journal_path: quests/main_quest/act_01/q112_04_hideout/06_safe_house/06h_flee
+      objective_hash: 3439247130
+      quest_hash: 1544449885
+  25_303 号房_07_和陌生人交谈:
+    enabled: true
+    save_name: fine_level__25_303 号房_07_和陌生人交谈
+    source_save_name: 25_303 号房_07_和陌生人交谈
+    selection_csv_row: 327
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和强尼交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 303 号房
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/26_裂头蚴4
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/00_talk_with_johnny
+      objective_hash: 3439859727
+      quest_hash: 189903109
+    start_objective:
+      title: 和陌生人交谈
+      journal_path: quests/main_quest/act_01/q112_04_hideout/07_safe_house/07b_take_call
+      objective_hash: 1719338749
+      quest_hash: 1544449885
+  26_裂头蚴4:
+    enabled: true
+    save_name: fine_level__26_裂头蚴4
+    source_save_name: 26_裂头蚴4
+    selection_csv_row: 328
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“翻窗户进去”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 裂头蚴
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/26_裂头蚴4_00_翻窗户进去
+      title: 翻窗户进去
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/03_break_window
+      objective_hash: 3289021349
+      quest_hash: 189903109
+    start_objective:
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/00_talk_with_johnny
+      objective_hash: 3439859727
+      quest_hash: 189903109
+  26_裂头蚴4_00_翻窗户进去:
+    enabled: true
+    save_name: fine_level__26_裂头蚴4_00_翻窗户进去
+    source_save_name: 26_裂头蚴4_00_翻窗户进去
+    selection_csv_row: 329
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和强尼交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 裂头蚴
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/26_裂头蚴4_02_和强尼交谈
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/00_talk_with_johnny
+      objective_hash: 3439859727
+      quest_hash: 189903109
+    start_objective:
+      title: 翻窗户进去
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/03_break_window
+      objective_hash: 3289021349
+      quest_hash: 189903109
+  26_裂头蚴4_02_和强尼交谈:
+    enabled: true
+    save_name: fine_level__26_裂头蚴4_02_和强尼交谈
+    source_save_name: 26_裂头蚴4_02_和强尼交谈
+    selection_csv_row: 331
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“翻窗离开酒店”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 裂头蚴
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/26_裂头蚴4_03_翻窗离开酒店
+      title: 翻窗离开酒店
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/06_leave_motel_room
+      objective_hash: 171544836
+      quest_hash: 189903109
+    start_objective:
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/00_talk_with_johnny
+      objective_hash: 3439859727
+      quest_hash: 189903109
+  26_裂头蚴4_03_翻窗离开酒店:
+    enabled: true
+    save_name: fine_level__26_裂头蚴4_03_翻窗离开酒店
+    source_save_name: 26_裂头蚴4_03_翻窗离开酒店
+    selection_csv_row: 332
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往来生”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 裂头蚴
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管
+      title: 前往来生
+      journal_path: quests/side_quest/sq031_rogue/afterlife/01_go_to_afterlife
+      objective_hash: 2836136319
+      quest_hash: 2659801358
+    start_objective:
+      title: 翻窗离开酒店
+      journal_path: quests/side_quest/sq032_tapeworm/00_johnny/06_leave_motel_room
+      objective_hash: 171544836
+      quest_hash: 189903109
+  27_插管:
+    enabled: true
+    save_name: fine_level__27_插管
+    source_save_name: 27_插管
+    selection_csv_row: 333
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和强尼交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_00_和强尼交谈
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq031_rogue/afterlife/02_talk_to_johnny
+      objective_hash: 4239855975
+      quest_hash: 2659801358
+    start_objective:
+      title: 前往来生
+      journal_path: quests/side_quest/sq031_rogue/afterlife/01_go_to_afterlife
+      objective_hash: 2836136319
+      quest_hash: 2659801358
+  27_插管_00_和强尼交谈:
+    enabled: true
+    save_name: fine_level__27_插管_00_和强尼交谈
+    source_save_name: 27_插管_00_和强尼交谈
+    selection_csv_row: 334
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在来生和罗格见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_02_在来生和罗格见面
+      title: 在来生和罗格见面
+      journal_path: quests/side_quest/sq031_rogue/02_afterlife/01_go_to_afterlife1
+      objective_hash: 3404009870
+      quest_hash: 2659801358
+    start_objective:
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq031_rogue/afterlife/02_talk_to_johnny
+      objective_hash: 4239855975
+      quest_hash: 2659801358
+  27_插管_02_在来生和罗格见面:
+    enabled: true
+    save_name: fine_level__27_插管_02_在来生和罗格见面
+    source_save_name: 27_插管_02_在来生和罗格见面
+    selection_csv_row: 336
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和罗格交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_03_和罗格交谈
+      title: 和罗格交谈
+      journal_path: quests/side_quest/sq031_rogue/02_afterlife/01_go_to_afterlife2
+      objective_hash: 2047141323
+      quest_hash: 2659801358
+    start_objective:
+      title: 在来生和罗格见面
+      journal_path: quests/side_quest/sq031_rogue/02_afterlife/01_go_to_afterlife1
+      objective_hash: 3404009870
+      quest_hash: 2659801358
+  27_插管_03_和罗格交谈:
+    enabled: true
+    save_name: fine_level__27_插管_03_和罗格交谈
+    source_save_name: 27_插管_03_和罗格交谈
+    selection_csv_row: 337
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随罗格”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_07_跟随罗格
+      title: 跟随罗格
+      journal_path: quests/side_quest/sq031_rogue/malorian/01_go_to_afterlife3
+      objective_hash: 566616836
+      quest_hash: 2659801358
+    start_objective:
+      title: 和罗格交谈
+      journal_path: quests/side_quest/sq031_rogue/02_afterlife/01_go_to_afterlife2
+      objective_hash: 2047141323
+      quest_hash: 2659801358
+  27_插管_07_跟随罗格:
+    enabled: true
+    save_name: fine_level__27_插管_07_跟随罗格
+    source_save_name: 27_插管_07_跟随罗格
+    selection_csv_row: 341
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在埃布尼克号上寻找重锤”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_09_在埃布尼克号上寻找重锤
+      title: 在埃布尼克号上寻找重锤
+      journal_path: quests/side_quest/sq031_rogue/malorian/02_seach_ebunike_deck
+      objective_hash: 1783017777
+      quest_hash: 2659801358
+    start_objective:
+      title: 跟随罗格
+      journal_path: quests/side_quest/sq031_rogue/malorian/01_go_to_afterlife3
+      objective_hash: 566616836
+      quest_hash: 2659801358
+  27_插管_09_在埃布尼克号上寻找重锤:
+    enabled: true
+    save_name: fine_level__27_插管_09_在埃布尼克号上寻找重锤
+    source_save_name: 27_插管_09_在埃布尼克号上寻找重锤
+    selection_csv_row: 343
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“向格雷森打听重锤的事情”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_11_向格雷森打听重锤的事情
+      title: 向格雷森打听重锤的事情
+      journal_path: quests/side_quest/sq031_rogue/malorian/03_defeat_grayson1
+      objective_hash: 495135603
+      quest_hash: 2659801358
+    start_objective:
+      title: 在埃布尼克号上寻找重锤
+      journal_path: quests/side_quest/sq031_rogue/malorian/02_seach_ebunike_deck
+      objective_hash: 1783017777
+      quest_hash: 2659801358
+  27_插管_11_向格雷森打听重锤的事情:
+    enabled: true
+    save_name: fine_level__27_插管_11_向格雷森打听重锤的事情
+    source_save_name: 27_插管_11_向格雷森打听重锤的事情
+    selection_csv_row: 345
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和罗格交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_12_和罗格交谈
+      title: 和罗格交谈
+      journal_path: quests/side_quest/sq031_rogue/malorian/01_go_to_afterlife1
+      objective_hash: 2519889243
+      quest_hash: 2659801358
+    start_objective:
+      title: 向格雷森打听重锤的事情
+      journal_path: quests/side_quest/sq031_rogue/malorian/03_defeat_grayson1
+      objective_hash: 495135603
+      quest_hash: 2659801358
+  27_插管_12_和罗格交谈:
+    enabled: true
+    save_name: fine_level__27_插管_12_和罗格交谈
+    source_save_name: 27_插管_12_和罗格交谈
+    selection_csv_row: 346
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“开车前往油田”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_14_开车前往油田
+      title: 开车前往油田
+      journal_path: quests/side_quest/sq031_rogue/grave/01_travel_to_grave
+      objective_hash: 2154513205
+      quest_hash: 2659801358
+    start_objective:
+      title: 和罗格交谈
+      journal_path: quests/side_quest/sq031_rogue/malorian/01_go_to_afterlife1
+      objective_hash: 2519889243
+      quest_hash: 2659801358
+  27_插管_14_开车前往油田:
+    enabled: true
+    save_name: fine_level__27_插管_14_开车前往油田
+    source_save_name: 27_插管_14_开车前往油田
+    selection_csv_row: 348
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“找到强尼的坟墓”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_15_找到强尼的坟墓
+      title: 找到强尼的坟墓
+      journal_path: quests/side_quest/sq031_rogue/grave/03_check_area
+      objective_hash: 3137723060
+      quest_hash: 2659801358
+    start_objective:
+      title: 开车前往油田
+      journal_path: quests/side_quest/sq031_rogue/grave/01_travel_to_grave
+      objective_hash: 2154513205
+      quest_hash: 2659801358
+  27_插管_15_找到强尼的坟墓:
+    enabled: true
+    save_name: fine_level__27_插管_15_找到强尼的坟墓
+    source_save_name: 27_插管_15_找到强尼的坟墓
+    selection_csv_row: 349
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和强尼交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/27_插管_16_和强尼交谈
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq031_rogue/grave/06_talk_to_johnny
+      objective_hash: 21633133
+      quest_hash: 2659801358
+    start_objective:
+      title: 找到强尼的坟墓
+      journal_path: quests/side_quest/sq031_rogue/grave/03_check_area
+      objective_hash: 3137723060
+      quest_hash: 2659801358
+  27_插管_16_和强尼交谈:
+    enabled: true
+    save_name: fine_level__27_插管_16_和强尼交谈
+    source_save_name: 27_插管_16_和强尼交谈
+    selection_csv_row: 350
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“联络罗格邀请她出去”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 插管
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/28_梦缠绕的时候
+      title: 联络罗格邀请她出去
+      journal_path: quests/side_quest/sq031_cinema/bushidox/00_call_rogue
+      objective_hash: 123416579
+      quest_hash: 292281615
+    start_objective:
+      title: 和强尼交谈
+      journal_path: quests/side_quest/sq031_rogue/grave/06_talk_to_johnny
+      objective_hash: 21633133
+      quest_hash: 2659801358
+  28_梦缠绕的时候:
+    enabled: true
+    save_name: fine_level__28_梦缠绕的时候
+    source_save_name: 28_梦缠绕的时候
+    selection_csv_row: 351
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在晚上去来生接罗格”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 梦缠绕的时候
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/28_梦缠绕的时候_00_在晚上去来生接罗格
+      title: 在晚上去来生接罗格
+      journal_path: quests/side_quest/sq031_cinema/bushidox/01_pick_up_rogue_afterlife
+      objective_hash: 960590404
+      quest_hash: 292281615
+    start_objective:
+      title: 联络罗格邀请她出去
+      journal_path: quests/side_quest/sq031_cinema/bushidox/00_call_rogue
+      objective_hash: 123416579
+      quest_hash: 292281615
+  28_梦缠绕的时候_00_在晚上去来生接罗格:
+    enabled: true
+    save_name: fine_level__28_梦缠绕的时候_00_在晚上去来生接罗格
+    source_save_name: 28_梦缠绕的时候_00_在晚上去来生接罗格
+    selection_csv_row: 352
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“一直等到晚上”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 梦缠绕的时候
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/28_梦缠绕的时候_01_一直等到晚上
+      title: 一直等到晚上
+      journal_path: quests/side_quest/sq031_cinema/bushidox/01a_afterlife_wait
+      objective_hash: 2693746983
+      quest_hash: 292281615
+    start_objective:
+      title: 在晚上去来生接罗格
+      journal_path: quests/side_quest/sq031_cinema/bushidox/01_pick_up_rogue_afterlife
+      objective_hash: 960590404
+      quest_hash: 292281615
+  28_梦缠绕的时候_01_一直等到晚上:
+    enabled: true
+    save_name: fine_level__28_梦缠绕的时候_01_一直等到晚上
+    source_save_name: 28_梦缠绕的时候_01_一直等到晚上
+    selection_csv_row: 353
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“搜索库房区域”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 梦缠绕的时候
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/28_梦缠绕的时候_08_搜索库房区域
+      title: 搜索库房区域
+      journal_path: quests/side_quest/sq031_cinema/bushidox/13_check_storage
+      objective_hash: 3568117094
+      quest_hash: 292281615
+    start_objective:
+      title: 一直等到晚上
+      journal_path: quests/side_quest/sq031_cinema/bushidox/01a_afterlife_wait
+      objective_hash: 2693746983
+      quest_hash: 292281615
+  28_梦缠绕的时候_08_搜索库房区域:
+    enabled: true
+    save_name: fine_level__28_梦缠绕的时候_08_搜索库房区域
+    source_save_name: 28_梦缠绕的时候_08_搜索库房区域
+    selection_csv_row: 360
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“在余烬与华子见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 梦缠绕的时候
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/29_夜曲 Op.55 N.1_00_在余烬与华子见面
+      title: 在余烬与华子见面
+      journal_path: quests/meta/02_sickness/q115/02_meet_hanako
+      objective_hash: 851228848
+      quest_hash: 2639096790
+    start_objective:
+      title: 搜索库房区域
+      journal_path: quests/side_quest/sq031_cinema/bushidox/13_check_storage
+      objective_hash: 3568117094
+      quest_hash: 292281615
+  29_夜曲 Op.55 N.1_00_在余烬与华子见面:
+    enabled: true
+    save_name: fine_level__29_夜曲 Op_55 N_1_00_在余烬与华子见面
+    source_save_name: 29_夜曲 Op_55 N_1_00_在余烬与华子见面
+    selection_csv_row: 364
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和荒坂华子交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 夜曲 Op.55 N.1
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/29_夜曲 Op.55 N.1_01_和荒坂华子交谈
+      title: 和荒坂华子交谈
+      journal_path: quests/meta/02_sickness/q115/04_talk_hanako
+      objective_hash: 2195865442
+      quest_hash: 2639096790
+    start_objective:
+      title: 在余烬与华子见面
+      journal_path: quests/meta/02_sickness/q115/02_meet_hanako
+      objective_hash: 851228848
+      quest_hash: 2639096790
+  29_夜曲 Op.55 N.1_01_和荒坂华子交谈:
+    enabled: true
+    save_name: fine_level__29_夜曲 Op_55 N_1_01_和荒坂华子交谈
+    source_save_name: 29_夜曲 Op_55 N_1_01_和荒坂华子交谈
+    selection_csv_row: 365
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和荒坂华子坐一会儿”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 夜曲 Op.55 N.1
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/29_夜曲 Op.55 N.1_02_和荒坂华子坐一会儿
+      title: 和荒坂华子坐一会儿
+      journal_path: quests/meta/02_sickness/q115/03_sit_hanako
+      objective_hash: 1676635791
+      quest_hash: 2639096790
+    start_objective:
+      title: 和荒坂华子交谈
+      journal_path: quests/meta/02_sickness/q115/04_talk_hanako
+      objective_hash: 2195865442
+      quest_hash: 2639096790
+  29_夜曲 Op.55 N.1_02_和荒坂华子坐一会儿:
+    enabled: true
+    save_name: fine_level__29_夜曲 Op_55 N_1_02_和荒坂华子坐一会儿
+    source_save_name: 29_夜曲 Op_55 N_1_02_和荒坂华子坐一会儿
+    selection_csv_row: 366
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随米丝蒂”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 夜曲 Op.55 N.1
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/29_夜曲 Op.55 N.1_07_跟随米丝蒂
+      title: 跟随米丝蒂
+      journal_path: quests/meta/02_sickness/q115_ripperdoc/01_3_follow_misty
+      objective_hash: 2977013749
+      quest_hash: 2639096790
+    start_objective:
+      title: 和荒坂华子坐一会儿
+      journal_path: quests/meta/02_sickness/q115/03_sit_hanako
+      objective_hash: 1676635791
+      quest_hash: 2639096790
+  29_夜曲 Op.55 N.1_07_跟随米丝蒂:
+    enabled: true
+    save_name: fine_level__29_夜曲 Op_55 N_1_07_跟随米丝蒂
+    source_save_name: 29_夜曲 Op_55 N_1_07_跟随米丝蒂
+    selection_csv_row: 371
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和罗格见面”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 夜曲 Op.55 N.1
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/30_丧钟为谁而鸣_00_和罗格见面
+      title: 和罗格见面
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/00_meet_rogue
+      objective_hash: 2477533639
+      quest_hash: 425364669
+    start_objective:
+      title: 跟随米丝蒂
+      journal_path: quests/meta/02_sickness/q115_ripperdoc/01_3_follow_misty
+      objective_hash: 2977013749
+      quest_hash: 2639096790
+  30_丧钟为谁而鸣_00_和罗格见面:
+    enabled: true
+    save_name: fine_level__30_丧钟为谁而鸣_00_和罗格见面
+    source_save_name: 30_丧钟为谁而鸣_00_和罗格见面
+    selection_csv_row: 375
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和罗格交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 丧钟为谁而鸣
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/30_丧钟为谁而鸣_01_和罗格交谈
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/01_talk_rogue
+      objective_hash: 421264504
+      quest_hash: 425364669
+    start_objective:
+      title: 和罗格见面
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/00_meet_rogue
+      objective_hash: 2477533639
+      quest_hash: 425364669
+  30_丧钟为谁而鸣_01_和罗格交谈:
+    enabled: true
+    save_name: fine_level__30_丧钟为谁而鸣_01_和罗格交谈
+    source_save_name: 30_丧钟为谁而鸣_01_和罗格交谈
+    selection_csv_row: 376
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随罗格”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 丧钟为谁而鸣
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/30_丧钟为谁而鸣_02_跟随罗格
+      title: 跟随罗格
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/01a_follow_rogue
+      objective_hash: 1952225072
+      quest_hash: 425364669
+    start_objective:
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/01_talk_rogue
+      objective_hash: 421264504
+      quest_hash: 425364669
+  30_丧钟为谁而鸣_02_跟随罗格:
+    enabled: true
+    save_name: fine_level__30_丧钟为谁而鸣_02_跟随罗格
+    source_save_name: 30_丧钟为谁而鸣_02_跟随罗格
+    selection_csv_row: 377
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和罗格交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 丧钟为谁而鸣
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/30_丧钟为谁而鸣_03_和罗格交谈
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/01_talk_rogue
+      objective_hash: 421264504
+      quest_hash: 425364669
+    start_objective:
+      title: 跟随罗格
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/01a_follow_rogue
+      objective_hash: 1952225072
+      quest_hash: 425364669
+  30_丧钟为谁而鸣_03_和罗格交谈:
+    enabled: true
+    save_name: fine_level__30_丧钟为谁而鸣_03_和罗格交谈
+    source_save_name: 30_丧钟为谁而鸣_03_和罗格交谈
+    selection_csv_row: 378
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往网络黑客房间”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 丧钟为谁而鸣
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/30_丧钟为谁而鸣_04_前往网络黑客房间
+      title: 前往网络黑客房间
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/02c_go_net_room
+      objective_hash: 251343084
+      quest_hash: 425364669
+    start_objective:
+      title: 和罗格交谈
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/01_talk_rogue
+      objective_hash: 421264504
+      quest_hash: 425364669
+  30_丧钟为谁而鸣_04_前往网络黑客房间:
+    enabled: true
+    save_name: fine_level__30_丧钟为谁而鸣_04_前往网络黑客房间
+    source_save_name: 30_丧钟为谁而鸣_04_前往网络黑客房间
+    selection_csv_row: 379
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随罗格”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 丧钟为谁而鸣
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/30_丧钟为谁而鸣_09_跟随罗格
+      title: 跟随罗格
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/06_follow_rogue
+      objective_hash: 3069564114
+      quest_hash: 425364669
+    start_objective:
+      title: 前往网络黑客房间
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/02c_go_net_room
+      objective_hash: 251343084
+      quest_hash: 425364669
+  30_丧钟为谁而鸣_09_跟随罗格:
+    enabled: true
+    save_name: fine_level__30_丧钟为谁而鸣_09_跟随罗格
+    source_save_name: 30_丧钟为谁而鸣_09_跟随罗格
+    selection_csv_row: 384
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“找到指挥官”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 丧钟为谁而鸣
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_00_找到指挥官
+      title: 找到指挥官
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/04_jungle/01_find_commander
+      objective_hash: 325424054
+      quest_hash: 929099020
+    start_objective:
+      title: 跟随罗格
+      journal_path: quests/main_quest/act_01/q115_afterlife/02_afterlife/06_follow_rogue
+      objective_hash: 3069564114
+      quest_hash: 425364669
+  31_敲响天堂之门_00_找到指挥官:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_00_找到指挥官
+    source_save_name: 31_敲响天堂之门_00_找到指挥官
+    selection_csv_row: 386
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“跟随罗格”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_01_跟随罗格
+      title: 跟随罗格
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/04_jungle/02_follow_rogue
+      objective_hash: 2664310957
+      quest_hash: 929099020
+    start_objective:
+      title: 找到指挥官
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/04_jungle/01_find_commander
+      objective_hash: 325424054
+      quest_hash: 929099020
+  31_敲响天堂之门_01_跟随罗格:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_01_跟随罗格
+    source_save_name: 31_敲响天堂之门_01_跟随罗格
+    selection_csv_row: 387
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“等待罗格和韦兰”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_06_等待罗格和韦兰
+      title: 等待罗格和韦兰
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/04_jungle/08b_wait_rogue_weyland
+      objective_hash: 1310577047
+      quest_hash: 929099020
+    start_objective:
+      title: 跟随罗格
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/04_jungle/02_follow_rogue
+      objective_hash: 2664310957
+      quest_hash: 929099020
+  31_敲响天堂之门_06_等待罗格和韦兰:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_06_等待罗格和韦兰
+    source_save_name: 31_敲响天堂之门_06_等待罗格和韦兰
+    selection_csv_row: 392
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“到安保层那里去”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_09_到安保层那里去
+      title: 到安保层那里去
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/05_atrium/00_get_down
+      objective_hash: 2231475720
+      quest_hash: 929099020
+    start_objective:
+      title: 等待罗格和韦兰
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/04_jungle/08b_wait_rogue_weyland
+      objective_hash: 1310577047
+      quest_hash: 929099020
+  31_敲响天堂之门_09_到安保层那里去:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_09_到安保层那里去
+    source_save_name: 31_敲响天堂之门_09_到安保层那里去
+    selection_csv_row: 395
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“将奥特和系统连接”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_10_将奥特和系统连接
+      title: 将奥特和系统连接
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/05_atrium/02b_connect_alt
+      objective_hash: 317851762
+      quest_hash: 929099020
+    start_objective:
+      title: 到安保层那里去
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/05_atrium/00_get_down
+      objective_hash: 2231475720
+      quest_hash: 929099020
+  31_敲响天堂之门_10_将奥特和系统连接:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_10_将奥特和系统连接
+    source_save_name: 31_敲响天堂之门_10_将奥特和系统连接
+    selection_csv_row: 396
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“乘坐电梯前往网络黑客窝点”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_12_乘坐电梯前往网络黑客窝点
+      title: 乘坐电梯前往网络黑客窝点
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/05_atrium/04_take_elevator
+      objective_hash: 1968051458
+      quest_hash: 929099020
+    start_objective:
+      title: 将奥特和系统连接
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/05_atrium/02b_connect_alt
+      objective_hash: 317851762
+      quest_hash: 929099020
+  31_敲响天堂之门_12_乘坐电梯前往网络黑客窝点:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_12_乘坐电梯前往网络黑客窝点
+    source_save_name: 31_敲响天堂之门_12_乘坐电梯前往网络黑客窝点
+    selection_csv_row: 398
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往神舆”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_13_前往神舆
+      title: 前往神舆
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/07_mikoshi/00_access_mikoshi
+      objective_hash: 3935906276
+      quest_hash: 929099020
+    start_objective:
+      title: 乘坐电梯前往网络黑客窝点
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/05_atrium/04_take_elevator
+      objective_hash: 1968051458
+      quest_hash: 929099020
+  31_敲响天堂之门_13_前往神舆:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_13_前往神舆
+    source_save_name: 31_敲响天堂之门_13_前往神舆
+    selection_csv_row: 399
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“前往神舆接入点”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_15_前往神舆接入点
+      title: 前往神舆接入点
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/07_mikoshi/03_go_to_access
+      objective_hash: 903070221
+      quest_hash: 929099020
+    start_objective:
+      title: 前往神舆
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/07_mikoshi/00_access_mikoshi
+      objective_hash: 3935906276
+      quest_hash: 929099020
+  31_敲响天堂之门_15_前往神舆接入点:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_15_前往神舆接入点
+    source_save_name: 31_敲响天堂之门_15_前往神舆接入点
+    selection_csv_row: 401
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和神舆连接”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/31_敲响天堂之门_17_和神舆连接
+      title: 和神舆连接
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/07_mikoshi/05_jack_in
+      objective_hash: 4245264800
+      quest_hash: 929099020
+    start_objective:
+      title: 前往神舆接入点
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/07_mikoshi/03_go_to_access
+      objective_hash: 903070221
+      quest_hash: 929099020
+  31_敲响天堂之门_17_和神舆连接:
+    enabled: true
+    save_name: fine_level__31_敲响天堂之门_17_和神舆连接
+    source_save_name: 31_敲响天堂之门_17_和神舆连接
+    selection_csv_row: 403
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“沐浴”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 敲响天堂之门
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/32_城市之王_00_沐浴
+      title: 沐浴
+      journal_path: quests/main_quest/epilogues/q203_legend/penthouse/get_shower
+      objective_hash: 3328820332
+      quest_hash: 3248564736
+    start_objective:
+      title: 和神舆连接
+      journal_path: quests/main_quest/act_01/q115_rogues_last_flight/07_mikoshi/05_jack_in
+      objective_hash: 4245264800
+      quest_hash: 929099020
+  32_城市之王_00_沐浴:
+    enabled: true
+    save_name: fine_level__32_城市之王_00_沐浴
+    source_save_name: 32_城市之王_00_沐浴
+    selection_csv_row: 404
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“等待浮空车”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 城市之王
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/32_城市之王_02_等待浮空车
+      title: 等待浮空车
+      journal_path: quests/main_quest/epilogues/q203_legend/penthouse/wait_for_delamain
+      objective_hash: 2708428634
+      quest_hash: 3248564736
+    start_objective:
+      title: 沐浴
+      journal_path: quests/main_quest/epilogues/q203_legend/penthouse/get_shower
+      objective_hash: 3328820332
+      quest_hash: 3248564736
+  32_城市之王_02_等待浮空车:
+    enabled: true
+    save_name: fine_level__32_城市之王_02_等待浮空车
+    source_save_name: 32_城市之王_02_等待浮空车
+    selection_csv_row: 406
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“和克莱尔交谈”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 城市之王
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/32_城市之王_05_和克莱尔交谈
+      title: 和克莱尔交谈
+      journal_path: quests/main_quest/epilogues/q203_legend/afterlife/drink
+      objective_hash: 3878592977
+      quest_hash: 3248564736
+    start_objective:
+      title: 等待浮空车
+      journal_path: quests/main_quest/epilogues/q203_legend/penthouse/wait_for_delamain
+      objective_hash: 2708428634
+      quest_hash: 3248564736
+  32_城市之王_05_和克莱尔交谈:
+    enabled: true
+    save_name: fine_level__32_城市之王_05_和克莱尔交谈
+    source_save_name: 32_城市之王_05_和克莱尔交谈
+    selection_csv_row: 409
+    is_eval_ckpt: 1
+    prompt: 从当前存档继续推进任务，直到到达下一评测目标“进入气闸”。到达该目标即可，无需完成该目标。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 城市之王
+    target:
+      type: next_objective_reached
+      checkpoint: FineLevelQuest/32_城市之王_08_进入气闸
+      title: 进入气闸
+      journal_path: quests/main_quest/epilogues/q203_legend/cosmos/enter_airlock
+      objective_hash: 2822883016
+      quest_hash: 3248564736
+    start_objective:
+      title: 和克莱尔交谈
+      journal_path: quests/main_quest/epilogues/q203_legend/afterlife/drink
+      objective_hash: 3878592977
+      quest_hash: 3248564736
+  32_城市之王_08_进入气闸:
+    enabled: true
+    save_name: fine_level__32_城市之王_08_进入气闸
+    source_save_name: 32_城市之王_08_进入气闸
+    selection_csv_row: 412
+    is_eval_ckpt: 1
+    prompt: 进入气闸。
+    max_step: 1500
+    load_wait: 0
+    source_quest: 城市之王
+    target:
+      type: loaded_objective_succeeded
+      title: 进入气闸
+      journal_path: quests/main_quest/epilogues/q203_legend/cosmos/enter_airlock
+      objective_hash: 2822883016
+      quest_hash: 3248564736
+    start_objective:
+      title: 进入气闸
+      journal_path: quests/main_quest/epilogues/q203_legend/cosmos/enter_airlock
+      objective_hash: 2822883016
+      quest_hash: 3248564736

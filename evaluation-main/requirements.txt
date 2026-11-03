@@ -1,0 +1,21 @@
+# index: https://bytedpypi.byted.org/simple
+# https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
+gymnasium
+numpy
+opencv-python
+pywin32 ; sys_platform == "win32"
+pyyaml
+psutil
+pillow
+matplotlib
+tqdm
+pandas
+flask
+tos
+dxcam
+fastapi
+uvicorn
+windows_capture ; sys_platform == "win32"
+pyarrow
+openai
+orjson

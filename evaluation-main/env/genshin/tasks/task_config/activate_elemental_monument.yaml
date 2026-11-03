@@ -1,0 +1,32 @@
+ActivateElementalMonument:
+  task1:
+    init_pos: [1853.6079, 200.85576, -1233.9586]
+    rot: 139.74486
+    prompt: 使用对应的元素激活元素方碑
+    gadget_num: 3
+    max_step: 500
+  task2:
+    init_pos: [1937.8444, 207.05487, -1554.7546]
+    rot: 182.52693
+    gadget_num: 3
+    prompt: 使用对应的元素激活元素方碑
+    max_step: 150
+  task3:
+    init_pos: [1699.2267, 265.68622, -1338.766]
+    rot: 87.294525
+    gadget_num: 3 # chest id: 70211111
+    prompt: 使用对应的元素激活元素方碑
+    max_step: 150
+  task4:
+    init_pos: [1592.8448, 282.65048, -755.2116]
+    rot: 175.02304
+    gadget_num: 1
+    prompt: 激活元素方碑
+    max_step: 100
+  task5:
+    init_pos: [2223.009, 213.37888, -476.80994]
+    rot: 2.1039457
+    prompt: 点燃三个火把
+    max_step: 250
+    gadget_num: 3
+    target_pos: [2223.4539, 213.82706, -467.7569]

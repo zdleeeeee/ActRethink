@@ -1,0 +1,9 @@
+NavigateTo:
+  task1:
+    save_name:
+    init_pos:
+    init_yaw:
+    target_relative_forward: 5.0
+    threshold: 3.0
+    prompt: "沿当前朝向向前移动 5 米。"
+    max_step: 80

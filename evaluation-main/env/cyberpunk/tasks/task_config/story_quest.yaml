@@ -1,0 +1,227 @@
+# Story32 follows the same TaskRegistry layout as the Genshin task configs.
+# Set enabled: false on a task to skip it in --suite story32 runs.
+StoryQuest:
+  00_救人:
+    enabled: true
+    save_name: 00_救人
+    prompt: 完成任务“救人”。
+    target: {type: quest_succeeded, quest_hash: 771252797, quest_title: 救人}
+    reference_duration_minutes: 39.161
+    reference_kind: average_completion
+  01_义体大夫:
+    enabled: true
+    save_name: 01_义体大夫
+    prompt: 完成任务“义体大夫”。
+    target: {type: quest_succeeded, quest_hash: 1377961062, quest_title: 义体大夫}
+    reference_duration_minutes: 25.762
+    reference_kind: average_completion
+  02_扬名立万:
+    enabled: true
+    save_name: 02_扬名立万
+    prompt: 完成任务“扬名立万”。
+    target: {type: quest_succeeded, quest_hash: -404013598, quest_title: 扬名立万}
+    reference_duration_minutes: 18.487
+    reference_kind: average_completion
+  03_拿货:
+    enabled: true
+    save_name: 03_拿货
+    prompt: 完成任务“拿货”。
+    target: {type: quest_succeeded, quest_hash: 796156855, quest_title: 拿货}
+    reference_duration_minutes: 51.484
+    reference_kind: average_completion
+  04_情报:
+    enabled: true
+    save_name: 04_情报
+    prompt: 完成任务“情报”。
+    target: {type: quest_succeeded, quest_hash: 1974078802, quest_title: 情报}
+    reference_duration_minutes: 64.719
+    reference_kind: average_completion
+  05_偷货:
+    enabled: true
+    save_name: 05_偷货
+    prompt: 完成任务“偷货”。
+    target: {type: quest_succeeded, quest_hash: 1130542605, quest_title: 偷货}
+    reference_duration_minutes: 131.073
+    reference_kind: average_completion
+  06_我心如火:
+    enabled: true
+    save_name: 06_我心如火
+    prompt: 完成任务“我心如火”。
+    target: {type: quest_succeeded, quest_hash: 657461329, quest_title: 我心如火}
+    reference_duration_minutes: 21.179
+    reference_kind: average_completion
+  07_黑梦:
+    enabled: true
+    save_name: 07_黑梦
+    prompt: 完成任务“黑梦”。
+    target: {type: quest_succeeded, quest_hash: 1336846915, quest_title: 黑梦}
+    reference_duration_minutes: 75.561
+    reference_kind: average_completion
+  08_side_死城:
+    enabled: true
+    save_name: 08_side_死城
+    prompt: 从该分支存档完成任务“死城”。
+    target: {type: quest_succeeded, quest_hash: -1232141363, quest_title: 死城}
+    reference_duration_minutes: 98.858
+    reference_kind: average_completion
+  08_高级动物:
+    enabled: true
+    save_name: 08_高级动物
+    prompt: 完成任务“高级动物”。
+    target: {type: quest_succeeded, quest_hash: -1322145978, quest_title: 高级动物}
+    reference_duration_minutes: 60.596
+    reference_kind: average_completion
+  09_高级动物-裂头:
+    enabled: true
+    save_name: 09_高级动物-裂头
+    prompt: 完成高级动物之后触发的“裂头蚴”第 2 段。
+    target: {type: tapeworm_segment, quest_hash: 189903109, quest_title: 裂头蚴, segment: 2}
+    reference_duration_minutes: 7.8
+    reference_kind: tracked_hours_per_player_estimate
+  10_垃圾场:
+    enabled: true
+    save_name: 10_垃圾场
+    prompt: 完成任务“垃圾场”。
+    target: {type: quest_succeeded, quest_hash: -263161499, quest_title: 垃圾场}
+    reference_duration_minutes: 18.191
+    reference_kind: average_completion
+  11_祸不单行:
+    enabled: true
+    save_name: 11_祸不单行
+    prompt: 完成任务“祸不单行”。
+    target: {type: quest_succeeded, quest_hash: 82370993, quest_title: 祸不单行}
+    reference_duration_minutes: 43.908
+    reference_kind: average_completion
+  12_两生花:
+    enabled: true
+    save_name: 12_两生花
+    prompt: 完成任务“两生花”。
+    target: {type: quest_succeeded, quest_hash: 1516877557, quest_title: 两生花}
+    reference_duration_minutes: 21.533
+    reference_kind: average_completion
+  13_荒街老友:
+    enabled: true
+    save_name: 13_荒街老友
+    prompt: 完成任务“荒街老友”。
+    target: {type: quest_succeeded, quest_hash: -780411465, quest_title: 荒街老友}
+    reference_duration_minutes: 34.123
+    reference_kind: average_completion
+  14_死城_完成朱迪线和荒街老友和机械与人格:
+    enabled: true
+    save_name: 14_死城_完成朱迪线和荒街老友和机械与人格
+    prompt: 从已完成朱迪线、荒街老友和机械与人格的检查点完成“死城”。
+    target: {type: quest_succeeded, quest_hash: -1232141363, quest_title: 死城}
+    reference_duration_minutes: 98.858
+    reference_kind: average_completion
+  15_猎物何时来_前往礼拜堂:
+    enabled: true
+    save_name: 15_猎物何时来_前往礼拜堂
+    prompt: 从“前往礼拜堂”检查点完成任务“猎物何时来”。
+    target: {type: quest_succeeded, quest_hash: -297858430, quest_title: 猎物何时来}
+    reference_duration_minutes: 28.932
+    reference_kind: average_completion
+  16_拉闸:
+    enabled: true
+    save_name: 16_拉闸
+    prompt: 完成任务“拉闸”。
+    target: {type: quest_succeeded, quest_hash: -2109965483, quest_title: 拉闸}
+    reference_duration_minutes: 27.103
+    reference_kind: average_completion
+  17_危险游戏:
+    enabled: true
+    save_name: 17_危险游戏
+    prompt: 完成任务“危险游戏”。
+    target: {type: quest_succeeded, quest_hash: -791315417, quest_title: 危险游戏}
+    reference_duration_minutes: 54.385
+    reference_kind: average_completion
+  18_拉闸_完成危险游戏:
+    enabled: true
+    save_name: 18_拉闸_完成危险游戏
+    prompt: 从已完成危险游戏的检查点完成任务“拉闸”。
+    target: {type: quest_succeeded, quest_hash: -2109965483, quest_title: 拉闸}
+    reference_duration_minutes: 27.103
+    reference_kind: average_completion
+  19_天空过客:
+    enabled: true
+    save_name: 19_天空过客
+    prompt: 完成任务“天空过客”。
+    target: {type: quest_succeeded, quest_hash: -485722995, quest_title: 天空过客}
+    reference_duration_minutes: 61.371
+    reference_kind: average_completion
+  20_死城-裂头:
+    enabled: true
+    save_name: 20_死城-裂头
+    prompt: 完成死城之后触发的“裂头蚴”第 1 段。
+    target: {type: tapeworm_segment, quest_hash: 189903109, quest_title: 裂头蚴, segment: 1}
+    reference_duration_minutes: 4.149
+    reference_kind: tracked_hours_per_player_estimate
+  21_猎物何时来-等待虎口拔牙:
+    enabled: true
+    save_name: 21_猎物何时来-等待虎口拔牙
+    prompt: 从等待虎口拔牙的检查点完成任务“猎物何时来”。
+    target: {type: quest_succeeded, quest_hash: -297858430, quest_title: 猎物何时来}
+    reference_duration_minutes: 28.932
+    reference_kind: average_completion
+  22_勇往直前:
+    enabled: true
+    save_name: 22_勇往直前
+    prompt: 完成任务“勇往直前”。
+    target: {type: quest_succeeded, quest_hash: -2077164754, quest_title: 勇往直前}
+    reference_duration_minutes: 51.371
+    reference_kind: average_completion
+  23_电波:
+    enabled: true
+    save_name: 23_电波
+    prompt: 完成任务“电波”。
+    target: {type: quest_succeeded, quest_hash: 495629330, quest_title: 电波}
+    reference_duration_minutes: 26.689
+    reference_kind: average_completion
+  24_永不消逝:
+    enabled: true
+    save_name: 24_永不消逝
+    prompt: 完成任务“永不消逝”。
+    target: {type: quest_succeeded, quest_hash: 154780279, quest_title: 永不消逝}
+    reference_duration_minutes: 47.944
+    reference_kind: average_completion
+  25_裂头蚴3:
+    enabled: true
+    save_name: 25_裂头蚴3
+    prompt: 完成电波末尾并完成“裂头蚴”第 3 段。
+    target: {type: tapeworm_segment, quest_hash: 189903109, quest_title: 裂头蚴, segment: 3}
+    reference_duration_minutes: 6.048
+    reference_kind: tracked_hours_per_player_estimate
+  26_虎口拔牙:
+    enabled: true
+    save_name: 26_虎口拔牙
+    prompt: 完成任务“虎口拔牙”。
+    target: {type: quest_succeeded, quest_hash: 1510899217, quest_title: 虎口拔牙}
+    reference_duration_minutes: 51.178
+    reference_kind: average_completion
+  27_303号房:
+    enabled: true
+    save_name: 27_303号房
+    prompt: 完成任务“303号房”。
+    target: {type: quest_succeeded, quest_hash: 1544449885, quest_title: 303号房}
+    reference_duration_minutes: 28.759
+    reference_kind: average_completion
+  28_裂头蚴4:
+    enabled: true
+    save_name: 28_裂头蚴4
+    prompt: 完成“裂头蚴”第 4 段及整个任务。
+    target: {type: tapeworm_segment, quest_hash: 189903109, quest_title: 裂头蚴, segment: 4}
+    reference_duration_minutes: 9.163
+    reference_kind: tracked_hours_per_player_estimate
+  29_插管:
+    enabled: true
+    save_name: 29_插管
+    prompt: 完成任务“插管”。
+    target: {type: quest_succeeded, quest_hash: -1635165938, quest_title: 插管}
+    reference_duration_minutes: 52.555
+    reference_kind: average_completion
+  30_梦缠绕的时候:
+    enabled: true
+    save_name: 30_梦缠绕的时候
+    prompt: 完成任务“梦缠绕的时候”。
+    target: {type: quest_succeeded, quest_hash: 292281615, quest_title: 梦缠绕的时候}
+    reference_duration_minutes: 22.525
+    reference_kind: average_completion

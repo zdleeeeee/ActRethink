@@ -1,0 +1,29 @@
+KillMonster:
+  task1:
+    init_pos: [1319.5869, 330.09473, -1917.0455]
+    rot: 203.33566
+    prompt: 击败怪物
+    max_step: 1000
+    monster_ids: [20040101]
+    remark: 20040101:雷方块
+  task2:
+    init_pos: [2109.767, 190.56146, -1655.349]
+    rot: 215.9209
+    prompt: 击败怪物
+    max_step: 1000
+    monster_ids: [26020101]
+    remark: 26020101:急冻树
+  task3:
+    init_pos: [2892.2107, 269.95984, -1323.0197]
+    rot: 33.492
+    prompt: 击败怪物
+    max_step: 1000
+    monster_ids: [20040201]
+    remark: 20040201:无相风
+  task4:
+    init_pos: [173.97308, 197.0688, 953.8407]
+    rot: 270.40924
+    prompt: 击败怪物
+    max_step: 1000
+    monster_ids: [26020201]
+    remark: 26020201:爆炎树

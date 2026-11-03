@@ -1,0 +1,135 @@
+NPCInteraction:
+  task1:
+    init_pos: [2285.312, 213.99236, -906.2927]
+    rot: 108.55373
+    prompt: 与NPC喜儿对话
+    max_step: 50
+    npc_id: 1641
+  task2:
+    init_pos: [2285.312, 213.99236, -906.2927]
+    rot: 108.55373
+    prompt: 与NPC石榴对话
+    max_step: 50
+    npc_id: 1640
+  task3:
+    init_pos: [2259.516, 216.01582, -889.0536]
+    rot: 113.332924
+    prompt: 与NPC蒂玛乌斯对话
+    max_step: 50
+    npc_id: 1587
+  task4:
+    init_pos: [2259.516, 216.01582, -889.0536]
+    rot: 113.332924
+    prompt: 与NPC布兰琪对话
+    max_step: 50
+    npc_id: 1423
+  task5:
+    init_pos: [2237.747, 209.98929, -928.2792]
+    rot: 94.59516
+    prompt: 与NPC芙萝拉对话
+    max_step: 50  
+    npc_id: 1425
+  task6:
+    init_pos: [2213.5505, 209.9899, -916.8868]
+    rot: 192.6841
+    prompt: 与NPC瓦格纳对话
+    max_step: 50  
+    npc_id: 1417
+  task7:
+    init_pos: [2213.5505, 209.9899, -916.8868]
+    rot: 192.6841
+    prompt: 与NPC舒茨对话
+    max_step: 50  
+    npc_id: 1638
+  task8:
+    init_pos: [2312.2922, 249.9913, -758.6636]
+    rot: 146.61702
+    prompt: 与NPC葛瑞丝对话
+    max_step: 50  
+    npc_id: 1429
+  task9:
+    init_pos: [2312.2922, 249.9913, -758.6636]
+    rot: 146.61702
+    prompt: 与NPC萨义徳对话
+    max_step: 50
+    npc_id: 1642
+  task10:
+    init_pos: [2312.2922, 249.9913, -758.6636]
+    rot: 146.61702
+    prompt: 与NPC门罗对话
+    max_step: 50
+    npc_id: 1451
+  task11:
+    init_pos: [2312.2922, 249.9913, -758.6636]
+    rot: 146.61702
+    prompt: 与NPC苏西对话
+    max_step: 50
+    npc_id: 1453
+  task12:
+    init_pos: [2183.6113, 208.48053, -1092.8677]
+    rot: 293.71198
+    prompt: 和前方绿色衣服NPC对话
+    max_step: 50  
+    npc_id: 1479
+  task13:
+    init_pos: [2177.7898, 208.48296, -1089.6758]
+    rot: 280.6653
+    prompt: 与NPC琳对话
+    max_step: 50  
+    npc_id: 1479
+  task14:
+    init_pos: [-3088.4143, 252, -4427.0635]
+    rot: 3.4992526
+    prompt: 与NPC凯瑟琳对话
+    max_step: 50
+    npc_id: 3004
+    ood: 1
+  task15:
+    init_pos: [-3143.482, 251.1756, -4431.9146]
+    rot: 10.09125
+    prompt: 与NPC柚子对话
+    max_step: 50
+    npc_id: 3023
+    ood: 1
+  task16:
+    init_pos: [-3143.482, 251.1756, -4431.9146]
+    rot: 10.09125
+    prompt: 与NPC汤雯对话
+    max_step: 50
+    npc_id: 3022
+    ood: 1
+  task17:
+    init_pos: [-3130.8826, 253.15228, -4471.748]
+    rot: 215.3276
+    prompt: 与右方的NPC小仓澪对话
+    max_step: 50
+    npc_id: 3006
+    ood: 1
+  task18:
+    init_pos: [-655.90015, 219.85957, 218.36714]
+    rot: 52.219612
+    prompt: 与NPC向明对话
+    max_step: 50
+    npc_id: 2042
+    ood: 1
+  task19:
+    init_pos: [-655.90015, 219.85957, 218.36714]
+    rot: 52.219612
+    prompt: 与NPC德安公对话
+    max_step: 50
+    npc_id: 2009
+    ood: 1
+  task20:
+    init_pos: [-674.9265, 219.95038, 260.69598]
+    rot: 226.44063
+    prompt: 与NPC快刀陈对话
+    max_step: 50
+    npc_id: 2044
+    ood: 1
+  task21:
+    init_pos: [-674.9265, 219.95038, 260.69598]
+    rot: 226.44063
+    prompt: 与NPC东升对话
+    max_step: 50
+    npc_id: 2454
+    ood: 1
