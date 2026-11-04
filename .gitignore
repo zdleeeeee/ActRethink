@@ -1,2 +1,4 @@
-/third_party/MineStudio/
 /third_party/MCU/
+
+/Async Evaluation Guideline.md
+/local_running_guideline.md
