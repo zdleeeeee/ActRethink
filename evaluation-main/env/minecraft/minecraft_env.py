@@ -1,0 +1,157 @@
+"""Synchronous, tick-driven MineStudio adapter (no Windows dependencies)."""
+from pathlib import Path
+import math
+import numpy as np
+
+KEYS = {
+    'w': 'forward', 's': 'back', 'a': 'left', 'd': 'right',
+    'space': 'jump', 'shift': 'sneak', 'shiftleft': 'sneak',
+    'shiftright': 'sneak', 'ctrl': 'sprint', 'ctrlleft': 'sprint',
+    'ctrlright': 'sprint', 'lmb': 'attack', 'rmb': 'use',
+    'mmb': 'pickItem', 'e': 'inventory', 'q': 'drop',
+    **{str(i): f'hotbar.{i}' for i in range(1, 10)},
+}
+
+class MinecraftEnvAdapter:
+    """Accept six parsed 30-Hz slices, advance four 20-Hz Minecraft ticks.
+
+    Mouse deltas are integrated by overlap; held buttons use each tick's midpoint.
+    Wheel events occur at the beginning of their source slice (up selects previous
+    slot). Unsupported inputs raise before any tick executes. Only RGB is returned
+    as observation; simulator metadata remains in info for evaluation.
+    """
+    def __init__(self, *, simulator=None, obs_size=(640, 360), seed=0,
+                 degrees_per_pixel=0.15, settle_ticks=20, callbacks=None):
+        if not math.isfinite(degrees_per_pixel) or degrees_per_pixel <= 0:
+            raise ValueError('degrees_per_pixel must be finite and positive')
+        if not isinstance(settle_ticks, int) or settle_ticks < 0:
+            raise ValueError('settle_ticks must be a nonnegative integer')
+        self.degrees_per_pixel = degrees_per_pixel
+        self.settle_ticks = settle_ticks
+        self.hotbar_slot = 1
+        self.instruction = ''
+        self.ready = False
+        self.closed = False
+        self._commands = None
+        if simulator is None:
+            from minestudio.simulator import MinecraftSim
+            from minestudio.simulator.callbacks import CommandsCallback
+            self._commands = CommandsCallback([])
+            simulator = MinecraftSim(action_type='env', obs_size=obs_size, seed=seed,
+                                     callbacks=list(callbacks or []))
+        self.sim = simulator
+
+    def reset(self, task_config=None):
+        if self.closed:
+            raise RuntimeError('adapter is closed')
+        self.ready = False
+        if isinstance(task_config, (str, Path)):
+            import yaml
+            task_config = yaml.safe_load(Path(task_config).read_text())
+        config = {} if task_config is None else task_config
+        if not isinstance(config, dict):
+            raise ValueError('task_config must be a YAML mapping or path')
+        commands = config.get('custom_init_commands', [])
+        instruction = config.get('text', '')
+        if (not isinstance(commands, list) or
+            any(not isinstance(c, str) or not c.startswith('/') for c in commands) or
+            not isinstance(instruction, str)):
+            raise ValueError('invalid task commands or text')
+        if self._commands is None and commands:
+            raise ValueError('injected simulator does not support task commands')
+        if self._commands is not None:
+            self._commands.commands = list(commands)
+        self.instruction = instruction
+        obs, info = self.sim.reset()
+        for _ in range(self.settle_ticks):
+            obs, _, terminated, truncated, info = self.sim.step(self.sim.noop_action())
+            if terminated or truncated:
+                raise RuntimeError('episode ended during reset settling')
+        if self._commands is not None:
+            # Teleports start chunk loading. Allow simulation time between
+            # commands so a following /fill can address the destination chunks.
+            for command in commands:
+                self._commands.commands = [command]
+                obs, info = self._commands.after_reset(self.sim, obs, info)
+                for _ in range(self.settle_ticks):
+                    obs, _, terminated, truncated, info = self.sim.step(self.sim.noop_action())
+                    if terminated or truncated:
+                        raise RuntimeError('episode ended settling task commands')
+        # Select slot 1 explicitly rather than guessing simulator state.
+        action = self.sim.noop_action(); action['hotbar.1'] = 1
+        obs, _, terminated, truncated, info = self.sim.step(action)
+        if terminated or truncated:
+            raise RuntimeError('episode ended selecting initial hotbar slot')
+        self.hotbar_slot = 1
+        self.ready = True
+        return obs['image'].copy(), info
+
+    def _convert(self, actions):
+        if len(actions) != 6:
+            raise ValueError('expected exactly six 30-Hz action slices (200 ms)')
+        normalized = []
+        for mouse, keys in actions:
+            if len(mouse) != 3 or not all(math.isfinite(float(v)) for v in mouse):
+                raise ValueError('mouse must contain finite dx, dy, wheel')
+            if int(mouse[2]) != mouse[2]:
+                raise ValueError('wheel must be an integer')
+            names = {key.lower() for key in keys}
+            if names - KEYS.keys():
+                raise ValueError(f'unsupported Minecraft keys: {sorted(names - KEYS.keys())}')
+            normalized.append((mouse, names))
+        result = []
+        slot = self.hotbar_slot
+        previous_slice = 0
+        for tick in range(4):
+            # Source-slice units: each Minecraft tick covers 1.5 source slices.
+            start, end = tick * 1.5, (tick + 1) * 1.5
+            action = self.sim.noop_action()
+            midpoint_keys = normalized[int((start + end) / 2)][1]
+            for key in midpoint_keys:
+                action[KEYS[key]] = 1
+            camera = np.zeros(2, dtype=np.float32)
+            for index, (mouse, _) in enumerate(normalized):
+                overlap = max(0., min(end, index + 1) - max(start, index))
+                camera += np.array([mouse[1], mouse[0]], dtype=np.float32) * overlap * self.degrees_per_pixel
+            action['camera'] = camera
+            # Slot-selection and wheel are discrete events, processed once per slice.
+            while previous_slice < 6 and previous_slice < end:
+                mouse, names = normalized[previous_slice]
+                slots = sorted(int(k) for k in names if k.isdigit())
+                if len(slots) > 1:
+                    raise ValueError('multiple hotbar keys in one slice')
+                if slots:
+                    slot = slots[0]
+                slot = (slot - 1 - int(mouse[2])) % 9 + 1
+                previous_slice += 1
+            # Explicitly select tracked slot; wheel never requires GUI automation.
+            for i in range(1,10):
+                action[f'hotbar.{i}'] = int(i == slot)
+            result.append((action, slot))
+        return result
+
+    def step(self, actions, thought=None):
+        if not self.ready or self.closed:
+            raise RuntimeError('reset is required before step')
+        ticks = self._convert(actions)  # Validate whole chunk before executing.
+        reward_sum = 0.
+        executed = 0
+        for action, slot in ticks:
+            obs, reward, terminated, truncated, info = self.sim.step(action)
+            self.hotbar_slot = slot
+            reward_sum += float(reward)
+            executed += 1
+            if terminated or truncated:
+                self.ready = False
+                break
+        info = dict(info)
+        info['adapter'] = {'executed_ticks': executed, 'simulated_seconds': executed / 20,
+                           'degrees_per_pixel': self.degrees_per_pixel,
+                           'time_mode': 'synchronous_tick_driven'}
+        return obs['image'].copy(), reward_sum, terminated, truncated, info
+
+    def close(self):
+        if not self.closed:
+            self.closed = True
+            self.ready = False
+            self.sim.close()

@@ -1,4 +1,27 @@
-/third_party/MCU/
+/MCU/
 
 /Async Evaluation Guideline.md
 /local_running_guideline.md
+
+# Python caches and local environments (also outside evaluation-main).
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Machine-local configuration; retain shareable examples.
+.env
+.env.*
+!.env.example
+
+# Minecraft/runtime logs.
+/logs/
+*.log
+
+# Generated experiment artifacts; retain small verification reports and versions.
+/results/**
+!/results/**/
+!/results/**/report.json
+!/results/**/environment.txt
