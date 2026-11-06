@@ -1,0 +1,25 @@
+{
+  "status": "completed",
+  "steps": 20,
+  "valid_actions": 20,
+  "fallback_actions": 0,
+  "stop_reason": "max_steps",
+  "time_mode": "synchronous_tick_driven",
+  "original_instruction": "在石头平台上向前移动几步，然后向右转身观察周围，保持在平台内，不要破坏平台。",
+  "scope": "integration test; no task success judgement",
+  "verification": {
+    "input_images": 20,
+    "action_records": 20,
+    "last_action_executed": true,
+    "video_readable": true,
+    "video_frames": 242,
+    "video_fps": 20.0,
+    "thought_rounds_observed": 0,
+    "inference_seconds_mean": 10.865469890180975,
+    "inference_seconds_min": 1.545346725732088,
+    "inference_seconds_max": 20.373796387575567,
+    "backend": "transformers_bf16_sdpa",
+    "model_path": "/public1/zed/Qwen3.5-9B-General-Game-Stage3",
+    "config_sha256": "d7822170dfec2a8ac270a9983dba48508afcdb750b49abdd9d89f1dfbfba3221"
+  }
+}

@@ -74,6 +74,7 @@ class GenshinModelClient:
         required = ("force_thinking_steps", "max_context_images", "context_scheme", "cycle_images", "max_len")
         if not isinstance(health, dict) or any(key not in health for key in required):
             raise RuntimeError("Server /health must expose the Qwen context and thinking configuration")
+        self.server_health = health
         config = {key: health[key] for key in required}
         print("Model server configuration: " + json.dumps(config, ensure_ascii=False), flush=True)
         if not reasoning and config["force_thinking_steps"] > 0:

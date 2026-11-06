@@ -130,6 +130,10 @@ class MinecraftEnvAdapter:
             result.append((action, slot))
         return result
 
+    def validate_actions(self, actions):
+        """Validate a whole parsed chunk without advancing simulation or slot state."""
+        self._convert(actions)
+
     def step(self, actions, thought=None):
         if not self.ready or self.closed:
             raise RuntimeError('reset is required before step')

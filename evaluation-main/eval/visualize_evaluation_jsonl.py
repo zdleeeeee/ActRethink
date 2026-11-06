@@ -1,226 +1,151 @@
-import platform
-import os
-import json
-import io
+"""Export legacy/base64 or Minecraft/path JSONL as an annotated review video.
+
+Each source screenshot is paired with the decision made from it. This is a
+step-by-step diagnostic video, not a rendering of real inference waiting time.
+"""
+import argparse
 import base64
-import re
+import io
+import json
+import math
+import os
+from pathlib import Path
 import cv2
 import numpy as np
-from PIL import Image
-import matplotlib.font_manager as fm
-from glob import glob
-from matplotlib.font_manager import FontProperties
-import matplotlib.pyplot as plt
-from matplotlib.ft2font import FT2Font
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import ProcessPoolExecutor
+from PIL import Image, ImageDraw, ImageFont
 
 
 def find_chinese_font():
-    system = platform.system()
-    if system == "Windows":
-        font_paths = [
-            "C:/Windows/Fonts/simhei.ttf",
-            "C:/Windows/Fonts/msyh.ttc",
-        ]
-    elif system == "Darwin":
-        font_paths = [
-            "/System/Library/AssetsV2/com_apple_MobileAsset_Font7/aa99d0b2bad7f797f38b49d46cde28fd4b58876e.asset/AssetData/Xingkai.ttc",
-            "/System/Library/Fonts/STHeiti Medium.ttc",
-            "/System/Library/Fonts/PingFang.ttc",
-        ]
+    candidates = [os.environ.get('ACTRETHINK_VIDEO_FONT'),
+                  str(Path.home()/'.local/share/fonts/NotoSansCJKsc-Regular.otf'),
+                  '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+                  '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc',
+                  'C:/Windows/Fonts/msyh.ttc', '/System/Library/Fonts/PingFang.ttc']
+    return next((p for p in candidates if p and Path(p).is_file()), None)
+
+
+def load_frame(data, base_dir):
+    if data.get('processed_frame'):
+        return Image.open(io.BytesIO(base64.b64decode(data['processed_frame']))).convert('RGB')
+    if data.get('frame'):
+        path = Path(data['frame'])
+        if not path.is_absolute(): path = Path(base_dir)/path
+        with Image.open(path) as image: return image.convert('RGB')
+    raise ValueError('record has no processed_frame or frame')
+
+
+def build_text_lines(data):
+    step = data.get('step', '?')
+    timing = data.get('inference_seconds')
+    timing = f'{timing:.3f}s' if isinstance(timing,(float,int)) else '?'
+    lines = [f'Step {step} | inference {timing} | decision from this screenshot',
+             f"Instruction: {data.get('instruction','')}",
+             f"Thought: {data.get('thought') or '(no thought emitted)'}"]
+    if 'parsed_action' in data:
+        lines.append(f"Parsed: {data['parsed_action']}")
+    if 'executed_action' in data:
+        lines.append(f"Executed: {data['executed_action']}")
     else:
-        font_paths = [
-            "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
-            "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-            "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
-            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        ]
-
-    for font_path in font_paths:
-        if os.path.exists(font_path):
-            return font_path
-    return None
+        lines.append(f"Model action (legacy): {data.get('action_string','unknown')}")
+    if data.get('raw_output') is not None:
+        lines.append(f"Raw output: {data['raw_output']}")
+    if data.get('error'):
+        lines.append(f"ERROR: {data['error']} | fallback: {data.get('fallback','none')}")
+    return lines
 
 
-font_path = find_chinese_font()
-if font_path is None:
-    font_path = fm.findfont(fm.FontProperties(family='SimHei'))
-font_prop = fm.FontProperties(fname=font_path)
-font_charmap = FT2Font(font_path).get_charmap()
-
-def clean_text_for_title(text):
-    """
-    清理用于matplotlib标题的文本，避免因特殊字符导致绘制失败。
-    """
-    # 替换容易引发问题的特殊符号
-    replace_map = {
-        '$': '＄',  # 全角符号
-        '#': '＃',
-        '\\': '＼',
-        '{': '｛',
-        '}': '｝',
-        '_': '＿',
-        '^': '＾',
-        '%': '％',
-        '&': '＆'
-    }
-    for k, v in replace_map.items():
-        text = text.replace(k, v)
-    return text
-
-def remove_unsupported_chars(text, fontname='SimHei'):
-    if text is None:
-        return ""
-    return ''.join(
-        c for c in text
-        if ord(c) in font_charmap 
-    )
+def wrap_pixels(lines,font,width):
+    """Wrap by measured width; keep Chinese and all raw protocol text."""
+    result=[]
+    for paragraph in lines:
+        for source in str(paragraph).splitlines() or ['']:
+            line=''
+            for char in source:
+                if line and font.getlength(line+char)>width:
+                    result.append(line);line=''
+                line+=char
+            result.append(line)
+    return result
 
 
-# 生成一张带中文标题的图像
-def generate_title_image(text, width=512):
-    import matplotlib.pyplot as plt
-    import matplotlib
-    matplotlib.use('Agg')  # 防止弹窗
-
-    # 清理文本
-    text = clean_text_for_title(text)
-
-    fig, ax = plt.subplots(figsize=(width / 100, 0.4))
-    ax.axis('off')
-    ax.set_title(text, fontproperties=font_prop, fontsize=14, usetex=False)
-    fig.canvas.draw()
-    buf = io.BytesIO()
-    fig.savefig(buf, format='png', bbox_inches='tight', dpi=100)
-    plt.close(fig)
-    buf.seek(0)
-    title_img = Image.open(buf).convert("RGB")
-    return np.array(title_img)
-
-def generate_text_image(text, width=512, max_chars_per_line=30):
-    text = clean_text_for_title(text)
-    lines = []
-    
-    while len(text) > max_chars_per_line:
-        lines.append(text[:max_chars_per_line])
-        text = text[max_chars_per_line:]
-    lines.append(text)
-    text = '\n'.join(lines)
-    fig, ax = plt.subplots(figsize=(width / 100, 0.4))
-    ax.axis('off')
-    ax.set_title(text, fontproperties=font_prop, fontsize=14, usetex=False)
-    fig.canvas.draw()
-    buf = io.BytesIO()
-    fig.savefig(buf, format='png', bbox_inches='tight', dpi=100)
-    plt.close(fig)
-    buf.seek(0)
-    text_img = Image.open(buf).convert("RGB")
-    return np.array(text_img)
+def render_pages(data,base_dir,*,font_path=None,width=1280,height=1080):
+    text=build_text_lines(data)
+    selected=font_path or find_chinese_font()
+    if selected is None:
+        if any('\u3400'<=c<='\u9fff' for c in '\n'.join(text)):
+            raise RuntimeError('Chinese text needs a CJK font: pass --font or set ACTRETHINK_VIDEO_FONT')
+        selected='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+    font=ImageFont.truetype(str(selected),20)
+    small=ImageFont.truetype(str(selected),17)
+    image=load_frame(data,base_dir)
+    image.thumbnail((width,720),Image.Resampling.LANCZOS)
+    # Fixed image area; all text is paginated rather than clipped or discarded.
+    lines=wrap_pixels(text,font,width-32)
+    line_height=28
+    per_page=max(1,(height-720-40)//line_height)
+    page_count=max(1,math.ceil(len(lines)/per_page))
+    for page in range(page_count):
+        canvas=Image.new('RGB',(width,height),'#f7f7f7')
+        canvas.paste(image,((width-image.width)//2,(720-image.height)//2))
+        draw=ImageDraw.Draw(canvas)
+        draw.text((16,724),f'Review video | page {page+1}/{page_count} | not wall-clock playback',font=small,fill='#666666')
+        y=754
+        for line in lines[page*per_page:(page+1)*per_page]:
+            draw.text((16,y),line,font=font,fill='#161616');y+=line_height
+        yield cv2.cvtColor(np.array(canvas),cv2.COLOR_RGB2BGR)
 
 
-# 文本自动换行（保留分隔符）
-def wrap_text(text, max_chars_per_line=40):
-    parts = re.split(r'(。|<\|mouse_end\|>)', text)
-    combined = []
-    for i in range(0, len(parts) - 1, 2):
-        combined.append(parts[i] + parts[i + 1])
-    if len(parts) % 2 == 1:
-        combined.append(parts[-1])
+def process_single_frame(data,target_height=1080,base_dir='.',font_path=None):
+    """Compatibility helper returning the first page of a record."""
+    return next(render_pages(data,base_dir,font_path=font_path,height=target_height))
 
-    return '\n'.join(combined)
 
-def process_single_frame(data, target_height=1080):
-    """将单帧处理逻辑提取出来，方便并行调用"""
+def process_jsonl_to_video(jsonl_path,output_dir,fps=5,*,hold_seconds=None,font_path=None):
+    if not math.isfinite(fps) or fps<=0: raise ValueError('fps must be finite and positive')
+    if hold_seconds is not None and (not math.isfinite(hold_seconds) or hold_seconds<=0):
+        raise ValueError('hold_seconds must be finite and positive')
+    source=Path(jsonl_path).resolve();dest=Path(output_dir).resolve();dest.mkdir(parents=True,exist_ok=True)
+    video=dest/f'{source.stem}.mp4'
+    if video==source: raise ValueError('output cannot overwrite source')
+    repeat=max(1,round(fps*hold_seconds)) if hold_seconds is not None else 1
+    writer=None
+    report={'source':str(source),'rendered_records':0,'thought_records':0,'skipped_events':0,
+            'pages':0,'video_frames':0,'fps':fps,'repeat_per_page':repeat,
+            'time_mode':'diagnostic decision pages; not wall-clock or raw simulator recording',
+            'font':str(font_path or find_chinese_font())}
     try:
-        # 1. 解码与转换
-        img_bytes = base64.b64decode(data['processed_frame'])
-        img_pil = Image.open(io.BytesIO(img_bytes)).convert("RGB")
-        img_np = np.array(img_pil)[..., ::-1]
+        with source.open(encoding='utf-8') as log:
+            for line in log:
+                if not line.strip(): continue
+                data=json.loads(line)
+                if not data.get('frame') and not data.get('processed_frame'):
+                    report['skipped_events']+=1;continue
+                for frame in render_pages(data,source.parent,font_path=font_path):
+                    if writer is None:
+                        writer=cv2.VideoWriter(str(video),cv2.VideoWriter_fourcc(*'mp4v'),fps,(frame.shape[1],frame.shape[0]))
+                        if not writer.isOpened(): raise RuntimeError(f'cannot open video writer: {video}')
+                    for _ in range(repeat): writer.write(frame)
+                    report['pages']+=1;report['video_frames']+=repeat
+                report['rendered_records']+=1
+                report['thought_records']+=bool(data.get('thought'))
+        if writer is None: raise ValueError('no image records to export')
+    finally:
+        if writer is not None: writer.release()
+    report['video']=str(video)
+    video.with_suffix('.export.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+    print(f'Saved {video}: {report["rendered_records"]} decisions, {report["thought_records"]} thoughts',flush=True)
+    return video
 
-        # 2. 文本处理 (逻辑保持不变)
-        task_name = data.get("task_name", "")
-        task_name = task_name + "\n" if task_name else ""
-        output_text = wrap_text(task_name + str(data['action_string']))
-        thought_text = (remove_unsupported_chars(data.get("instruction", "")) + 
-                        "\n\n" + remove_unsupported_chars(data.get("thought", "")))
 
-        # 3. 生成文本图像并对齐
-        img_w = img_np.shape[1]
-        title_img = generate_title_image(output_text, width=img_w)
-        title_img = cv2.resize(title_img, (img_w, title_img.shape[0]))
-        
-        thought_img = generate_text_image(thought_text, width=img_w)
-        thought_img = cv2.resize(thought_img, (img_w, thought_img.shape[0]))
-
-        # 4. 垂直拼接
-        combined_img = np.vstack((img_np, title_img, thought_img))
-
-        # 5. 补白边
-        current_h = combined_img.shape[0]
-        if current_h < target_height:
-            padding_h = target_height - current_h
-            white_padding = np.full((padding_h, img_w, 3), 255, dtype=np.uint8)
-            combined_img = np.vstack((combined_img, white_padding))
-        elif current_h > target_height:
-            combined_img = cv2.resize(combined_img, (img_w, target_height))
-
-        return combined_img
-    except Exception as e:
-        print(f"Error processing frame: {e}")
-        return None
-
-# 读取并处理一个jsonl文件，生成视频
-def process_jsonl_to_video(jsonl_path, output_dir, fps=5):
-    basename = os.path.splitext(os.path.basename(jsonl_path))[0]
-    video_filename = os.path.join(output_dir, f"{basename}.mp4")
-    
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    video_writer = None
-    step = 0
-
-    # --- 主循环部分 ---
-    # Keep peak memory bounded: each rendered frame is several MB.
-    batch_size = 64
-    current_batch = []
-    executor =  ProcessPoolExecutor(max_workers=8)
-    with open(jsonl_path, "r", encoding="utf-8") as f:
-        for line in f:
-            current_batch.append(json.loads(line))
-            
-            # 当达到批次大小时进行处理
-            if len(current_batch) >= batch_size:
-                frames = [f for f in executor.map(process_single_frame, current_batch) if f is not None]
-                
-                for frame in frames:
-                    if video_writer is None:
-                        # 动态初始化 video_writer
-                        h, w = frame.shape[:2]
-                        video_writer = cv2.VideoWriter(video_filename, fourcc, fps, (w, h))
-                    video_writer.write(frame)
-                
-                current_batch = [] # 清空批次
-
-        # 处理最后一批不足 batch_size 的数据
-        if current_batch:
-            frames = [f for f in executor.map(process_single_frame, current_batch) if f is not None]
-            for frame in frames:
-                if video_writer is None:
-                    h, w = frame.shape[:2]
-                    video_writer = cv2.VideoWriter(video_filename, fourcc, fps, (w, h))
-                video_writer.write(frame)
-
-    if video_writer:
-        video_writer.release()
-    print(f"已保存视频: {video_filename}")
-
-# 主程序
 def main():
-    jsonl_file = os.path.join("execution_data", "reasoning_test0901.jsonl")
-    output_dir = os.getcwd()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--jsonl',type=Path,required=True)
+    parser.add_argument('--output-dir',type=Path)
+    parser.add_argument('--fps',type=float,default=5)
+    parser.add_argument('--hold-seconds',type=float,help='Display time per page; omit for one frame per page')
+    parser.add_argument('--font',type=Path)
+    args=parser.parse_args()
+    process_jsonl_to_video(args.jsonl,args.output_dir or args.jsonl.parent/'annotated',args.fps,
+                           hold_seconds=args.hold_seconds,font_path=args.font)
 
-    process_jsonl_to_video(jsonl_file, output_dir)
-
-if __name__ == "__main__":
-    main()
+if __name__=='__main__': main()

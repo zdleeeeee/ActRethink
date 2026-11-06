@@ -1,0 +1,9 @@
+text: 在石头平台上向前移动几步，然后向右转身观察周围，保持在平台内，不要破坏平台。
+custom_init_commands:
+  - /gamemode creative
+  - /time set day
+  - /weather clear
+  - /tp @s 0 100 0 0 0
+  - /fill -20 99 -20 20 99 20 minecraft:stone
+  - /fill -20 100 -20 20 105 20 minecraft:air
+  - /tp @s 0 100 0 0 0

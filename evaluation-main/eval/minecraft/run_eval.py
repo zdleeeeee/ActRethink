@@ -1,0 +1,222 @@
+"""Synchronous stage3/Minecraft loop. Run through scripts/mcu_python.sh."""
+import argparse
+import base64
+from datetime import datetime, timezone
+import importlib.metadata
+from itertools import count
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+if __package__ in (None, ''):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from env.const_var import EMPTY_ACTION, NUM_CHUNK
+from eval.utils import parse_output
+from eval.genshin.model_evaluation_pause_direct import process_frame
+
+
+def encode_rgb_frame(frame):
+    """Bridge MineStudio RGB to the existing Windows/BGR JPEG encoder."""
+    import cv2
+    return process_frame(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+def run_episode(env, client, args, output_dir, prompt_template, task):
+    """Own the environment lifecycle; each reply is executed in this same turn."""
+    from PIL import Image
+    output_dir = Path(output_dir)
+    frames = output_dir / 'frames'
+    frames.mkdir(parents=True, exist_ok=True)
+    instruction = args.instruction if getattr(args, 'instruction', None) is not None else task.get('text', '')
+    mode = 'Adaptive Thinking' if args.reasoning else 'Instant'
+    template = prompt_template.replace('<thinking_mode>', mode)
+    summary = {'status': 'running', 'steps': 0, 'valid_actions': 0, 'fallback_actions': 0,
+               'stop_reason': 'max_steps', 'time_mode': 'synchronous_tick_driven',
+               'original_instruction': instruction, 'scope': 'integration test; no task success judgement'}
+    consecutive_invalid = 0
+    image = None
+    record = None
+    try:
+        with (output_dir / 'execution.jsonl').open('w', encoding='utf-8') as log:
+            def emit(value):
+                log.write(json.dumps(value, ensure_ascii=False) + '\n')
+                log.flush()
+            try:
+                client.reset()
+                image, _ = env.reset(task)
+                for index in range(args.max_steps) if args.max_steps else count():
+                    encoded = encode_rgb_frame(image)
+                    frame_path = frames / f'{index:06d}.jpg'
+                    frame_path.write_bytes(base64.b64decode(encoded))
+                    system = template.replace('<instruction>', instruction)
+                    record = {'step': index + 1, 'observation_index': index,
+                              'timestamp': datetime.now(timezone.utc).isoformat(),
+                              'frame': str(frame_path.relative_to(output_dir)),
+                              'instruction': instruction, 'raw_output': None, 'thought': '',
+                              'parsed_action': None, 'executed_action': None}
+                    phase = 'http'
+                    started = time.monotonic()
+                    try:
+                        output = client.complete([
+                            {'role': 'system', 'content': system},
+                            {'role': 'user', 'content': [
+                                {'type': 'image_url', 'image_url': f'data:image/jpeg;base64,{encoded}'}]},
+                        ])
+                        record['inference_seconds'] = time.monotonic() - started
+                        record['raw_output'] = output
+                        phase = 'parse'
+                        thought = ''
+                        try:
+                            # The shared parser silently zeroes malformed mouse fields;
+                            # reject them here so the execution log remains truthful.
+                            if output.count('<|action_start|>') != 1 or output.count('<|action_end|>') != 1:
+                                raise ValueError('expected one complete action block')
+                            block = output.split('<|action_start|>',1)[1].split('<|action_end|>',1)[0]
+                            parts = block.split('<|action_sep|>')
+                            if len(parts) != 7 or len(parts[0].strip().split(' ')) != 3:
+                                raise ValueError('expected dx dy wheel and six key slices')
+                            for component in parts[0].strip().split(' '):
+                                int(component)
+                            thought, parsed = parse_output(output)
+                            record.update(thought=thought, parsed_action=parsed)
+                            env.validate_actions(parsed)
+                            action = parsed
+                            consecutive_invalid = 0
+                            fallback = False
+                        except (ValueError, TypeError, IndexError, OverflowError) as exc:
+                            record.update(error=str(exc), error_phase='parse_or_validate', fallback='empty_action')
+                            thought = ''
+                            action = [EMPTY_ACTION] * NUM_CHUNK
+                            consecutive_invalid += 1
+                            fallback = True
+                        phase = 'environment'
+                        started = time.monotonic()
+                        image, reward, terminated, truncated, info = env.step(action, thought=thought)
+                        record.update(execution_seconds=time.monotonic()-started,
+                                      executed_action=action, executed_action_observation_index=index,
+                                      reward=float(reward), terminated=bool(terminated), truncated=bool(truncated),
+                                      adapter=info.get('adapter', {}))
+                        summary['steps'] += 1
+                        summary['fallback_actions' if fallback else 'valid_actions'] += 1
+                        emit(record)
+                        print(f"Step {summary['steps']}: thought={thought!r}, fallback={fallback}", flush=True)
+                        record = None
+                        if terminated or truncated:
+                            summary['stop_reason'] = 'environment_terminated' if terminated else 'environment_truncated'
+                            break
+                        if consecutive_invalid >= 3:
+                            summary['stop_reason'] = 'consecutive_invalid_outputs'
+                            break
+                        if args.reasoning and thought:
+                            instruction = thought
+                    except BaseException as exc:
+                        if record is not None:
+                            record['inference_seconds' if phase == 'http' else 'execution_seconds' if phase == 'environment' else 'parse_seconds'] = time.monotonic() - started
+                            record.update(error=str(exc) or type(exc).__name__, error_phase=phase,
+                                          execution_status='not_confirmed' if phase == 'environment' else 'not_executed')
+                            emit(record)
+                            record = None
+                        raise
+                summary['status'] = 'failed' if summary['stop_reason'] == 'consecutive_invalid_outputs' else 'completed'
+            except BaseException as exc:
+                summary.update(status='interrupted' if isinstance(exc, KeyboardInterrupt) else 'failed',
+                               stop_reason='interrupted' if isinstance(exc, KeyboardInterrupt) else 'error',
+                               error=str(exc) or type(exc).__name__)
+                if image is None:
+                    emit({'event': 'setup_error', 'error': summary['error']})
+                raise
+    finally:
+        try:
+            if image is not None:
+                Image.fromarray(image).save(output_dir / 'final.png')
+        finally:
+            try:
+                env.close()
+            except BaseException as exc:
+                summary.update(status='failed', stop_reason='cleanup_error', cleanup_error=str(exc))
+                raise
+            finally:
+                write_json(output_dir / 'report.json', summary)
+    return summary
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--task-config', type=Path, required=True)
+    parser.add_argument('--instruction')
+    parser.add_argument('--max-steps', type=int, default=100, help='0 runs until Ctrl+C')
+    parser.add_argument('--reasoning', action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--degrees-per-pixel', type=float, default=.15)
+    parser.add_argument('--settle-ticks', type=int, default=20)
+    parser.add_argument('--output-dir', type=Path, default=Path(__file__).resolve().parents[3] / 'results/minecraft_eval')
+    args = parser.parse_args(argv)
+    if args.max_steps < 0 or args.settle_ticks < 0:
+        parser.error('max-steps and settle-ticks must be >= 0')
+    if not math.isfinite(args.degrees_per_pixel) or args.degrees_per_pixel <= 0:
+        parser.error('degrees-per-pixel must be finite and positive')
+    if args.instruction is not None and not args.instruction.strip():
+        parser.error('instruction must be nonempty')
+    if not args.task_config.is_file():
+        parser.error('task-config must be an existing YAML file')
+    return args
+
+
+def main(argv=None):
+    import yaml
+    from env.minecraft.minecraft_env import MinecraftEnvAdapter
+    from eval.genshin.model_client import make_model_client
+    args = parse_args(argv)
+    task = yaml.safe_load(args.task_config.read_text(encoding='utf-8'))
+    if not isinstance(task, dict):
+        raise ValueError('task YAML must contain a mapping')
+    instruction = args.instruction if args.instruction is not None else task.get('text', '')
+    if not isinstance(instruction, str) or not instruction.strip():
+        raise ValueError('provide task text or --instruction')
+    stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    output = args.output_dir.resolve() / stamp
+    output.mkdir(parents=True, exist_ok=False)
+    prompt = (Path(__file__).resolve().parents[1] / 'system_prompts/Minecraft.txt').read_text(encoding='utf-8')
+    config = {'task_config': str(args.task_config.resolve()), 'task': task,
+              'original_instruction': instruction,
+              'initial_system_prompt': prompt.replace('<thinking_mode>', 'Adaptive Thinking' if args.reasoning else 'Instant').replace('<instruction>', instruction),
+              'args': {k: str(v) if isinstance(v, Path) else v for k,v in vars(args).items()},
+              'runtime_versions': {p: importlib.metadata.version(p) for p in ['minestudio','numpy','Pillow']}}
+    write_json(output/'config.json', config)
+    print(f'Results: {output}', flush=True)
+    try:
+        with make_model_client() as client:
+            health = client.check_server_config(reasoning=args.reasoning, log_path=output/'execution.jsonl')
+            config.update(model_api_url=client.api_url, model_name=client.model,
+                          generation={'max_tokens':client.max_tokens,'temperature':client.temperature,'top_p':client.top_p},
+                          server_health=getattr(client, 'server_health', health))
+            write_json(output/'config.json', config)
+            from minestudio.simulator.callbacks import RecordCallback
+            env = MinecraftEnvAdapter(seed=args.seed, degrees_per_pixel=args.degrees_per_pixel,
+                                      settle_ticks=args.settle_ticks,
+                                      callbacks=[RecordCallback(str(output/'video'),fps=20,frame_type='pov')])
+            try:
+                summary = run_episode(env,client,args,output,prompt,task)
+            except KeyboardInterrupt:
+                print('Stopped; environment closed.', flush=True)
+                return 130
+    except BaseException as exc:
+        if not (output/'report.json').exists():
+            write_json(output/'report.json', {'status':'failed', 'stop_reason':'setup_error',
+                                             'error':str(exc) or type(exc).__name__,
+                                             'valid_actions':0, 'fallback_actions':0, 'steps':0})
+            with (output/'execution.jsonl').open('a', encoding='utf-8') as log:
+                log.write(json.dumps({'event':'setup_error', 'error':str(exc) or type(exc).__name__})+'\n')
+        raise
+    print(json.dumps(summary, ensure_ascii=False),flush=True)
+    return 0 if summary['status'] == 'completed' else 1
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -1,0 +1,29 @@
+text: 你已装备钻石剑和钻石护甲。找到并击杀竞技场内的僵尸，注意保持准星对准目标，在攻击距离内用鼠标左键攻击，必要时移动和调整视角。不要挖掘地面。每次思考先根据当前画面判断目标位置、攻击距离以及上一轮操作是否有效，再给出当前动作。
+custom_init_commands:
+  - /gamemode creative
+  - /gamerule doMobSpawning false
+  - /gamerule doDaylightCycle false
+  - /time set midnight
+  - /weather clear
+  - /tp @s 0 100 0 0 0
+  - /fill -10 99 -10 10 99 10 minecraft:stone
+  - /fill -10 100 -10 10 106 10 minecraft:air
+  - /fill -10 100 -10 -10 103 10 minecraft:stone
+  - /fill 10 100 -10 10 103 10 minecraft:stone
+  - /fill -10 100 -10 10 103 -10 minecraft:stone
+  - /fill -10 100 10 10 103 10 minecraft:stone
+  - /setblock -3 99 -3 minecraft:sea_lantern
+  - /setblock -3 99 3 minecraft:sea_lantern
+  - /setblock 3 99 -3 minecraft:sea_lantern
+  - /setblock 3 99 3 minecraft:sea_lantern
+  - /kill @e[type=!player]
+  - /clear @s
+  - /replaceitem entity @s armor.head minecraft:diamond_helmet
+  - /replaceitem entity @s armor.chest minecraft:diamond_chestplate
+  - /replaceitem entity @s armor.legs minecraft:diamond_leggings
+  - /replaceitem entity @s armor.feet minecraft:diamond_boots
+  - /replaceitem entity @s hotbar.0 minecraft:diamond_sword
+  - /effect give @s minecraft:instant_health 1 10 true
+  - /tp @s 0 100 0 0 0
+  - /gamemode survival
+  - '/summon minecraft:zombie 0.5 100 4.5 {Tags:["actrethink_target"],PersistenceRequired:1b,CanPickUpLoot:0b}'
