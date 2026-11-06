@@ -33,6 +33,7 @@ class MinecraftEnvAdapter:
         self.ready = False
         self.closed = False
         self._commands = None
+        self._voxel_bounds = None
         if simulator is None:
             from minestudio.simulator import MinecraftSim
             from minestudio.simulator.callbacks import CommandsCallback
@@ -61,6 +62,10 @@ class MinecraftEnvAdapter:
             raise ValueError('injected simulator does not support task commands')
         if self._commands is not None:
             self._commands.commands = list(commands)
+        self._voxel_bounds = config.get('evaluation', {}).get('initial', {}).get('marker', {}).get('bounds')
+        if self._voxel_bounds is not None:
+            if len(self._voxel_bounds) != 6 or any(not isinstance(v, int) for v in self._voxel_bounds):
+                raise ValueError('marker bounds must be six integers')
         self.instruction = instruction
         obs, info = self.sim.reset()
         for _ in range(self.settle_ticks):
@@ -77,8 +82,23 @@ class MinecraftEnvAdapter:
                     obs, _, terminated, truncated, info = self.sim.step(self.sim.noop_action())
                     if terminated or truncated:
                         raise RuntimeError('episode ended settling task commands')
+        for command in config.get('evaluation', {}).get('initial_check_commands', []):
+            if not isinstance(command, str) or not command.startswith('/'):
+                raise ValueError('invalid initial check command')
+            from minestudio.simulator.callbacks import CommandsCallback
+            obs, info = CommandsCallback([command]).after_reset(self.sim, obs, info)
+        if config.get('evaluation', {}).get('initial_check_commands'):
+            for _ in range(3):
+                obs, _, terminated, truncated, info = self.sim.step(self.sim.noop_action())
+                if terminated or truncated: raise RuntimeError('episode ended during initial audit')
+        for command in config.get('evaluation', {}).get('start_commands', []):
+            if not isinstance(command, str) or not command.startswith('/'):
+                raise ValueError('invalid evaluation start command')
+            from minestudio.simulator.callbacks import CommandsCallback
+            obs, info = CommandsCallback([command]).after_reset(self.sim, obs, info)
         # Select slot 1 explicitly rather than guessing simulator state.
         action = self.sim.noop_action(); action['hotbar.1'] = 1
+        if self._voxel_bounds is not None: action['voxels'] = self._voxel_bounds
         obs, _, terminated, truncated, info = self.sim.step(action)
         if terminated or truncated:
             raise RuntimeError('episode ended selecting initial hotbar slot')

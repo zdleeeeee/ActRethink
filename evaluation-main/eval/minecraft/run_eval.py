@@ -5,6 +5,9 @@ from datetime import datetime, timezone
 import importlib.metadata
 from itertools import count
 import json
+import queue
+import threading
+import hashlib
 import math
 from pathlib import Path
 import sys
@@ -28,6 +31,25 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
+class EpisodeWallTimeout(TimeoutError):
+    pass
+
+
+def call_before_deadline(function, seconds, *args):
+    """Abandon a waiting HTTP result at the episode deadline; never execute it late."""
+    if seconds <= 0:
+        raise EpisodeWallTimeout('episode wall deadline reached')
+    result = queue.Queue(maxsize=1)
+    def call():
+        try: result.put((True, function(*args)))
+        except BaseException as exc: result.put((False, exc))
+    threading.Thread(target=call, daemon=True, name='episode-http').start()
+    try: ok, value = result.get(timeout=seconds)
+    except queue.Empty: raise EpisodeWallTimeout('episode wall deadline reached') from None
+    if not ok: raise value
+    return value
+
+
 def run_episode(env, client, args, output_dir, prompt_template, task):
     """Own the environment lifecycle; each reply is executed in this same turn."""
     from PIL import Image
@@ -40,18 +62,31 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
     summary = {'status': 'running', 'steps': 0, 'valid_actions': 0, 'fallback_actions': 0,
                'stop_reason': 'max_steps', 'time_mode': 'synchronous_tick_driven',
                'original_instruction': instruction, 'scope': 'integration test; no task success judgement'}
+    from eval.minecraft.task_evaluation import TaskEvaluator
+    evaluator = None
     consecutive_invalid = 0
     image = None
     record = None
     try:
+        evaluator = TaskEvaluator(task['evaluation']) if 'evaluation' in task else None
+        if evaluator: summary['scope'] = 'fixed task evaluation; private telemetry is not model input'
         with (output_dir / 'execution.jsonl').open('w', encoding='utf-8') as log:
             def emit(value):
                 log.write(json.dumps(value, ensure_ascii=False) + '\n')
                 log.flush()
             try:
                 client.reset()
-                image, _ = env.reset(task)
+                image, initial_info = env.reset(task)
+                if evaluator:
+                    try:
+                        initial_check = evaluator.begin(initial_info)
+                    finally:
+                        write_json(output_dir / 'initial_state.json', evaluator.initial_check)
+                    write_json(output_dir / 'episode_started.json', {'monotonic': evaluator.started})
                 for index in range(args.max_steps) if args.max_steps else count():
+                    if evaluator and evaluator.check_wall()['status'] != 'running':
+                        summary['stop_reason'] = 'wall_timeout'
+                        break
                     encoded = encode_rgb_frame(image)
                     frame_path = frames / f'{index:06d}.jpg'
                     frame_path.write_bytes(base64.b64decode(encoded))
@@ -64,11 +99,13 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                     phase = 'http'
                     started = time.monotonic()
                     try:
-                        output = client.complete([
+                        messages = [
                             {'role': 'system', 'content': system},
                             {'role': 'user', 'content': [
                                 {'type': 'image_url', 'image_url': f'data:image/jpeg;base64,{encoded}'}]},
-                        ])
+                        ]
+                        output = (call_before_deadline(client.complete, evaluator.wall_limit - (time.monotonic()-evaluator.started), messages)
+                                  if evaluator else client.complete(messages))
                         record['inference_seconds'] = time.monotonic() - started
                         record['raw_output'] = output
                         phase = 'parse'
@@ -96,6 +133,8 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                             action = [EMPTY_ACTION] * NUM_CHUNK
                             consecutive_invalid += 1
                             fallback = True
+                        if evaluator and evaluator.check_wall()['status'] != 'running':
+                            raise EpisodeWallTimeout('episode wall deadline reached before execution')
                         phase = 'environment'
                         started = time.monotonic()
                         image, reward, terminated, truncated, info = env.step(action, thought=thought)
@@ -105,9 +144,15 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                                       adapter=info.get('adapter', {}))
                         summary['steps'] += 1
                         summary['fallback_actions' if fallback else 'valid_actions'] += 1
+                        if evaluator:
+                            record['evaluation'] = evaluator.update(info, info['adapter']['executed_ticks'],
+                                                                    terminated=terminated, truncated=truncated)
                         emit(record)
                         print(f"Step {summary['steps']}: thought={thought!r}, fallback={fallback}", flush=True)
                         record = None
+                        if evaluator and evaluator.result['status'] != 'running':
+                            summary['stop_reason'] = evaluator.result['reason']
+                            break
                         if terminated or truncated:
                             summary['stop_reason'] = 'environment_terminated' if terminated else 'environment_truncated'
                             break
@@ -125,6 +170,9 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                             record = None
                         raise
                 summary['status'] = 'failed' if summary['stop_reason'] == 'consecutive_invalid_outputs' else 'completed'
+            except EpisodeWallTimeout:
+                summary.update(status='completed', stop_reason='wall_timeout')
+                evaluator.finish('wall_timeout')
             except BaseException as exc:
                 summary.update(status='interrupted' if isinstance(exc, KeyboardInterrupt) else 'failed',
                                stop_reason='interrupted' if isinstance(exc, KeyboardInterrupt) else 'error',
@@ -133,6 +181,15 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                     emit({'event': 'setup_error', 'error': summary['error']})
                 raise
     finally:
+        if evaluator:
+            if evaluator.result['status'] == 'running':
+                reason = summary['stop_reason']
+                status = ('failure' if reason == 'consecutive_invalid_outputs' else
+                          'error' if summary['status'] in ('failed','interrupted') else 'timeout')
+                evaluator.finish(reason, status)
+            summary['task_outcome'] = evaluator.state()
+            write_json(output_dir / 'episode_finished.json',
+                       {'monotonic': time.monotonic(), 'task_outcome': summary['task_outcome']})
         try:
             if image is not None:
                 Image.fromarray(image).save(output_dir / 'final.png')
@@ -154,6 +211,8 @@ def parse_args(argv=None):
     parser.add_argument('--max-steps', type=int, default=100, help='0 runs until Ctrl+C')
     parser.add_argument('--reasoning', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--wall-timeout', type=float)
+    parser.add_argument('--game-timeout', type=float)
     parser.add_argument('--degrees-per-pixel', type=float, default=.15)
     parser.add_argument('--settle-ticks', type=int, default=20)
     parser.add_argument('--output-dir', type=Path, default=Path(__file__).resolve().parents[3] / 'results/minecraft_eval')
@@ -162,6 +221,8 @@ def parse_args(argv=None):
         parser.error('max-steps and settle-ticks must be >= 0')
     if not math.isfinite(args.degrees_per_pixel) or args.degrees_per_pixel <= 0:
         parser.error('degrees-per-pixel must be finite and positive')
+    if any(v is not None and (not math.isfinite(v) or v <= 0) for v in [args.wall_timeout, args.game_timeout]):
+        parser.error('timeout overrides must be finite and positive')
     if args.instruction is not None and not args.instruction.strip():
         parser.error('instruction must be nonempty')
     if not args.task_config.is_file():
@@ -177,6 +238,13 @@ def main(argv=None):
     task = yaml.safe_load(args.task_config.read_text(encoding='utf-8'))
     if not isinstance(task, dict):
         raise ValueError('task YAML must contain a mapping')
+    if args.wall_timeout is not None or args.game_timeout is not None:
+        if 'evaluation' not in task: raise ValueError('timeout overrides require a scored task')
+        for name,value in [('wall_seconds',args.wall_timeout), ('game_seconds',args.game_timeout)]:
+            if value is not None: task['evaluation']['limits'][name] = value
+    if 'evaluation' in task:
+        from eval.minecraft.task_evaluation import TaskEvaluator
+        TaskEvaluator(task['evaluation'])  # Validate budgets before creating a simulator.
     instruction = args.instruction if args.instruction is not None else task.get('text', '')
     if not isinstance(instruction, str) or not instruction.strip():
         raise ValueError('provide task text or --instruction')
@@ -184,7 +252,7 @@ def main(argv=None):
     output = args.output_dir.resolve() / stamp
     output.mkdir(parents=True, exist_ok=False)
     prompt = (Path(__file__).resolve().parents[1] / 'system_prompts/Minecraft.txt').read_text(encoding='utf-8')
-    config = {'task_config': str(args.task_config.resolve()), 'task': task,
+    config = {'task_config': str(args.task_config.resolve()), 'task_sha256': hashlib.sha256(args.task_config.read_bytes()).hexdigest(), 'task': task,
               'original_instruction': instruction,
               'initial_system_prompt': prompt.replace('<thinking_mode>', 'Adaptive Thinking' if args.reasoning else 'Instant').replace('<instruction>', instruction),
               'args': {k: str(v) if isinstance(v, Path) else v for k,v in vars(args).items()},

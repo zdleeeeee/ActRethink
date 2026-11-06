@@ -1,0 +1,166 @@
+"""Sequential, isolated repeated episodes with a process-level wall watchdog."""
+import argparse
+from collections import Counter
+from datetime import datetime
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+
+
+def group_alive(pgid):
+    # Linux server: ignore zombies, which cannot consume resources or handle signals.
+    for entry in Path('/proc').iterdir():
+        if not entry.name.isdigit(): continue
+        try:
+            fields=(entry/'stat').read_text().rsplit(')',1)[1].split()
+            if fields[0]!='Z' and int(fields[2])==pgid: return True
+        except (FileNotFoundError, ProcessLookupError, PermissionError): pass
+    return False
+
+
+def terminate_group(process,grace):
+    process.poll()  # Reap the leader even if descendants remain.
+    if group_alive(process.pid):
+        try: os.killpg(process.pid,signal.SIGINT)
+        except ProcessLookupError: pass
+        deadline=time.monotonic()+grace
+        while group_alive(process.pid) and time.monotonic()<deadline:
+            process.poll()
+            time.sleep(.02)
+        if group_alive(process.pid):
+            try: os.killpg(process.pid,signal.SIGKILL)
+            except ProcessLookupError: pass
+            deadline=time.monotonic()+2.
+            while group_alive(process.pid) and time.monotonic()<deadline:
+                process.poll()
+                time.sleep(.02)
+            if group_alive(process.pid): raise RuntimeError('worker process group survived SIGKILL')
+    process.wait()
+
+
+def run_worker(command,root,setup_seconds,wall_seconds,*,grace=30.,cwd=None):
+    root=Path(root);root.mkdir(parents=True,exist_ok=True)
+    started=time.monotonic();reason=None
+    with (root/'console.log').open('w') as log:
+        process=subprocess.Popen(command,cwd=cwd,stdout=log,stderr=subprocess.STDOUT,
+                                 start_new_session=True,env={**os.environ,'PYTHONUNBUFFERED':'1'})
+        try:
+            while process.poll() is None:
+                markers=list(root.rglob('episode_started.json'))
+                finished=list(root.rglob('episode_finished.json'))
+                episode_start=None
+                if markers:
+                    try: episode_start=json.loads(markers[0].read_text())['monotonic']
+                    except (ValueError,KeyError): pass
+                now=time.monotonic()
+                if finished:
+                    try: end=json.loads(finished[0].read_text())['monotonic']
+                    except (ValueError,KeyError): end=now
+                    if now-end>=grace: reason='cleanup_timeout'
+                elif episode_start is None and now-started>=setup_seconds: reason='setup_timeout'
+                elif episode_start is not None and now-episode_start>=wall_seconds: reason='wall_timeout'
+                if reason:
+                    terminate_group(process,grace);break
+                time.sleep(.05)
+        finally:
+            terminate_group(process,grace)
+    result={'returncode':process.returncode,'watchdog_reason':reason,
+            'total_wall_seconds':time.monotonic()-started,'command':command}
+    (root/'watchdog.json').write_text(json.dumps(result,indent=2))
+    return result
+
+
+def summarize(rows):
+    counts=Counter(r['task_status'] for r in rows)
+    scored=sum(counts[s] for s in ['success','failure','timeout'])
+    return {'episodes':len(rows),'counts':dict(counts),'scored_episodes':scored,
+            'success_rate':counts['success']/scored if scored else None,
+            'initial_valid_episodes':sum(bool(r.get('initial_passed')) for r in rows),
+            'runtime_error_episodes':sum(r.get('runtime_status','completed')!='completed' for r in rows),
+            'note':'errors/invalid initial states excluded from success denominator; inspect their counts'}
+
+
+def main(argv=None):
+    import yaml
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--task-config',type=Path,required=True)
+    parser.add_argument('--repeats',type=int,default=3)
+    parser.add_argument('--seeds',type=int,nargs='+',default=[0])
+    parser.add_argument('--max-steps',type=int,default=0)
+    parser.add_argument('--reasoning',action=argparse.BooleanOptionalAction,default=True)
+    parser.add_argument('--wall-timeout',type=float)
+    parser.add_argument('--game-timeout',type=float)
+    parser.add_argument('--setup-timeout',type=float)
+    parser.add_argument('--output-dir',type=Path,default=Path(__file__).resolve().parents[3]/'results/minecraft_batch')
+    args=parser.parse_args(argv)
+    task=yaml.safe_load(args.task_config.read_text())
+    if 'evaluation' not in task: parser.error('batch evaluation requires a scored task with evaluation rules')
+    limits=task['evaluation']['limits']
+    wall=args.wall_timeout if args.wall_timeout is not None else limits['wall_seconds']
+    setup=args.setup_timeout if args.setup_timeout is not None else limits.get('setup_seconds',300.)
+    if (args.repeats<1 or args.max_steps<0 or len(set(args.seeds))!=len(args.seeds)
+        or not all(math.isfinite(v) and v>0 for v in (wall,setup))): parser.error('invalid repeats or limits')
+    if args.game_timeout is not None:
+        task['evaluation']['limits']['game_seconds']=args.game_timeout
+    from eval.minecraft.task_evaluation import TaskEvaluator
+    TaskEvaluator(task['evaluation'])
+    root=args.output_dir.resolve()/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    root.mkdir(parents=True,exist_ok=False)
+    rows=[]
+    meta={'task_config':str(args.task_config.resolve()),'task_sha256':hashlib.sha256(args.task_config.read_bytes()).hexdigest(),
+          'repeats':args.repeats,'seeds':args.seeds,'wall_timeout':wall,'setup_timeout':setup,
+          'reasoning':args.reasoning,'max_steps':args.max_steps,
+          'game_timeout':task['evaluation']['limits']['game_seconds']}
+    (root/'batch_config.json').write_text(json.dumps(meta,indent=2))
+    print(f'Batch: {root}',flush=True)
+    aborted=False
+    try:
+        for seed in args.seeds:
+            for repeat in range(args.repeats):
+                episode_root=root/f'seed_{seed}_repeat_{repeat:03d}'
+                command=[sys.executable,str(Path(__file__).with_name('run_eval.py')),
+                         '--task-config',str(args.task_config.resolve()),'--seed',str(seed),
+                         '--max-steps',str(args.max_steps),'--wall-timeout',str(wall),
+                         '--output-dir',str(episode_root),'--reasoning' if args.reasoning else '--no-reasoning']
+                if args.game_timeout is not None: command.extend(['--game-timeout',str(args.game_timeout)])
+                watchdog=run_worker(command,episode_root,setup,wall)
+                reports=list(episode_root.glob('*/report.json'))
+                report=json.loads(reports[0].read_text()) if reports else {}
+                initial_files=list(episode_root.glob('*/initial_state.json'))
+                initial=json.loads(initial_files[0].read_text()) if initial_files else {}
+                outcome=report.get('task_outcome',{})
+                status=outcome.get('status','error')
+                if not report:
+                    terminal=list(episode_root.glob('*/episode_finished.json'))
+                    if terminal:
+                        outcome=json.loads(terminal[0].read_text()).get('task_outcome',{})
+                        status=outcome.get('status','error')
+                if watchdog['watchdog_reason']=='wall_timeout': status='timeout'
+                elif watchdog['watchdog_reason']=='setup_timeout': status='error'
+                entry={'seed':seed,'repeat':repeat,'task_status':status,
+                       'reason':watchdog['watchdog_reason'] or outcome.get('reason','missing_report'),
+                       'initial_passed':initial.get('passed',False),'report':str(reports[0]) if reports else None,
+                       'task_outcome':outcome,'watchdog':watchdog,
+                       'runtime_status':report.get('status','missing_report')}
+                rows.append(entry)
+                with (root/'episodes.jsonl').open('a') as log: log.write(json.dumps(entry,ensure_ascii=False)+'\n')
+                print(f'seed={seed} repeat={repeat}: {status}, {entry["reason"]}',flush=True)
+                if status in ('error','invalid_initial_state') or watchdog['watchdog_reason'] is not None or entry['reason']=='wall_timeout' or report.get('status')!='completed':
+                    # A timed-out remote request may still compute. Do not launch
+                    # another episode into the same server session automatically.
+                    aborted=True;break
+            if aborted: break
+    finally:
+        summary={**summarize(rows),'planned_episodes':len(args.seeds)*args.repeats,
+                 'aborted':aborted,'task_sha256':meta['task_sha256']}
+        (root/'report.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+    return 1 if aborted else 0
+
+if __name__=='__main__':raise SystemExit(main())

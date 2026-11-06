@@ -1,0 +1,77 @@
+text: 你已装备钻石剑和钻石护甲。击杀竞技场内唯一的僵尸。注意用准星对准目标，在攻击距离内用鼠标左键攻击，必要时调整距离和视角，不要挖掘地面。
+custom_init_commands:
+- /gamemode creative
+- /gamerule sendCommandFeedback false
+- /difficulty normal
+- /gamerule doMobSpawning false
+- /gamerule doDaylightCycle false
+- /time set midnight
+- /weather clear
+- /tp @s 0 100 0 0 0
+- /fill -10 99 -10 10 99 10 minecraft:stone
+- /fill -10 100 -10 10 106 10 minecraft:air
+- /fill -10 100 -10 -10 103 10 minecraft:stone
+- /fill 10 100 -10 10 103 10 minecraft:stone
+- /fill -10 100 -10 10 103 -10 minecraft:stone
+- /fill -10 100 10 10 103 10 minecraft:stone
+- /setblock -3 99 -3 minecraft:sea_lantern
+- /setblock -3 99 3 minecraft:sea_lantern
+- /setblock 3 99 -3 minecraft:sea_lantern
+- /setblock 3 99 3 minecraft:sea_lantern
+- /kill @e[type=!player]
+- /clear @s
+- /replaceitem entity @s armor.head minecraft:diamond_helmet
+- /replaceitem entity @s armor.chest minecraft:diamond_chestplate
+- /replaceitem entity @s armor.legs minecraft:diamond_leggings
+- /replaceitem entity @s armor.feet minecraft:diamond_boots
+- /replaceitem entity @s hotbar.0 minecraft:diamond_sword
+- /effect give @s minecraft:instant_health 1 10 true
+- /effect give @s minecraft:saturation 1 10 true
+- /tp @s 0 100 0 0 0
+- /gamemode survival
+- /summon minecraft:zombie 0.5 100 4.5 {Tags:["actrethink_target"],PersistenceRequired:1b,NoAI:1b,CanPickUpLoot:0b}
+evaluation:
+  task_id: combat_zombie_fixed_v1
+  version: 1
+  success:
+    stat: kill_entity
+    key: zombie
+    delta: 1
+  limits:
+    game_seconds: 60.0
+    wall_seconds: 600.0
+    setup_seconds: 300.0
+  initial:
+    location:
+      xpos: 0.5
+      ypos: 100.0
+      zpos: 0.5
+      yaw: 0.0
+      pitch: 0.0
+    position_tolerance: 0.15
+    angle_tolerance: 1.0
+    health: 20.0
+    equipment:
+      mainhand: diamond_sword
+      head: diamond_helmet
+      chest: diamond_chestplate
+      legs: diamond_leggings
+      feet: diamond_boots
+    marker:
+      bounds:
+      - 0
+      - 1
+      - -2
+      - -1
+      - 0
+      - 1
+      type: gold_block
+  start_commands:
+  - /data merge entity @e[type=minecraft:zombie,tag=actrethink_target,limit=1] {NoAI:0b}
+  initial_check_commands:
+  - /scoreboard objectives add actr_init dummy
+  - '/scoreboard players set #targets actr_init 0'
+  - '/execute store result score #targets actr_init run execute if entity @e[type=minecraft:zombie]'
+  - /setblock 0 98 0 minecraft:redstone_block
+  - '/execute if score #targets actr_init matches 1 if entity @e[type=minecraft:zombie,tag=actrethink_target,x=0.5,y=100,z=4.5,distance=..0.05,nbt={Health:20f,NoAI:1b}]
+    run setblock 0 98 0 minecraft:gold_block'

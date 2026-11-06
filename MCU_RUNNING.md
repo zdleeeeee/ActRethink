@@ -328,3 +328,84 @@ curl --fail --location \
 ffmpeg -i annotated/execution.mp4 -c:v libx264 -preset fast -crf 20 \
   -pix_fmt yuv420p -movflags +faststart -an annotated/execution-h264.mp4
 ```
+
+
+## 第四步：固定任务、评分与重复运行（2026-11-06）
+
+新任务为 `tasks/minecraft/combat_zombie_fixed.yaml`，标识 `combat_zombie_fixed_v1`。
+原先的平台与战斗原型配置保留，不自动赋予任务成功判定。
+
+### 固定条件与评分
+
+- 同一 seed、石制封闭竞技场、固定出生位置与朝向、满生命、全新钻石剑与护甲；普通难度、午夜、关闭自然刷怪。
+- 唯一目标为指定位置的满血僵尸。初始化时暂时关闭 AI，检查数量、标签、位置和生命；正式开始前恢复 AI，战斗中正常移动与攻击。
+- 每局检查玩家位置、朝向、生命、装备与目标审计标记。未通过记为 `invalid_initial_state`，不请求模型动作。
+- 成功：原生 `kill_entity.zombie` 相对初始化统计增加至少 1。失败：玩家死亡或环境提前终止；连续三次无效输出也记失败。
+- 默认预算：60 秒**游戏时间**（1200 tick，最多 300 个动作块），600 秒**回合墙钟时间**，另有 300 秒初始化上限。游戏预算必须是 0.2 秒的整数倍。
+- 游戏时间只计算正式动作；墙钟从初始化检查通过后开始，包含推理、截图和动作执行。截止前最后一个动作块产生的击杀有效；墙钟已到后的结果不采纳。先判死亡，再判击杀。
+- 保存最终图像、关闭模拟器与视频收尾不计入任务墙钟；批量入口另给 30 秒清理宽限。清理失败记录运行错误并中止批次，已完成的评分保留。
+
+当前 MineStudio 的 `mobs` 查询不返回敌对僵尸，因此用 Minecraft 命令断言将初始化检查结果写入地下单方块标记，再用原生 voxel 查询读取。该标记不进入画面；目标计数、评分遥测和检查结果也不放入模型消息。它只审计初始化，正式进度始终使用原生击杀统计。固定初始条件不保证整条轨迹完全确定，僵尸 AI 仍有随机性。
+
+### 运行命令
+
+在仓库根目录运行。使用专用模型服务，批量入口每局会调用 `/reset`，不要与其他实验共享同一服务会话。
+
+```bash
+# 选择空闲 GPU；模型服务配置沿用前文 BF16 启动方式。
+CUDA_VISIBLE_DEVICES=0 PORT=8002 bash scripts/serve_stage3_bf16.sh
+```
+
+另一个终端运行三次相同 seed 的正式预算试验：
+
+```bash
+NO_PROXY=127.0.0.1,localhost \
+MODEL_API_URL=http://127.0.0.1:8002/v1/chat/completions MODEL_TIMEOUT=600 \
+bash scripts/mcu_python.sh evaluation-main/eval/minecraft/run_batch.py \
+  --task-config tasks/minecraft/combat_zombie_fixed.yaml \
+  --seeds 0 --repeats 3 --max-steps 0 --reasoning
+```
+
+`--seeds 0 1 2 --repeats 3` 为每个 seed 重复三次。`--game-timeout`、`--wall-timeout`、`--setup-timeout` 可覆盖预算；`--no-reasoning` 可用于对照。`--max-steps 0` 表示按任务预算运行，非零步数提前耗尽记为超时，不等同于完成任务。
+
+批次保存 `batch_config.json`、`episodes.jsonl`、`report.json`；每局独立子进程、模拟器、输出目录和日志。每局保存原有截图、原始回复、执行动作及视频，另增：
+
+- `initial_state.json`：初始条件检查及原生状态快照。
+- `execution.jsonl` 的 `evaluation`：逐步击杀增量、游戏 tick、时间和任务状态。
+- `episode_started.json` / `episode_finished.json`：回合计时边界，区分回合与清理。
+- `report.json` 的 `task_outcome`：任务结果；顶层 `status` 单独表示运行是否正常结束。
+- `watchdog.json`：子进程退出码和初始化／回合／清理超时原因。
+
+配置保存任务文件 SHA256、实际预算、seed、完整提示词、服务 health 和模型参数。比较实验应固定这些配置并检查每局初始化；不能只比较最后一帧。批次遇到初始化错误、基础设施错误或墙钟超时会中止，避免继续污染同一服务会话；游戏超时和正常失败允许继续。远端 HTTP 推理超时后可能仍在计算，需确认专用服务空闲后再手动重跑。
+
+汇总分别报告 success / failure / timeout / invalid_initial_state / error，以及运行错误数。成功率分母仅包含前三类，必须同时报告被排除的错误数；清理异常时也应查看单局运行状态。尚未实现多实验并行共享一个模型服务。
+
+### 本轮实测范围
+
+1. `scripts/minecraft_fixed_task_smoke.py --repeats 3`：静态脚本攻击，仅验证任务和原生评分；三次初始化通过、三次击杀成功，均为 120 tick（6 秒游戏时间）。结果：`results/minecraft_fixed_task_smoke/20261106_120801_788283/report.json`。
+2. 同一 stage3 权重、BF16 服务、Adaptive Thinking：三次相同 seed，各运行 0.4 秒游戏预算（两轮动作），三次初始化通过、六个有效动作、零回退，均正确判为 `game_timeout`。结果：`results/minecraft_fixed_stage3_regression/20261106_120816_000545/report.json`。GPU0–3 当时被占用，实测使用 GPU4 的专用 8002 服务。
+
+3. 清理边界修复后，再用最终代码运行一次 0.2 秒游戏预算：初始化通过、1 个有效动作、0 回退、正常评分超时、0 运行错误；评分结束标记与最终报告一致，录像已逐帧解码。结果：`results/minecraft_fixed_final_regression/20261106_121331_519817/report.json`。
+
+第二项刻意使用极短预算来验证重复运行和超时，**不能据此评估 stage3 的战斗成功率**。此处的短预算验证不构成模型能力基线；后续完整预算单局实测见下节。沿用现有 thought 替换 instruction 的策略，本步未修改该策略。
+
+任务评分相关测试：
+
+```bash
+~/miniconda3/envs/mcu/bin/python -m unittest discover -s tests -p 'test_fixed_task.py'
+~/miniconda3/envs/mcu/bin/python -m unittest discover -s tests -p 'test_scored_episode.py'
+~/miniconda3/envs/mcu/bin/python -m unittest discover -s tests -p 'test_minecraft_batch.py'
+```
+
+
+## Stage3 完整预算实测（2026-11-06）
+
+已通过正常 `run_batch.py → run_eval.py → HTTP client → stage3 → adapter` 流程完整运行一局固定僵尸任务，默认 60 秒游戏／600 秒墙钟预算，未使用固定动作脚本。
+
+- 原生击杀计数增加 1，任务成功；26 轮有效动作、0 回退。
+- 游戏时间 5.2 秒（104 tick），回合墙钟时间 122.89 秒，成功后正常提前结束；初始化审计通过，worker 退出码 0、watchdog 无超时。
+- 指定 stage3 权重、GPU0、BF16 兼容服务；Adaptive Thinking 开启，强制思考间隔保持默认 135，思考历史 15 轮。本局没有输出 thought，未触发 thought 替换 instruction。
+- 原始录像包含初始化，共 36.45 秒；标注回放每轮停留 2 秒，共 52 秒。三份 MP4（含标注 H.264 兼容版）均已逐帧解码检查，截图与执行日志对应。
+- 专用服务已关闭；该结果仅为一局实测，不代表稳定成功率。
+
+[完整结果与视频入口](results/minecraft_stage3_full/20261106_full_stage3/RUN.md)、[校验记录](results/minecraft_stage3_full/20261106_full_stage3/verification.json)。
