@@ -49,7 +49,7 @@ class Tests(unittest.TestCase):
             return {'watchdog_reason':'cleanup_timeout','returncode':-9}
         with tempfile.TemporaryDirectory() as d, patch('eval.minecraft.run_batch.run_worker',worker):
             task=Path(__file__).resolve().parents[1]/'tasks/minecraft/combat_zombie_fixed.yaml'
-            result=main(['--task-config',str(task),'--output-dir',d,'--repeats','3'])
+            result=main(['--task-config',str(task),'--output-dir',d,'--repeats','3','--evaluation-mode','native'])
             report=json.loads(next(Path(d).glob('*/report.json')).read_text())
             self.assertEqual(result,1)
             self.assertEqual(report['counts'],{'success':1})

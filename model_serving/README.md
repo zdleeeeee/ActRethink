@@ -35,8 +35,13 @@ Important differences from the original optimized server:
 
 - BF16 weights and activations, SDPA attention, standard HF image preprocessing.
 - Standard Transformers `generate`, no MTP or custom CUDA graph kernels.
-- KV cache is used **within** a generation only. All retained messages and images
-  are prefilled again on the next request.
+- Default `KV_CACHE_MODE=prefix` reuses exact token/M-RoPE/image prefixes across
+  requests, including hybrid recurrent state. Only new images are decoded and
+  processed on a warm request; old images retain hashes/grid metadata, not pixel
+  tensors. A prefix mismatch or history boundary rebuilds the retained context.
+  `KV_CACHE_MODE=off` uses the original full processor/prefill reference path.
+- Phase state updates on device instead of copying/scanning the generated token
+  history on CPU. Sampling temperatures, top-p and forced-thought policy stay the same.
 - No bitwise or latency equivalence with FP8 inference is claimed. `/health`
   records these differences, and the evaluator saves it with the experiment.
 - Requests exceeding the token/image budget compact retained history; an
@@ -52,3 +57,13 @@ qwen3.5-weihao-history_reasoning_1004/.venv/bin/python tests/test_bf16_api.py
 
 The API tests use a fake backend, not model weights. Real acceptance uses the
 Minecraft runner documented in `MCU_RUNNING.md`.
+
+Processor parity, invalidation, device phase sampling and tiny-model tests:
+
+```bash
+OMP_NUM_THREADS=1 qwen3.5-weihao-history_reasoning_1004/.venv/bin/python -m unittest discover -s tests -p 'test_bf16*.py'
+```
+
+See [BF16_PERFORMANCE.md](BF16_PERFORMANCE.md) for measured scope and upstream
+reuse boundaries. The original `GraphExecutor` captures CUDA graphs for custom
+FP8/MTP kernels; it is not a CPU graph and cannot directly execute HF BF16 weights.

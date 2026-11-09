@@ -1,0 +1,97 @@
+# Stage 01：B0 的 MCU 评测接入、后台运行与推理优化
+
+创建／更新：2026-11-07。研究阶段：01，独立基线与失败诊断。合并原 MCU evaluation integration、全量 B0 后台运行、BF16 prefix-cache 三份实现记录，作为本阶段同主题的唯一进度入口。研究问题与文献见[文献机制及基线计划](stage-01-literature-priorities-and-baselines.md)。
+
+## 1. 总体状态与验证边界
+
+已实现默认 MCU 视频评测、可恢复后台采集/评分队列，以及 BF16 精确前缀缓存。**182 配置全量测试与评估尚未完成；9B GPU 加速幅度也未测定。** 以下运行状态是 2026-11-07 已检查的历史快照，后续须查看状态文件和宿主进程确认，不能据此认定任务仍在运行。
+
+本轮保留原模型权重、Adaptive Thinking、六段键鼠动作、thought 更新目标的原有策略。同步环境只在 step 推进；没有实现真实持续世界或异步快慢研究系统。没有修改忽略的 MCU checkout、下载权重、终止其他实验或提交 git。
+
+## 2. MCU 默认评测链路
+
+默认 B0 流程为：原 MCU 任务配置 → stage3 闭环 → 模拟器原始视频 → 上游采帧规则 → 逐任务 rubric 与 single_rating_prompt → 独立视觉模型六维 0–10 评分 → 逐局、逐任务汇总。原生击杀计数不再用于默认 MCU 模式提前判成功；旧实验通过显式 `--evaluation-mode native` 复现，不与视频分数混算成功率。
+
+- 采样保留 stride 25；若选中帧数超过 60，切换 stride 70。**这不是硬性最多 60 帧**。
+- 快照并哈希任务、prompt、rubric 等资源；judge 仅看原始视频采样帧，不接收 actor thought、标注视频或私有评测数值。
+- 适配上游硬编码 API、文件路径、重复结果覆盖及无效响应解析等问题，不宣称逐字复现上游脚本。要求完整六维响应与最终评分头，缺配置或评分失败保留证据，不填造分数。
+- 支持独立的本地或远程 OpenAI 兼容多图接口：`MCU_JUDGE_BASE_URL`、`MCU_JUDGE_MODEL`，以及可选 `MCU_JUDGE_API_KEY`；密钥不写入快照。actor 与 judge 使用不同端点/会话。
+- `--collect-only` 可先采集，之后通过 `scripts/evaluate_b0.sh --run-dir ...` 离线评分。保留每次请求、原始回复、pending/interrupted 状态和失败证据；计划内视频缺失需报告并非零退出，不静默缩小分母。
+- 单局 MCU 模式按预算运行，不意外使用默认 100 步上限；保留 HTTP 等待上限、worker watchdog、任务名规范化和逐局不覆盖规则。运行状态与评分结果分别记录。
+
+操作入口：[B0_RUNNING.md](../scripts/B0_RUNNING.md)。实现主要在 `evaluation-main/eval/minecraft/mcu_evaluation.py`、`run_eval.py`、`run_batch.py` 及 `scripts/run_b0.py`。
+
+## 3. 全量后台队列与评分配置
+
+初筛共 **182 配置**：simple 83、hard 82、compositional 17；每配置 seed 0 一局。预算游戏 60 秒、墙钟 600 秒、初始化 300 秒。单次覆盖只用于发现任务适配与失败分布，不能当稳定能力统计。
+
+官方 rubric 有 162 份，缺失 20 份：simple 的 `brew_potion_of_fire_resistance`、`explore_the_treasure`，hard 的 `light_up_the_surroundings`，以及全部 17 个 compositional。代码支持用 MCU `rule_system_prompt.txt` 生成缺失 rubric，并标记 generated；**支持生成不代表本批已完成生成或评分**，不得冒充官方标准。
+
+上游评审代码使用 GPT-4o。用户同意优先参考 MCU 模型设置，无合适可用推荐时使用另一份现有模型；当前队列配置以本地 `/public1/gagent/models/Qwen3.5-9B-General-Game` 作探索性 judge，actor 为 `/public1/zed/Qwen3.5-9B-General-Game-Stage3`。前者也属游戏模型，不能假定等价于上游 GPT-4o，更不能直接支持论文级评分可靠性。
+
+`scripts/run_b0_suite.py` 管理 detached supervisor、任务快照和原子状态。专用 actor/judge 端口为 18002/18003；先采集，释放 actor 后再启动 judge。选择 GPU 要求占用低于 1 GiB、利用率低于 5%、空闲显存至少 30000 MiB；磁盘保留至少 8 GiB，不足时等待，不删除他人文件。基础设施错误后只重启自己的服务，启动最多尝试三次；检查 STOP，支持断点恢复。信号转入清理路径，恢复时选择各任务最新批次，避免旧 attempt 重复计数；已记录的采集结果含失败按一次尝试策略跳过，重试失败需显式安排。
+
+操作入口：[B0_UNATTENDED.md](../scripts/B0_UNATTENDED.md)。不要通过另一个实验对共享 actor 调用 `/reset`。
+
+## 4. 已启动批次为何只有两个视频
+
+批次目录：`/public1/zed/ar/b0/full_20261107_005326`。最初 tmux 为 `b0-full-20261107_005326`，supervisor PID 为 1733049；这些是历史标识，不保证当前仍存在。
+
+| 时间／任务 | 已检查事实 | 应如何解读 |
+| --- | --- | --- |
+| 00:53 启动 | 初始 waiting_for_gpu，写入 182 配置和 162 份 rubric 快照 | 启动排队不等于完成测试 |
+| 00:56:55 / 00:58:04 | GPU0 开始加载／第一任务开始 | 至少短暂获得过可运行资源 |
+| `brew_potion_of_fire_resistance` | 61 轮有效动作、0 回退；244 tick＝12.2 秒游戏时间；600 秒墙钟耗尽；原始视频约 20.3 秒 | 未评分的墙钟超时，不能算药水任务成功；视频时长与正式游戏时间不同 |
+| `build_a_garden` | 63 轮、12.6 秒游戏时间、395.14 秒墙钟；视频约 24.7 秒 | 运行被中断，没有完整预算结果 |
+| 01:18 创建 STOP；01:18:39 stopped | supervisor 停止，tmux 随后不存在；未进入视觉评分 | 只产生两段采集视频，其余 180 配置未启动 |
+
+STOP 文本提到为 nodes 1/4/7/8 的 “H3 final teacher training” 暂停。**这只是外部标记内容，创建者、任务归属与实际训练身份未核实**；不能认定是本项目训练，也不能单凭显存占用判断进程用途。后续检查曾见宿主 GPU 的 VLLM worker 占用，但历史占用不代替当前检查。本轮文献任务不移除 STOP、不重启全量评测。
+
+## 5. BF16 推理延迟诊断与优化
+
+历史两局中，早期轮次约 1.1–1.5 秒，到第 61 轮约 10.9 秒；输出仍仅约 20–30 token，而完整输入增长至约 58k token。首个任务推理等待合计约 584.86 秒，中位数 6.34 秒、最大 24.85 秒。原 BF16 每轮重做完整视觉编码与 LM prefill，是已识别的代码开销；**GPU 竞争在这些历史日志中的贡献未量化**，不能据此单因归责或推算优化倍数。
+
+参照原 `server.py` 的连续段缓存语义，现有兼容服务新增：
+
+- 默认 `KV_CACHE_MODE=prefix`，`off` 恢复原全量 prefill。精确核对 token 前缀、四轴 M-RoPE 位置及历史图像身份，复用 Transformers attention KV 与混合模型 recurrent state。
+- 热路径仅对新图像做 vision、对新后缀做语言 prefill；末尾尚未进入缓存的采样 token 留待下一轮处理。
+- system 变化、历史压缩、前缀不匹配、reset 或任何后端错误时丢弃状态并重建。不裁剪不支持回滚的 recurrent cache。
+- 保留原 thought/action phase sampling、最大生成长度和 EOS 规则。初版前缀缓存仍构造完整 processor 输入；本轮增量优化见第 7 节。仍构造完整逻辑 token/位置，不能声称历史增长后端到端耗时恒定。
+- health/日志增加预处理、prefill、decode、cached/prefill token 数与实际 prefill 图像数；CUDA 计时记录实际阶段开销。没有加入 FP8、MTP 或 CUDA graphs。
+
+实现为 `model_serving/bf16_prefix.py`、`bf16_server.py` 与启动脚本；配置和操作见 [BF16_PERFORMANCE.md](../model_serving/BF16_PERFORMANCE.md)。新正式结果使用新批次，记录 cache mode 和代码版本，不与旧 off 数据静默合并。若确需延续旧推理条件，应显式使用 `KV_CACHE_MODE=off`；恢复停止批次须另行检查状态及停止原因。
+
+## 6. 验证记录与未完成验收
+
+以下均为前次代码实施时的验证记录，本轮仅整理文档，没有重新运行 GPU/评测实验：
+
+| 范围 | 历史验证结果 | 能支持的结论 |
+| --- | --- | --- |
+| MCU 评测接入初版 | 61 项非 API 测试；合成 MP4 解码、mock judge、launcher 到 prepare-only 子进程；shell 与多任务 dry-run | 采帧、解析、资源与错误边界；不证明真实 judge 可靠性 |
+| MCU 后续回归 | 67 项通过、1 项因该环境 Transformers kernel API 差异跳过 | 队列、评测与相关回归；不能与初版数量相加 |
+| BF16 实际服务环境 CPU | 10 项通过，含 API 及真实 tiny 多模态 Qwen3.5 hybrid 模型 | 四个空间 image token、非零 M-RoPE delta 下 cached/full 生成 token 一致、logits 在设定容差内；不是 9B GPU 速度结果 |
+| 工程检查 | shell 语法、CLI help、diff 空白检查通过 | 入口与格式，不替代实际部署验收 |
+
+尚待完成：空闲 GPU 上同输入的 off/prefix 配对计时、真实本地 judge 部署与人工抽查、缺失 rubric 生成与审核、全量采集和评分、代表任务多 seed 重复。评分时区分 timeout、interrupted、初始化／基础设施错误与有效视频分数，不能把失败响应或缺视频变成零分。
+
+## 7. 后续维护
+
+### 增量预处理与采样开销优化（本轮实施）
+
+沿用原 `server.py::_tokenise` 的图像/文本分离思路及现有 `ReasoningSlidingHistory`，保留完整逻辑 token/M-RoPE 校验。只保存旧图像哈希与 grid，不缓存旧 pixel_values；warm 只处理新增图片，校验失配则全量重建。off 模式保留官方全量 processor 作为对照。采样 phase 改为在设备上增量更新，保留温度、top-p、强制思考与 EOS 语义。原 CUDA Graph 依赖 FP8/MTP/自定义缓存，当前不直接复用，也不宣称已实现 BF16 graph。
+
+- [x] 先写真实 checkpoint processor 的输入逐项一致性与 warm 新图计数测试，覆盖旧图替换、历史压缩和失配重建。
+- [x] 实现仅处理新图的输入路径并接入 HFBackend；新增 processed_images/input_rebuilt 日志，保持 reset/error 清理。
+- [x] 以旧 phase 全量扫描为参考验证新采样器各阶段的分布一致性，包含 BF16 温度标量舍入。
+- [x] 跑服务环境回归与 CPU tiny 多模态模型一致性，记录真实 processor 的 1/多图耗时，不冒充端到端 GPU 测速；更新运行文档。
+
+本轮验证：服务环境 BF16 16/16 通过；MCU 非 API 共 74 项，72 通过、2 项因 kernel API 不同跳过（两项 tiny 模型均在服务环境通过）。shell、Python 编译与 diff 空白检查通过。沙箱内 TestClient 阻塞，已停止该次测试，在宿主完成 CPU 回归；未触碰用户运行的服务或 GPU 实验。
+
+CPU 8线程、实际1280×720帧重复组成32图历史，3次中位数：官方完整 processor 752.87ms，新图路径35.77ms；1图26.36→18.33ms。参考输入已解码，新图路径包含新帧解码，逐项校验数值一致；不含模型、HTTP和位置计算。仅说明预处理收益，9B端到端及decode收益待测。health新增 `input_preparation=new_images_only_with_grid_metadata`，用户重启专用服务后生效。
+
+同 Stage、同主题更新本文，在此追加简短变更和验收证据；新研究阶段才按 `stage-XX-<topic>.md` 新建必要记录。工程可运行与研究有效性分别验收，当前不认定已完成 Stage 01。
+
+- 2026-11-07：完成 MCU 默认路径、后台队列及 BF16 前缀缓存的代码实施与 CPU 回归；全量批次在两份视频后停止，评分与 9B 性能验收未完成。
+- 2026-11-07：合并三份工程计划，纠正旧启动状态，统一文档命名与进度入口；没有启动或恢复实验。
+- 2026-11-07：完成仅新图预处理及设备端phase状态更新，补充输入/采样/失配重建验收与CPU基准；原CUDA Graph因FP8/MTP接口不兼容未直接复用。
+- 2026-11-07 23:58（Asia/Shanghai）：用户授权重测 collect_dirt，GPU0 新版服务＋tmux `b0-dirt-20261107_235818` 已启动，首轮真实推理返回。初始结果 `/public1/zed/ar/b0/20261107_235836_770396`，后台状态与日志 `/public1/zed/ar/b0/services/collect_dirt_20261107_235818/`。原命令 seeds 0/1/2、各一局、collect-only，预算60游戏/600墙钟不变。若批次超时中止，仅重启自己的服务并补未尝试seed；最终自行释放actor。此为启动快照，未宣称三局已完成；后续状态以status.json为准。

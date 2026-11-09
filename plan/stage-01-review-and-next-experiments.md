@@ -19,10 +19,10 @@
 
 证据：
 
-- [general game 原循环](evaluation-main/eval/general_game/run_eval_async.py)：`run_loop` 中的 thought 更新。
-- [Minecraft 接入循环](evaluation-main/eval/minecraft/run_eval.py)：保留相同更新方式。
-- [原服务端](qwen3.5-weihao-history_reasoning_1004/server.py)：`_prepare_chat` 在 system 改变后清空历史并重新 prefill。
-- [BF16 兼容服务](model_serving/bf16_server.py)：`Session.prepare` 保留 system 改变时的重置语义。
+- [general game 原循环](../evaluation-main/eval/general_game/run_eval_async.py)：`run_loop` 中的 thought 更新。
+- [Minecraft 接入循环](../evaluation-main/eval/minecraft/run_eval.py)：保留相同更新方式。
+- [原服务端](../qwen3.5-weihao-history_reasoning_1004/server.py)：`_prepare_chat` 在 system 改变后清空历史并重新 prefill。
+- [BF16 兼容服务](../model_serving/bf16_server.py)：`Session.prepare` 保留 system 改变时的重置语义。
 
 变化的是模板中的当前目标，固定按键与操作规则没有被整段 thought 覆盖。但原始目标之后不保证继续出现在模型输入中；原始目标保存在配置和报告里，不等于模型每轮都能看见它。
 
@@ -62,9 +62,9 @@
 
 已测战斗任务在 30 轮后僵尸仍存活。30 轮只推进约 6 秒游戏时间；导出视频的 60 秒是每条决策停留 2 秒的阅读时长。不能把这三种时间混用，也不能只凭这次短试跑判定模型缺少反思能力。
 
-截至 11 月 5 日，基础环境验证过再次 reset 恢复位置，战斗任务尚未做多次初始条件一致性审计。11 月 6 日已补齐固定任务的三次初始化审计和原生评分验证，详见 [运行说明第四步](MCU_RUNNING.md#第四步固定任务评分与重复运行2026-11-06)。相同 seed 和命令也不保证怪物 AI、生成时序、采样及后续轨迹完全确定。
+截至 11 月 5 日，基础环境验证过再次 reset 恢复位置，战斗任务尚未做多次初始条件一致性审计。11 月 6 日已补齐固定任务的三次初始化审计和原生评分验证，详见 [运行说明第四步](../MCU_RUNNING.md#第四步固定任务评分与重复运行2026-11-06)。相同 seed 和命令也不保证怪物 AI、生成时序、采样及后续轨迹完全确定。
 
-参考：[运行说明](MCU_RUNNING.md)、[平台闭环报告](results/minecraft_stage3_bf16/20261105_143232_424676/report.json)、[战斗与思考视频报告](results/minecraft_combat_thinking/20261105_231049_497065/report.json)。
+参考：[运行说明](../MCU_RUNNING.md)、[平台闭环报告](../results/minecraft_stage3_bf16/20261105_143232_424676/report.json)、[战斗与思考视频报告](../results/minecraft_combat_thinking/20261105_231049_497065/report.json)。
 
 ## 4. 下一阶段建议：先形成小型、可重复的任务集
 

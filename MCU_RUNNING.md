@@ -1,5 +1,10 @@
 # Minecraft 环境运行说明
 
+2026-11-07：默认 B0 已切换为 MCU 原任务与完整六维视频评分，支持本地 VLM。
+最新运行步骤见 [scripts/B0_RUNNING.md](scripts/B0_RUNNING.md)。下文原生击杀评分
+属于历史验收协议，复现时须显式 `--evaluation-mode native`；其成功率语义不能
+用于新视频评分。历史结果不变，尚未验收真实评审模型。
+
 2026-11-04 已实测：服务器上 reset、step、截图、前进、转向以及 STEVE-1 单任务视频输出。
 
 ## 源码修改
@@ -363,7 +368,7 @@ NO_PROXY=127.0.0.1,localhost \
 MODEL_API_URL=http://127.0.0.1:8002/v1/chat/completions MODEL_TIMEOUT=600 \
 bash scripts/mcu_python.sh evaluation-main/eval/minecraft/run_batch.py \
   --task-config tasks/minecraft/combat_zombie_fixed.yaml \
-  --seeds 0 --repeats 3 --max-steps 0 --reasoning
+  --seeds 0 --repeats 3 --max-steps 0 --reasoning --evaluation-mode native
 ```
 
 `--seeds 0 1 2 --repeats 3` 为每个 seed 重复三次。`--game-timeout`、`--wall-timeout`、`--setup-timeout` 可覆盖预算；`--no-reasoning` 可用于对照。`--max-steps 0` 表示按任务预算运行，非零步数提前耗尽记为超时，不等同于完成任务。

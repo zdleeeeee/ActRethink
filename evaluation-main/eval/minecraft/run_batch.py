@@ -91,6 +91,7 @@ def main(argv=None):
     import yaml
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task-config',type=Path,required=True)
+    parser.add_argument('--evaluation-mode',choices=['mcu','native'],default='mcu')
     parser.add_argument('--repeats',type=int,default=3)
     parser.add_argument('--seeds',type=int,nargs='+',default=[0])
     parser.add_argument('--max-steps',type=int,default=0)
@@ -101,23 +102,29 @@ def main(argv=None):
     parser.add_argument('--output-dir',type=Path,default=Path(__file__).resolve().parents[3]/'results/minecraft_batch')
     args=parser.parse_args(argv)
     task=yaml.safe_load(args.task_config.read_text())
-    if 'evaluation' not in task: parser.error('batch evaluation requires a scored task with evaluation rules')
-    limits=task['evaluation']['limits']
+    if args.evaluation_mode=='native' and 'evaluation' not in task:
+        parser.error('native evaluation requires a scored task with evaluation rules')
+    limits=task['evaluation']['limits'] if args.evaluation_mode=='native' else {
+        'game_seconds':60.,'wall_seconds':600.,'setup_seconds':300.}
     wall=args.wall_timeout if args.wall_timeout is not None else limits['wall_seconds']
     setup=args.setup_timeout if args.setup_timeout is not None else limits.get('setup_seconds',300.)
     if (args.repeats<1 or args.max_steps<0 or len(set(args.seeds))!=len(args.seeds)
         or not all(math.isfinite(v) and v>0 for v in (wall,setup))): parser.error('invalid repeats or limits')
     if args.game_timeout is not None:
-        task['evaluation']['limits']['game_seconds']=args.game_timeout
-    from eval.minecraft.task_evaluation import TaskEvaluator
-    TaskEvaluator(task['evaluation'])
+        limits['game_seconds']=args.game_timeout
+    if args.evaluation_mode=='native':
+        from eval.minecraft.task_evaluation import TaskEvaluator
+        TaskEvaluator(task['evaluation'])
+    else:
+        from eval.minecraft.mcu_evaluation import EpisodeBudget
+        EpisodeBudget(limits['game_seconds'],wall)
     root=args.output_dir.resolve()/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     root.mkdir(parents=True,exist_ok=False)
     rows=[]
     meta={'task_config':str(args.task_config.resolve()),'task_sha256':hashlib.sha256(args.task_config.read_bytes()).hexdigest(),
           'repeats':args.repeats,'seeds':args.seeds,'wall_timeout':wall,'setup_timeout':setup,
           'reasoning':args.reasoning,'max_steps':args.max_steps,
-          'game_timeout':task['evaluation']['limits']['game_seconds']}
+          'game_timeout':limits['game_seconds'],'evaluation_mode':args.evaluation_mode}
     (root/'batch_config.json').write_text(json.dumps(meta,indent=2))
     print(f'Batch: {root}',flush=True)
     aborted=False
@@ -128,6 +135,7 @@ def main(argv=None):
                 command=[sys.executable,str(Path(__file__).with_name('run_eval.py')),
                          '--task-config',str(args.task_config.resolve()),'--seed',str(seed),
                          '--max-steps',str(args.max_steps),'--wall-timeout',str(wall),
+                         '--evaluation-mode',args.evaluation_mode,
                          '--output-dir',str(episode_root),'--reasoning' if args.reasoning else '--no-reasoning']
                 if args.game_timeout is not None: command.extend(['--game-timeout',str(args.game_timeout)])
                 watchdog=run_worker(command,episode_root,setup,wall)
@@ -160,6 +168,11 @@ def main(argv=None):
     finally:
         summary={**summarize(rows),'planned_episodes':len(args.seeds)*args.repeats,
                  'aborted':aborted,'task_sha256':meta['task_sha256']}
+        if args.evaluation_mode=='mcu':
+            summary.pop('success_rate',None)
+            summary.pop('scored_episodes',None)
+            summary['reset_completed_episodes']=summary.pop('initial_valid_episodes')
+            summary.update(evaluation_mode='mcu_video',note='rollout status only; see MCU video ratings for task quality')
         (root/'report.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
     return 1 if aborted else 0
 

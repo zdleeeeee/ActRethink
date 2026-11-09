@@ -1,0 +1,180 @@
+# ActRethink：项目交接与工作约定
+
+最后更新：2026-11-07。此文件供新对话快速建立上下文。下面区分已验证结果与研究计划；运行服务、GPU 占用和工作区状态必须重新检查。
+
+## 最新评测入口（2026-11-07）
+
+BF16服务已新增精确前缀缓存：`KV_CACHE_MODE=prefix`为默认，`off`回退原每轮
+完整prefill。策略/历史不变，复用连续段，边界重建；日志新增prefill/decode和
+实际重算token数。见 [BF16_PERFORMANCE.md](model_serving/BF16_PERFORMANCE.md)。
+CPU小型真实Qwen3.5多图一致性已验证；现进一步只处理新图，旧图仅存hash/grid，
+前缀失配重建全图；phase状态在设备端更新。health的input_preparation应为
+new_images_only_with_grid_metadata。32图CPU预处理样本753→36ms，不能当端到端倍数；
+9B A100新旧配对加速幅度尚待实测。原GraphExecutor是FP8/MTP CUDA Graph，未直接移植。
+正式比较新建批次、记录cache_mode，不能静默与旧off结果混用。
+
+全量后台队列已实现，但首批在生成两段视频后于 2026-11-07 01:18 停止，
+未完成182配置采集，也未进入评分。结果 `/public1/zed/ar/b0/full_20261107_005326`。
+STOP文本提到外部H3训练，身份与归属未核实；不能据此宣称本项目在训练。
+最新工程状态、评分配置及验证边界见
+[Stage 01：B0评测与推理](plan/stage-01-b0-evaluation-and-inference.md)，
+操作见 [B0_UNATTENDED.md](scripts/B0_UNATTENDED.md)。运行前重查宿主GPU和STOP。
+另一份游戏权重仅作exploratory评审；20份缺失rubric支持生成，不能冒充官方标准。
+
+用户已要求将默认 B0 评分改为 MCU 视频 evaluation。`scripts/run_b0.sh`
+现在读取 MCU 原任务，运行 stage3 并保存原始视频，再使用上游 prompt、逐任务
+rubric、25/70 帧采样和独立 VLM 的六维 0–10 分；不使用原生击杀计数提前判成功。
+`--collect-only` 可先采集，之后用 `scripts/evaluate_b0.sh --run-dir ...` 评分，
+通过 `MCU_JUDGE_BASE_URL`、`MCU_JUDGE_MODEL` 接入本地多图 VLM。
+操作见 [B0_RUNNING.md](scripts/B0_RUNNING.md)。尚未完成真实评审模型验收，
+不能把合成视频／模拟 API 回归写成真实 stage3 或评分可靠性结果。
+
+下文固定僵尸原生评分和历史成功率口径只适用于旧实验；复现须显式传
+`--evaluation-mode native`。旧模块保留用于复现，不是 B0 默认路径。新 MCU
+报告为视频分数，不能套用旧 success/failure 分母或宣称二元成功率。
+现有原始目标／thought 更新策略仍不修改。
+
+## 1. 项目与当前阶段
+
+ActRethink 研究**通用游戏 VLM 的异步快慢协作**。团队已有能观察画面、输出思考和通用键鼠动作的游戏模型，目前使用 stage3 权重。团队反馈其视角与操作能力较好；是否缺乏有效反思仍是待验证假设。
+
+核心问题是在延迟和计算预算下：
+
+- 何时值得调用额外反思？
+- 应选择哪些历史画面和实际执行动作作为证据？
+- 慢建议返回后是否仍适用，如何使其落实为有效策略变化？
+
+长期记忆、开放式建造、世界模型不作为当前主线。Minecraft 用于固定出生点、装备、明确目标的单元任务，不要求从生存开局玩到通关。末影龙战斗仍是重要诊断候选；目前只验证了普通僵尸任务，尚未实现末影龙任务。
+
+基础接入四步已完成基础验收：环境 reset/step、通用动作 adapter、stage3 HTTP 闭环与视频、固定任务评分与重复运行。**异步快慢系统、持续推进环境及论文级基线比较尚未实现。** 当前下一大阶段是机制阅读、任务/失败诊断与基线设计，不要自行认定已经选定创新算法。
+
+## 2. 优先阅读的项目记录
+
+1. [文献优先级、机制对照与基线计划](plan/stage-01-literature-priorities-and-baselines.md)：最新研究讨论，优先于早期路线中的待办。
+2. [MCU_RUNNING.md](MCU_RUNNING.md)：安装、运行、实测范围、结果与复现命令的主要依据。
+3. [第一阶段复盘](plan/stage-01-review-and-next-experiments.md)：目标更新问题与实验控制。其“正式预算待测”等旧描述需结合 MCU_RUNNING.md 最新实测理解。
+4. [早期研究路线](plan/stage-00-research-roadmap.md)：研究背景；“等待新代码”等状态已过期，不要据此重新开始安装或接入。
+
+用户通常用中文交流，希望解释简洁、清楚，也希望通过读代码提高工程能力。区分模型能力、接口验收、同步实验与真实异步结果；不要将单局成功写成稳定成功率。
+
+## 3. 文献取舍与基线共识
+
+论文保存在 [references/](references/)。优先级：
+
+1. **System Switch**：事件/不确定性触发、建议与覆盖、计划持续执行、离线与闭环收益的差异。
+2. **Real-Time Reasoning Gym / AgileThinker**：与 System Switch 同属核心优先级；研究持续推进时间协议、并行线程、中间推理共享和预算分配。
+3. **ReDAct**：动作不确定性与预算校准，作为调用机制参考。
+4. **Dualformer、DSADF**：补充单模型快慢模式与能力感知分工；当前不要求复现训练。
+
+DPT-Agent 不纳入主线。DoReMi 仅对约束/detect 有有限参考；REFLECT 的分层失败复盘是否有用，待基线失败分析后决定。不要重新建议优先搭建完整记忆或复盘 pipeline。
+
+机制阅读应统一比较：模型能力、观测权限、历史内容、触发、通信、控制权、建议时效、时间与预算、消融、迁移成本。记录论文/代码证据与适配差异，不把概念相关等同于直接方法基线。
+
+拟定基线（尚未完整开展）：
+
+| 组别 | 配置 |
+| --- | --- |
+| B0 | stage3 独立运行，保留原生 Adaptive Thinking |
+| B1 | stage3 执行，另一 stage3 实例后台反思 |
+| B2 | stage3＋外部慢模型，固定周期、固定历史窗口、统一建议接口 |
+| B3 | 相同模型组合下适配代表性已有协调机制 |
+| Ours | 相同条件下测试我们的候选机制，具体算法未定 |
+
+先 B0 全量初筛与文献机制对照并行，确认可修正失败后做 B2，随后补 B1；根据主问题选择 B3，不必复现所有论文。只胜过 B0 能说明协作有用，不能单独证明协调创新。比较统一 harness、目标更新、模型后端、任务和预算；同时记录实际计算与延迟，不以相同调用次数冒充相同成本。
+
+## 4. 代码地图与实际流程
+
+主要流程：`run_batch.py → run_eval.py → 现有 HTTP client/parse_output → MinecraftEnvAdapter → MineStudio`。
+
+| 路径 | 职责 |
+| --- | --- |
+| `evaluation-main/env/minecraft/minecraft_env.py` | MinecraftEnvAdapter：任务初始化、RGB 观察、六段通用动作校验/执行、清理 |
+| `evaluation-main/eval/minecraft/run_eval.py` | 单局同步截图→推理→解析→执行；截图、原始回复、thought、实际动作、耗时与错误日志 |
+| `evaluation-main/eval/minecraft/task_evaluation.py` | 初始条件审计、原生计数增量评分、失败与超时 |
+| `evaluation-main/eval/minecraft/run_batch.py` | seed/repeat 的独立 worker、进程组 watchdog、清理和批次汇总 |
+| `evaluation-main/eval/system_prompts/Minecraft.txt` | 当前 Minecraft 操作/输出提示词 |
+| `evaluation-main/eval/visualize_evaluation_jsonl.py` | 将 execution.jsonl 导出为带输入、思考与动作的标注视频 |
+| `model_serving/bf16_server.py` | A100 可运行的同权重 BF16 兼容服务 |
+| `qwen3.5-weihao-history_reasoning_1004/` | 用户提供的原优化服务与推理代码；理解原生思考、历史及输出协议的参考 |
+| `evaluation-main/eval/general_game/` | 原 general game client/runtime 流程，接入时复用了其 HTTP client 与解析器 |
+| `tasks/minecraft/` | 平台观察、战斗原型、固定僵尸任务 |
+| `scripts/minecraft_fixed_task_smoke.py` | **静态脚本动作**验证初始化和评分；不调用 stage3，也不生成模拟器视频 |
+| `tests/` | adapter、任务解析、闭环、评分、批次、BF16 服务和视频导出测试 |
+
+每局开始重置服务端；每轮客户端发送当前 system 和截图，历史由服务端管理。不要因请求包含 system 就假设没有历史，也不要将完整 HTTP prompt 与 KV cache 混为一谈。
+
+动作约定：解析后六段 `(mouse, keys)`，每段 1/30 秒，总计 200 ms；adapter 每轮推进四个 20 Hz tick。按键按 tick 中点采样，过短按键可能丢失；鼠标按重叠时间积分，保留 chunk 总位移。模型图片为 RGB，经明确转换编码成 1280×720 JPEG。仅承诺 adapter 支持的按键，未验证完整背包 GUI 操作。
+
+## 5. 环境、模型与启动
+
+从仓库根目录执行命令。本机路径：
+
+- stage3：`/public1/zed/Qwen3.5-9B-General-Game-Stage3`。
+- Minecraft：`/home/user/miniconda3/envs/mcu`，官方 **MineStudio 1.1.6**。
+- BF16 服务 Python：`qwen3.5-weihao-history_reasoning_1004/.venv/bin/python`。
+- `MCU/` 是忽略的上游 checkout，固定版本及补丁见 README、`patches/mcu-run-task.patch`。
+
+MCU 内置 `minestudio` 副本不完整，运行使用安装包；不要把 MCU 根目录放入 PYTHONPATH，也无需额外 clone 一个 MineStudio。`scripts/mcu_python.sh` 会清理 PYTHONPATH，配置 Java、Xvfb 与 CPU 软件渲染；环境和 client 均可在 Linux 服务器运行，无需 Windows 桌面。
+
+原优化服务的 FP8 路径在本机 A100 不可用，用户已授权使用**同一 stage3 权重的 BF16 兼容后端**。它使用 Transformers/SDPA；新版支持连续段精确前缀状态复用，旧版每轮完整prefill可用KV_CACHE_MODE=off复现。它不具有原服务的FP8、MTP/CUDA graph性能，其延迟不能当作原优化服务延迟。配置保存到health/config，不在主要对照中随意混用后端。
+
+先检查 GPU 和已有服务，优先 GPU0，忙则按顺序选择。不得终止其他用户/实验进程。使用专用端口和服务：每局会 `/reset`，当前不能多实验共享一个会话。结束时关闭自己启动的服务。上次完整实测服务已关闭，但新对话仍应检查当前状态。
+
+```bash
+# 终端一：确认 GPU/端口可用后启动
+CUDA_VISIBLE_DEVICES=0 PORT=8002 bash scripts/serve_stage3_bf16.sh
+
+# 终端二：一局正式预算的真实模型流程
+NO_PROXY=127.0.0.1,localhost \
+MODEL_API_URL=http://127.0.0.1:8002/v1/chat/completions MODEL_TIMEOUT=600 \
+bash scripts/mcu_python.sh evaluation-main/eval/minecraft/run_batch.py \
+  --task-config tasks/minecraft/combat_zombie_fixed.yaml \
+  --seeds 0 --repeats 1 --max-steps 0 --reasoning --evaluation-mode native
+```
+
+服务默认强制思考间隔 135、思考历史 15、最大图片数 135，使用 reasoning_reprefill 语义。**开启 reasoning 不代表每轮都有 thought**。每轮强制思考是另一实验条件，不要无说明地切换。`--max-steps 0` 表示运行至任务结束/预算耗尽。
+
+## 6. 已验证结果与证据
+
+四步实现的主要提交：`3d251b8` adapter；`50d74b8` stage3/BF16/视频；`957ebd0` 固定任务与评测流程。当前 git 状态以现场检查为准；上一轮新增文献计划和部分 PDF 尚未提交，不要丢弃或自动提交它们。
+
+最新真实 stage3 单局结果入口：
+
+- `results/minecraft_stage3_full/20261106_full_stage3/RUN.md`
+- 同目录 `verification.json`；其 `episode` 给出单局相对路径。
+- 单局中 `execution.jsonl`、`frames/`、`final.png`、`video/episode_1.mp4`、`annotated/execution-h264.mp4`。
+
+结果：固定僵尸任务初始化通过；**26 轮有效动作、0 回退、原生僵尸击杀增量 1，成功**。游戏推进 104 tick / 5.2 秒，回合墙钟约 122.89 秒；默认预算 60 秒游戏 / 600 秒墙钟，成功后提前结束。Adaptive Thinking 开启，但本局 **0 条 thought**，未到 135 轮强制间隔。三份 MP4 已逐帧解码验证。该结果是一局接入实测，不能写成稳定成功率或实时控制成功。
+
+更早的三次静态脚本击杀位于 `results/minecraft_fixed_task_smoke/20261106_120801_788283/`，仅证明任务评分；两轮/一轮的 stage3 短预算回归仅验证初始化、超时与清理。不要把它们算作模型能力实验，也不要声称静态 smoke 已导出视频。
+
+过去验收合计通过 50 项测试（mcu 环境非 API 47 项、服务环境 API 3 项）；这是历史结果，修改后应按影响范围重新验证。示例：
+
+```bash
+~/miniconda3/envs/mcu/bin/python -m unittest discover -s tests -p 'test_fixed_task.py'
+~/miniconda3/envs/mcu/bin/python -m unittest discover -s tests -p 'test_scored_episode.py'
+~/miniconda3/envs/mcu/bin/python -m unittest discover -s tests -p 'test_minecraft_batch.py'
+qwen3.5-weihao-history_reasoning_1004/.venv/bin/python tests/test_bf16_api.py
+```
+
+## 7. 已知限制与必须保留的语义
+
+- **同步时间协议**：目前环境只在 step 时推进，推理等待期间不会自然流逝游戏时间。视频阅读时长、含初始化的录像时长、正式游戏时间和墙钟时间不同，必须分开报告。
+- **thought 更新目标问题**：原 general game 在非空 thought 后执行 `instruction = thought`，Minecraft 保留了此行为。固定操作模板没有整段消失，但原始目标可能不再可见；system 变化会触发服务历史重置。历史包含视觉/动作对话信息。
+- 用户要求先记录问题，**不要擅自修改该策略**。候选改进是固定操作规则与原始目标，区分子目标和战术反思；“仅完成后更新”不应禁止未完成时调整战术。它尚未实现/验证，主要对照需统一策略或单独消融。
+- **评分权限**：原生 kill_entity、health、位置/装备和初始化 marker 仅用于评测，不能偷偷输入模型。固定僵尸任务还审计唯一目标的初始位置/生命；初始化冻结 AI，正式开始恢复。MineStudio mobs 查询不能直接当作僵尸列表，当前使用私有 marker 审计。
+- **失败处理**：解析/不支持动作记录原始输出并回退空动作，连续三轮停止；HTTP/环境错误记录后退出。模型生成动作与实际执行动作必须分开记录。
+- **结果语义**：运行 status 和 task_outcome 分开；成功率分母为 success/failure/timeout，同时报告被排除的初始化/基础设施错误。墙钟超时后远端请求可能仍在计算，不应盲目复用会话继续跑。
+- **任务范围**：adapter 不是 MCU 完整评测框架，不保证任意 YAML/Hydra 配置直接可运行。任务需要初始审计、成败依据、游戏/墙钟预算和重复检查。
+
+## 8. 下一阶段建议与边界
+
+依据最新研究文档推进：B0 全量初筛与核心论文机制对照并行 → 代表性可评分任务重复诊断与 B0 失败分布 → 慢帮助闭环诊断 → B2/B1 与持续推进 → 选择主要协调切口并比较 B3/Ours。不要提前宣称慢模型有帮助、建议时效是唯一瓶颈或已形成论文贡献。
+
+本轮为文献分析与文档整合，不因此自动启动训练、恢复停止批次、修改目标策略、实现新架构或提交 git。后续以新请求确定具体行动，已有代码与结果应保留，避免重复搭建完成的基础环境。
+
+## 9. plan 文档维护约定
+
+新计划按研究阶段命名为 `stage-XX-<稳定主题>.md`，日期放正文；同阶段同主题持续更新，implementation、review、update 合并维护，不为每次修改另开文件。阶段沿用早期路线的 00–06；当前为 Stage 01（B0 与失败诊断），与模型 checkpoint stage3 无关。
+
+所有 plan 文档统一采用 stage 前缀；文献计划作为文献与基线共识入口，早期两份记录保留作历史依据。近期三份工程计划已合入 [stage-01-b0-evaluation-and-inference.md](plan/stage-01-b0-evaluation-and-inference.md)。操作细节保留在代码附近的运行指南，plan 引用即可。文档始终区分论文陈述、源码核对、我们的假设，以及已实现、已验证和尚待验收。

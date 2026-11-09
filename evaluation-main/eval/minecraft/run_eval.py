@@ -68,15 +68,22 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
     image = None
     record = None
     try:
-        evaluator = TaskEvaluator(task['evaluation']) if 'evaluation' in task else None
-        if evaluator: summary['scope'] = 'fixed task evaluation; private telemetry is not model input'
+        mcu_mode = getattr(args, 'evaluation_mode', 'native') == 'mcu'
+        if mcu_mode:
+            from eval.minecraft.mcu_evaluation import EpisodeBudget
+            evaluator = EpisodeBudget(getattr(args, 'game_timeout', None) or 60.,
+                                      getattr(args, 'wall_timeout', None) or 600.)
+            summary['scope'] = 'MCU video evaluation; quality scored after rollout'
+        else:
+            evaluator = TaskEvaluator(task['evaluation']) if 'evaluation' in task else None
+            if evaluator: summary['scope'] = 'fixed task evaluation; private telemetry is not model input'
         with (output_dir / 'execution.jsonl').open('w', encoding='utf-8') as log:
             def emit(value):
                 log.write(json.dumps(value, ensure_ascii=False) + '\n')
                 log.flush()
             try:
                 client.reset()
-                image, initial_info = env.reset(task)
+                image, initial_info = env.reset({k: v for k, v in task.items() if k != 'evaluation'} if mcu_mode else task)
                 if evaluator:
                     try:
                         initial_check = evaluator.begin(initial_info)
@@ -145,7 +152,7 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                         summary['steps'] += 1
                         summary['fallback_actions' if fallback else 'valid_actions'] += 1
                         if evaluator:
-                            record['evaluation'] = evaluator.update(info, info['adapter']['executed_ticks'],
+                            record['rollout' if mcu_mode else 'evaluation'] = evaluator.update(info, info['adapter']['executed_ticks'],
                                                                     terminated=terminated, truncated=truncated)
                         emit(record)
                         print(f"Step {summary['steps']}: thought={thought!r}, fallback={fallback}", flush=True)
@@ -185,7 +192,8 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
             if evaluator.result['status'] == 'running':
                 reason = summary['stop_reason']
                 status = ('failure' if reason == 'consecutive_invalid_outputs' else
-                          'error' if summary['status'] in ('failed','interrupted') else 'timeout')
+                          'error' if summary['status'] in ('failed','interrupted') else
+                          'unscored' if getattr(args, 'evaluation_mode', 'native') == 'mcu' else 'timeout')
                 evaluator.finish(reason, status)
             summary['task_outcome'] = evaluator.state()
             write_json(output_dir / 'episode_finished.json',
@@ -207,8 +215,10 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task-config', type=Path, required=True)
+    parser.add_argument('--evaluation-mode', choices=['mcu', 'native'], default='mcu',
+                        help='MCU video rollout (default); native is legacy stat-based scoring')
     parser.add_argument('--instruction')
-    parser.add_argument('--max-steps', type=int, default=100, help='0 runs until Ctrl+C')
+    parser.add_argument('--max-steps', type=int, default=0, help='0 uses game/wall budgets in MCU mode')
     parser.add_argument('--reasoning', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--wall-timeout', type=float)
@@ -238,7 +248,11 @@ def main(argv=None):
     task = yaml.safe_load(args.task_config.read_text(encoding='utf-8'))
     if not isinstance(task, dict):
         raise ValueError('task YAML must contain a mapping')
-    if args.wall_timeout is not None or args.game_timeout is not None:
+    if args.evaluation_mode == 'mcu':
+        from eval.minecraft.mcu_evaluation import EpisodeBudget
+        EpisodeBudget(args.game_timeout or 60., args.wall_timeout or 600.)
+        task.pop('evaluation', None)
+    elif args.wall_timeout is not None or args.game_timeout is not None:
         if 'evaluation' not in task: raise ValueError('timeout overrides require a scored task')
         for name,value in [('wall_seconds',args.wall_timeout), ('game_seconds',args.game_timeout)]:
             if value is not None: task['evaluation']['limits'][name] = value

@@ -8,6 +8,7 @@ exec "$act_python" "$act_root/model_serving/bf16_server.py" \
   --model-path "${MODEL_PATH:-/public1/zed/Qwen3.5-9B-General-Game-Stage3}" \
   --host "${HOST:-127.0.0.1}" --port "${PORT:-8002}" \
   --max-len "${MAX_LEN:-131072}" \
+  --cache-mode "${KV_CACHE_MODE:-prefix}" \
   --force-thinking-steps "${FORCE_THINKING_STEPS:-135}" \
   --reasoning-history-rounds "${REASONING_HISTORY_ROUNDS:-15}" \
   --max-context-images "${MAX_CONTEXT_IMAGES:-135}" \

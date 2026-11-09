@@ -1,0 +1,113 @@
+# B0：MCU 任务与完整视频评测
+
+2026-11-07 更新。默认：MCU 原任务 → stage3 → 原始视频 → MCU 抽帧、官方
+prompt/rubric → 独立视觉模型 → 六维 0–10 分。B0 不再调用自定义击杀评分，
+不据 VLM 分数推断二元成功率。旧原生评分只供历史复现，需在底层 runner 显式
+传 `--evaluation-mode native`；旧代码、测试和 results 保留。
+
+## tmux 中采集
+
+```bash
+cd /home/user/ActRethink
+tmux new -s b0
+nvidia-smi
+ss -ltnp 'sport = :8002'
+mkdir -p /public1/zed/ar/b0/services
+# 先确认 GPU0 空闲，否则换空闲 GPU，不终止他人实验。
+CUDA_VISIBLE_DEVICES=0 PORT=8002 \
+BF16_LOG_FILE=/public1/zed/ar/b0/services/stage3-bf16.jsonl \
+bash scripts/serve_stage3_bf16.sh
+```
+
+stage3 服务独占，每局 reset。保留 Adaptive Thinking、默认间隔135、历史15、
+最大图片135，以及原目标更新策略。等待模型加载后，Ctrl+b 再 c 新建窗口：
+
+增量预处理更新后需重启自己的服务才能生效，启动命令不变，默认
+`KV_CACHE_MODE=prefix`。`/health` 中应出现
+`input_preparation: new_images_only_with_grid_metadata`；warm日志应为
+`processed_images=1`、`prefill_images=1`，完整重建时可大于1。
+CPU预处理基准见 [BF16_PERFORMANCE.md](../model_serving/BF16_PERFORMANCE.md)，
+尚不能据此保证60秒游戏可在600秒墙钟内跑完。新旧代码结果使用不同批次。
+
+```bash
+cd /home/user/ActRethink
+# 验证计划：不创建结果、不访问模型、不启动 Xvfb。
+bash scripts/run_b0.sh --dry-run --tasks collect_dirt mine_iron_ore combat_zombies --seeds 0
+# 先一局，不需要评审服务。
+bash scripts/run_b0.sh --collect-only --tasks combat_zombies --seeds 0 --repeats 1
+# 确认后 3任务 × 3seed × 1次 = 9局。
+bash scripts/run_b0.sh --collect-only --difficulty simple \
+  --tasks collect_dirt mine_iron_ore combat_zombies --seeds 0 1 2 --repeats 1
+```
+
+`--difficulty` 支持 simple/hard/compositional；默认 simple，任务默认
+combat_zombies。自定义配置用可重复的 `--task-config`，与 `--tasks` 二选一。
+相对路径以仓库为基准。每项须有同名官方 rubric；自定义目录用 `--criteria-dir`。
+缺少 rubric 在开始前报错，不静默跳过或生成替代标准。
+
+默认每局游戏60秒、墙钟600秒、初始化300秒，可分别用 `--game-timeout`、
+`--wall-timeout`、`--setup-timeout` 改动，游戏预算须为0.2秒倍数。不使用原生
+成功信号提前结束。预算结束为 unscored（待视频评审），不是任务失败。
+墙钟超时／环境错误会停止批次，防止远端还在计算时复用会话。
+
+Ctrl+b 再 d 脱离，`tmux attach -t b0` 返回。Ctrl+C 等待 worker 清理。
+每次启动创建新目录，不续跑、不覆盖旧实验。结束后关闭自己启动的模型服务。
+
+## 本地 VLM 视频评分
+
+支持具有多图输入能力的本地 OpenAI Chat Completions 兼容服务。模型由用户
+部署，本项目不自动下载／启动评审模型。执行服务和评审服务使用独立端口会话。
+显存不足时，采集结束先关闭 stage3，再部署评审模型：
+
+```bash
+cd /home/user/ActRethink
+export MCU_JUDGE_BASE_URL=http://127.0.0.1:8003/v1
+export MCU_JUDGE_MODEL=你的视觉模型服务中的模型ID
+# 无鉴权的本地服务无需密钥；有鉴权可在终端设置 MCU_JUDGE_API_KEY。
+export NO_PROXY="${NO_PROXY:-},127.0.0.1,localhost"
+bash scripts/evaluate_b0.sh --run-dir /public1/zed/ar/b0/实际时间戳
+```
+
+使用采集时打印的实际目录，评分不启动 Minecraft 或 Xvfb。
+`MCU_JUDGE_TIMEOUT` 默认600秒。也可配置远程视觉 API。
+若 GPU 资源允许同时运行执行和评审服务，设好上述变量后不带 `--collect-only`
+运行 B0，即可自动完成采集和评分。
+
+评分失败、截断或格式不符保存 error 和原始回复，不记零分。重跑评分命令会
+重试未完成项、复用成功项；每次请求保存独立 attempts 目录。一个 run 固定其
+评审结果；改变模型变量不会重新评分已成功项，比较评审模型须另建评审目录。
+
+## 结果
+
+默认 `/public1/zed/ar/b0/<北京时间时间戳>/`：
+
+- `manifest.json`、`server_health.json`、git版本/diff、任务/prompt/rubric快照。
+- `summary.json`：采集和评分运行状态。
+- `mcu_evaluation.json`：逐视频评分、逐任务均值、按局均值、按任务宏平均、
+  错误／待评分数、预期局数、已记录局数、缺视频数、采集批次报告。
+- 每局 `execution.jsonl`、`frames/`、`report.json`、`video/episode_1.mp4`。
+- 每局 `mcu_rating/episode_1/rating.json`、`response.json`、`answer.txt`、
+  `attempts/<请求编号>/`：原始回复、采样索引、模型配置和请求状态。不保存密钥。
+- `annotated/execution.mp4`：给人阅读输入/thought/动作的标注视频；不会传给
+  评审模型。默认导出，`--no-annotated` 可节省时间。
+
+六维：Task Progress、Action Control、Error Recognition and Correction、
+Creative Attempts、Task Completion Efficiency、Material Selection and Usage。
+全部为0–10分，只有有效评分进入均值；不是成功率。缺局或评审错误使评分命令
+非零退出。中止批次已有视频可单独评分，但须同时检查采集错误和缺局数。
+
+## 对应上游和限制
+
+沿用 MCU `auto_eval/prompt/single_rating_prompt.txt`、同名 `criteria_files`
+和原抽帧规则：每25帧取一帧，超过60张时改为每70帧取一帧。这不是60张硬上限，
+长视频可能输入很多图。输入仅为任务名、rubric、原始视频帧，不含 actor thought
+或内部评测信息。视频可能包含初始化。
+
+修正上游硬编码 API、相对路径依赖、同任务多局结果覆盖、缺失标准静默跳过和
+无效结果进入均值的问题。这是 MCU evaluation 协议适配，不是逐字复现脚本。
+执行使用 stage3键鼠adapter、20Hz录像和同步step协议，与上游示例agent、步数、
+录像fps不同，不能直接横比原论文分数。defaults 不作完整Hydra展开，与上游
+基础读取器只取 commands/text 的方式一致；未承诺全部任务和GUI操作可运行。
+
+先小批验证和人工抽查。本地模型能接入不代表其评分已可靠；正式论文需校准
+评审模型。stage3自评只应标为探索条件，并与独立评审区分。

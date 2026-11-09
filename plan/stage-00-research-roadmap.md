@@ -69,7 +69,7 @@
 
 本节记录此前的代码分析，不能直接作为即将上传的新 server/client 或 stage3 模型的行为说明。新代码到位后，以实际实现和日志重新核对。
 
-以[Async Evaluation Guideline](<Async Evaluation Guideline.md>)指定的 `weihao/fa3-inference-defaults` 部署流程为准，指南固定 commit 为 `16c8bd84d811921dbe0cc749ad63a5e65e2b71bb`。最终实验仍需保存实际运行 commit、模型 revision 和启动参数。
+以[Async Evaluation Guideline](<../Async Evaluation Guideline.md>)指定的 `weihao/fa3-inference-defaults` 部署流程为准，指南固定 commit 为 `16c8bd84d811921dbe0cc749ad63a5e65e2b71bb`。最终实验仍需保存实际运行 commit、模型 revision 和启动参数。
 
 指南与本地对应参考实现说明：
 
@@ -82,7 +82,7 @@
 
 自主思考由模型根据输入上下文选择生成 token，并非服务端已经实现了可靠的事件检测器。“局势变化时思考”是提示词约定，不等于存在可解释、已验证的触发规则。
 
-参考代码：[首 token 选择与计数逻辑](../quant_test_5090/inference_reference/qwen3.5-weihao-fa3-inference-defaults/server.py)。这是本地参考实现核查，不等于已经验证远端运行进程。
+参考代码：[首 token 选择与计数逻辑](../../quant_test_5090/inference_reference/qwen3.5-weihao-fa3-inference-defaults/server.py)。这是本地参考实现核查，不等于已经验证远端运行进程。
 
 另一个版本 `/public1/gagent/qwen3.5` 根目录的 `server.py` 在普通和流式路径强制以 `<|action_start|>` 开头，主动跳过显式思考。它不能替代指南版本的行为说明。初期应避免混用代码、参数与性能结论。
 
@@ -171,7 +171,7 @@ Orchestrator 记录当前诊断、建议版本、采纳时刻和观察窗口，�
 
 ## 6. 会话与客户端接入约束
 
-本地原神客户端在启用 reasoning 且返回 thought 时，会将 thought 更新为后续 instruction。新方案需要将原始任务与慢建议分开管理，避免一次诊断覆盖长期目标。参考：[原神异步评测循环](../opensima/evaluation-main/eval/genshin/model_evaluation_pause_tasks_async.py)。
+本地原神客户端在启用 reasoning 且返回 thought 时，会将 thought 更新为后续 instruction。新方案需要将原始任务与慢建议分开管理，避免一次诊断覆盖长期目标。参考：[原神异步评测循环](../../opensima/evaluation-main/eval/genshin/model_evaluation_pause_tasks_async.py)。
 
 此前检查的本地参考版本已经检测 system prompt 改变：触发重置，丢弃近期历史与缓存，再以新 system 和当前截图重新 prefill。因此，客户端的“thought 替换当前目标”会改变 system，并可能同时清掉视觉／动作上下文。另一旧版本不具备相同处理，不能混用结论。
 
