@@ -226,6 +226,7 @@ def parse_args(argv=None):
     parser.add_argument('--degrees-per-pixel', type=float, default=.15)
     parser.add_argument('--settle-ticks', type=int, default=20)
     parser.add_argument('--output-dir', type=Path, default=Path(__file__).resolve().parents[3] / 'results/minecraft_eval')
+    parser.add_argument('--direct-output', action='store_true', help='Use the exact episode directory provided by the batch runner')
     args = parser.parse_args(argv)
     if args.max_steps < 0 or args.settle_ticks < 0:
         parser.error('max-steps and settle-ticks must be >= 0')
@@ -263,8 +264,10 @@ def main(argv=None):
     if not isinstance(instruction, str) or not instruction.strip():
         raise ValueError('provide task text or --instruction')
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-    output = args.output_dir.resolve() / stamp
-    output.mkdir(parents=True, exist_ok=False)
+    output = args.output_dir.resolve() if args.direct_output else args.output_dir.resolve() / stamp
+    if args.direct_output and any((output / name).exists() for name in ('config.json', 'execution.jsonl', 'report.json')):
+        raise FileExistsError(f'episode already contains results: {output}')
+    output.mkdir(parents=True, exist_ok=args.direct_output)
     prompt = (Path(__file__).resolve().parents[1] / 'system_prompts/Minecraft.txt').read_text(encoding='utf-8')
     config = {'task_config': str(args.task_config.resolve()), 'task_sha256': hashlib.sha256(args.task_config.read_bytes()).hexdigest(), 'task': task,
               'original_instruction': instruction,

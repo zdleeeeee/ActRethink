@@ -100,6 +100,8 @@ def main(argv=None):
     parser.add_argument('--game-timeout',type=float)
     parser.add_argument('--setup-timeout',type=float)
     parser.add_argument('--output-dir',type=Path,default=Path(__file__).resolve().parents[3]/'results/minecraft_batch')
+    parser.add_argument('--direct-output',action='store_true',help='Write batch metadata at task root, without an extra timestamp')
+    parser.add_argument('--resume',action='store_true',help='Skip recorded seed/repeat attempts in an exact task directory')
     args=parser.parse_args(argv)
     task=yaml.safe_load(args.task_config.read_text())
     if args.evaluation_mode=='native' and 'evaluation' not in task:
@@ -118,43 +120,57 @@ def main(argv=None):
     else:
         from eval.minecraft.mcu_evaluation import EpisodeBudget
         EpisodeBudget(limits['game_seconds'],wall)
-    root=args.output_dir.resolve()/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-    root.mkdir(parents=True,exist_ok=False)
+    if args.resume and not args.direct_output: parser.error('--resume requires --direct-output')
+    root=(args.output_dir.resolve() if args.direct_output else
+          args.output_dir.resolve()/datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
+    root.mkdir(parents=True,exist_ok=args.direct_output)
     rows=[]
     meta={'task_config':str(args.task_config.resolve()),'task_sha256':hashlib.sha256(args.task_config.read_bytes()).hexdigest(),
           'repeats':args.repeats,'seeds':args.seeds,'wall_timeout':wall,'setup_timeout':setup,
           'reasoning':args.reasoning,'max_steps':args.max_steps,
           'game_timeout':limits['game_seconds'],'evaluation_mode':args.evaluation_mode}
+    if (root/'batch_config.json').exists():
+        if not args.resume: parser.error(f'output already contains a batch; use --resume: {root}')
+        if json.loads((root/'batch_config.json').read_text())!=meta:
+            parser.error('resume configuration differs from the recorded batch')
+        if (root/'episodes.jsonl').exists():
+            rows=[json.loads(line) for line in (root/'episodes.jsonl').read_text().splitlines() if line.strip()]
+    attempted={(row['seed'],row['repeat']) for row in rows}
     (root/'batch_config.json').write_text(json.dumps(meta,indent=2))
     print(f'Batch: {root}',flush=True)
     aborted=False
     try:
         for seed in args.seeds:
             for repeat in range(args.repeats):
-                episode_root=root/f'seed_{seed}_repeat_{repeat:03d}'
+                if (seed,repeat) in attempted: continue
+                episode_root=root/f'seed_{seed}'/f'repeat_{repeat:03d}'
+                if episode_root.exists():
+                    raise FileExistsError(f'unrecorded partial episode requires inspection; refusing overwrite: {episode_root}')
                 command=[sys.executable,str(Path(__file__).with_name('run_eval.py')),
                          '--task-config',str(args.task_config.resolve()),'--seed',str(seed),
                          '--max-steps',str(args.max_steps),'--wall-timeout',str(wall),
                          '--evaluation-mode',args.evaluation_mode,
                          '--output-dir',str(episode_root),'--reasoning' if args.reasoning else '--no-reasoning']
+                command.append('--direct-output')
                 if args.game_timeout is not None: command.extend(['--game-timeout',str(args.game_timeout)])
                 watchdog=run_worker(command,episode_root,setup,wall)
-                reports=list(episode_root.glob('*/report.json'))
-                report=json.loads(reports[0].read_text()) if reports else {}
-                initial_files=list(episode_root.glob('*/initial_state.json'))
-                initial=json.loads(initial_files[0].read_text()) if initial_files else {}
+                from eval.minecraft.output_layout import episode_file
+                report_path=episode_file(episode_root,'report.json')
+                report=json.loads(report_path.read_text()) if report_path else {}
+                initial_path=episode_file(episode_root,'initial_state.json')
+                initial=json.loads(initial_path.read_text()) if initial_path else {}
                 outcome=report.get('task_outcome',{})
                 status=outcome.get('status','error')
                 if not report:
-                    terminal=list(episode_root.glob('*/episode_finished.json'))
+                    terminal=episode_file(episode_root,'episode_finished.json')
                     if terminal:
-                        outcome=json.loads(terminal[0].read_text()).get('task_outcome',{})
+                        outcome=json.loads(terminal.read_text()).get('task_outcome',{})
                         status=outcome.get('status','error')
                 if watchdog['watchdog_reason']=='wall_timeout': status='timeout'
                 elif watchdog['watchdog_reason']=='setup_timeout': status='error'
                 entry={'seed':seed,'repeat':repeat,'task_status':status,
                        'reason':watchdog['watchdog_reason'] or outcome.get('reason','missing_report'),
-                       'initial_passed':initial.get('passed',False),'report':str(reports[0]) if reports else None,
+                       'initial_passed':initial.get('passed',False),'report':str(report_path) if report_path else None,
                        'task_outcome':outcome,'watchdog':watchdog,
                        'runtime_status':report.get('status','missing_report')}
                 rows.append(entry)

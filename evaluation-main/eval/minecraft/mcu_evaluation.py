@@ -13,8 +13,10 @@ import os
 from pathlib import Path
 import re
 import time
+import sys
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'evaluation-main'))
 AUTO_EVAL = ROOT / 'MCU/MCU_benchmark/auto_eval'
 DIMENSIONS = ('Task Progress', 'Action Control', 'Error Recognition and Correction',
               'Creative Attempts', 'Task Completion Efficiency', 'Material Selection and Usage')
@@ -249,10 +251,11 @@ def main(argv=None):
     rollout_reports = []
     for task in manifest['tasks']:
         dest = Path(task['destination'])
-        for report_path in sorted(dest.glob('batch/*/report.json')):
+        from eval.minecraft.output_layout import batch_reports, episode_videos
+        for report_path in batch_reports(dest):
             rollout_reports.append({'task_name': task['task_id'], 'path': str(report_path),
                                     'report': json.loads(report_path.read_text())})
-        videos = sorted(dest.glob('batch/*/seed_*/*/video/*.mp4'))
+        videos = episode_videos(dest)
         if not videos:
             rows.append({'status': 'error', 'task_name': task['task_id'], 'scores': None,
                          'error': 'no original simulator video; inspect rollout logs'})

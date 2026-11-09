@@ -21,6 +21,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'evaluation-main'))
 from eval.minecraft import mcu_evaluation as rating
+from eval.minecraft.output_layout import episode_videos
 
 
 def save(path, value):
@@ -91,7 +92,7 @@ class Suite:
                             criteria_origin='official' if task['criteria_source'] else 'pending_generation')
                 if task['criteria_source']:
                     shutil.copy2(task['criteria_source'], dest / 'criteria.txt')
-            self.manifest = {'created': datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),
+            self.manifest = {'output_layout_version': 2, 'created': datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),
                 'baseline': 'B0', 'seeds': [0], 'repeats': 1, 'planned_episodes': len(tasks),
                 'game_seconds': 60, 'wall_seconds': 600, 'setup_seconds': 300,
                 'actor_model': args.actor_model, 'judge_model': args.judge_model,
@@ -210,7 +211,10 @@ class Suite:
             str(ROOT / 'evaluation-main/eval/minecraft/run_batch.py'), '--task-config', str(dest / 'task.yaml'),
             '--evaluation-mode', 'mcu', '--seeds', '0', '--repeats', '1', '--max-steps', '0',
             '--reasoning', '--game-timeout', '60', '--wall-timeout', '600', '--setup-timeout', '300',
-            '--output-dir', str(dest / 'batch')]
+            '--output-dir', str(dest if self.manifest.get('output_layout_version') == 2 else dest / 'batch')]
+        if self.manifest.get('output_layout_version') == 2:
+            command.append('--direct-output')
+            if (dest / 'batch_config.json').exists(): command.append('--resume')
         with (dest / 'console.log').open('a') as log:
             child = subprocess.Popen(command, cwd=ROOT, env=self.env, stdout=log,
                                      stderr=subprocess.STDOUT, start_new_session=True)
@@ -232,7 +236,8 @@ class Suite:
                 if isinstance(exc, KeyboardInterrupt):
                     raise
                 code = 124
-        reports = sorted((dest / 'batch').glob('*/report.json'))
+        from eval.minecraft.output_layout import batch_reports
+        reports = batch_reports(dest)
         report = json.loads(reports[-1].read_text()) if reports else None
         save(terminal, {'returncode': code, 'report': report,
                         'batch_dir': str(reports[-1].parent) if reports else None,
@@ -280,7 +285,7 @@ class Suite:
                 dest = Path(task['destination'])
                 collection = json.loads((dest / 'collection.json').read_text())
                 selected_batch = collection.get('batch_dir')
-                videos = sorted(Path(selected_batch).glob('seed_*/*/video/*.mp4')) if selected_batch else []
+                videos = episode_videos(selected_batch) if selected_batch else []
                 try:
                     if not videos:
                         raise ValueError('no original video; see collection.json')

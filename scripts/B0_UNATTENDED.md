@@ -1,5 +1,15 @@
 # 全量 B0 后台任务交接
 
+2026-11-09 输出管理更新：新suite在任务目录直接写batch汇总，单局为
+`<run>/simple/000_task/seed_0/repeat_000/`（hard/compositional同理），不再有
+内部batch/时间戳目录。已有suite按旧manifest兼容读取；已记录任务不重跑。
+新版半途恢复复用任务下的seed/repeat记录，不覆盖已尝试局。标注导出统一为
+H.264/yuv420p/faststart，需要ffmpeg/libx264；原始评分视频不受影响。
+
+以下为旧批次启动交接，状态已过期：该批次在两局后停止，当前状态须读取status.json，
+不能根据本页启动记录认为仍在排队或运行。最新研究/工程记录见
+[Stage 01](../plan/stage-01-b0-evaluation-and-inference.md)。
+
 2026-11-07 已实际启动宿主机 tmux，断开 SSH／结束聊天后仍由服务器进程运行。
 
 - session：`b0-full-20261107_005326`

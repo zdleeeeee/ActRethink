@@ -45,6 +45,37 @@ class Tests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('unique', result.stderr)
 
+    def test_resume_uses_same_root_and_preserves_original_snapshots(self):
+        spec = importlib.util.spec_from_file_location('b0_resume', ROOT / 'scripts/run_b0.py')
+        launcher = importlib.util.module_from_spec(spec); spec.loader.exec_module(launcher)
+        health = {'status': 'ok', 'backend': 'transformers_bf16_sdpa',
+                  'force_thinking_steps': 135, 'reasoning_history_rounds': 15,
+                  'max_context_images': 135, 'context_scheme': 'reasoning_reprefill',
+                  'model_path': '/public1/zed/Qwen3.5-9B-General-Game-Stage3'}
+        commands = []
+        def boundary(command, log_path, env):
+            if 'run_batch.py' in command[1]:
+                commands.append(command)
+                task = Path(command[command.index('--output-dir')+1])
+                (task/'report.json').write_text(json.dumps({'aborted': False, 'counts': {'unscored': 4}}))
+            return 0
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp)/'one_run'
+            args=['--run-dir',str(run),'--collect-only','--no-annotated','--seeds','0','1','--repeats','2']
+            with patch.object(launcher,'urlopen',side_effect=lambda *a,**k:io.BytesIO(json.dumps(health).encode())), \
+                 patch.object(launcher,'logged_run',side_effect=boundary):
+                self.assertEqual(launcher.main(args),0)
+                original=(run/'launcher.py').read_bytes()
+                self.assertEqual(launcher.main(args+['--resume']),0)
+                self.assertEqual((run/'launcher.py').read_bytes(),original)
+                self.assertEqual(list(Path(tmp).iterdir()),[run])
+                self.assertIn('--resume',commands[-1])
+                self.assertIn('--direct-output',commands[-1])
+                self.assertEqual(Path(commands[-1][commands[-1].index('--output-dir')+1]),run/'000_combat_zombies')
+                self.assertEqual(len(list((run/'resumes').iterdir())),1)
+                with self.assertRaises(SystemExit):launcher.main(args)
+                with self.assertRaises(SystemExit):launcher.main(args+['--resume','--repeats','3'])
+
     def test_shell_dry_run_needs_no_display(self):
         result = subprocess.run(['bash', str(ROOT / 'scripts/run_b0.sh'), '--dry-run'],
                                 cwd='/tmp', capture_output=True, text=True)
@@ -61,8 +92,8 @@ class Tests(unittest.TestCase):
                   'model_path': '/public1/zed/Qwen3.5-9B-General-Game-Stage3'}
 
         def failed_batch(command, log_path, env):
-            batch = Path(command[command.index('--output-dir') + 1]) / 'trial'
-            batch.mkdir(parents=True)
+            batch = Path(command[command.index('--output-dir') + 1])
+            batch.mkdir(parents=True, exist_ok=True)
             (batch / 'report.json').write_text(json.dumps({
                 'aborted': True, 'counts': {'timeout': 1}, 'scored_episodes': 1}))
             return 1
@@ -117,8 +148,8 @@ class Tests(unittest.TestCase):
         def rollout_boundary(command, log_path, env):
             if 'run_batch.py' not in command[1]:
                 return run_real(command, log_path, env)
-            batch = Path(command[command.index('--output-dir') + 1]) / 'trial'
-            episode = batch / 'seed_0_repeat_000/episode'
+            batch = Path(command[command.index('--output-dir') + 1])
+            episode = batch / 'seed_0/repeat_000'
             (episode / 'video').mkdir(parents=True)
             writer = cv2.VideoWriter(str(episode / 'video/episode_1.mp4'),
                                      cv2.VideoWriter_fourcc(*'mp4v'), 20, (64, 64))

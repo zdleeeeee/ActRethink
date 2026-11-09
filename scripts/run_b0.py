@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 urlopen = build_opener(ProxyHandler({})).open
 sys.path.insert(0, str(ROOT / 'evaluation-main'))
 from eval.minecraft.mcu_evaluation import EpisodeBudget, AUTO_EVAL, judge_config
+from eval.minecraft.output_layout import batch_reports
 
 
 def write_json(path, value):
@@ -33,7 +34,7 @@ def logged_run(command, log_path, env):
     # Forward Ctrl+C once to an isolated batch process. Its finally block
     # terminates Minecraft workers; repeated terminal interrupts cannot cut
     # that cleanup short.
-    with log_path.open('w', encoding='utf-8') as log:
+    with log_path.open('a', encoding='utf-8') as log:
         with subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True, start_new_session=True) as child:
             try:
@@ -65,6 +66,8 @@ def main(argv=None):
     parser.add_argument('--criteria-dir', type=Path, default=AUTO_EVAL / 'criteria_files')
     parser.add_argument('--collect-only', action='store_true', help='Collect videos; judge later, without occupying actor GPU')
     parser.add_argument('--output-dir', type=Path, default=Path('/public1/zed/ar/b0'))
+    parser.add_argument('--run-dir', type=Path, help='Exact run root; otherwise create one timestamp below output-dir')
+    parser.add_argument('--resume', action='store_true', help='Continue unattempted seed/repeat pairs in --run-dir after restarting the dedicated server')
     parser.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2])
     parser.add_argument('--repeats', type=int, default=1)
     parser.add_argument('--api-url', default=os.environ.get('MODEL_API_URL',
@@ -90,7 +93,9 @@ def main(argv=None):
     if url.scheme not in ('http', 'https') or not url.netloc or url.path != '/v1/chat/completions' or url.query or url.fragment:
         parser.error('api-url must end in /v1/chat/completions with no query or fragment')
     stamp = datetime.now(ZoneInfo('Asia/Shanghai')).strftime('%Y%m%d_%H%M%S_%f')
-    run_root = args.output_dir.expanduser().resolve() / stamp
+    if args.resume and not args.run_dir: parser.error('--resume requires --run-dir')
+    run_root = (args.run_dir.expanduser().resolve() if args.run_dir else
+                args.output_dir.expanduser().resolve() / stamp)
     tasks = []
     paths = args.task_config or [ROOT / 'MCU/MCU_benchmark/task_configs' / args.difficulty / f'{name}.yaml'
                                 for name in (args.tasks or ['combat_zombies'])]
@@ -117,7 +122,7 @@ def main(argv=None):
         destination = run_root / f'{index:03d}_{path.stem}'
         snapshot = destination / 'task.yaml'
         command = [sys.executable, str(ROOT / 'evaluation-main/eval/minecraft/run_batch.py'),
-                   '--task-config', str(snapshot), '--output-dir', str(destination / 'batch'),
+                   '--task-config', str(snapshot), '--output-dir', str(destination), '--direct-output',
                    '--seeds', *map(str, args.seeds), '--repeats', str(args.repeats),
                    '--max-steps', '0', '--reasoning', '--evaluation-mode', 'mcu']
         for name in ('wall_timeout', 'game_timeout', 'setup_timeout'):
@@ -128,7 +133,7 @@ def main(argv=None):
                       'criteria_sha256': hashlib.sha256(criteria.read_bytes()).hexdigest(),
                       'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
                       'destination': str(destination), 'command': command})
-    plan = {'baseline': 'B0', 'evaluation_mode': 'mcu_video', 'time_protocol': 'synchronous step-driven',
+    plan = {'output_layout_version': 2, 'baseline': 'B0', 'evaluation_mode': 'mcu_video', 'time_protocol': 'synchronous step-driven',
             'difficulty': args.difficulty, 'collect_only': args.collect_only,
             'prompt_source': str(prompt_file), 'prompt_sha256': prompt_sha256,
             'output': str(run_root), 'api_url': args.api_url, 'model_path': args.model_path, 'seeds': args.seeds,
@@ -137,6 +142,12 @@ def main(argv=None):
     if args.dry_run:
         print(json.dumps(plan, ensure_ascii=False, indent=2))
         return 0
+    if args.resume:
+        manifest = run_root / 'manifest.json'
+        if not manifest.is_file() or json.loads(manifest.read_text()) != plan:
+            parser.error('resume requires an existing layout-v2 run with identical task, seed, repeat and budget configuration')
+    elif run_root.exists():
+        parser.error(f'run directory already exists; use a new directory or --resume: {run_root}')
     if not args.collect_only:
         try:
             judge_config()
@@ -164,32 +175,42 @@ def main(argv=None):
             parser.error(f'server does not match default B0 configuration: {health}')
         if Path(health.get('model_path', '')).resolve() != Path(args.model_path).resolve():
             parser.error(f"wrong model checkpoint: {health.get('model_path')}")
-        run_root.mkdir(parents=True, exist_ok=False)
+        run_root.mkdir(parents=True, exist_ok=args.resume)
         print(f'B0 results: {run_root}', flush=True)
-        write_json(run_root / 'server_health.json', health)
+        invocation = run_root / 'resumes' / stamp if args.resume else run_root
+        invocation.mkdir(parents=True, exist_ok=True)
+        write_json(invocation / 'server_health.json', health)
         for command, filename in [(['git', 'rev-parse', 'HEAD'], 'git_head.txt'),
                                   (['git', 'status', '--short'], 'git_status.txt'),
                                   (['git', 'diff', '--binary', 'HEAD'], 'git_diff.patch')]:
             result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
-            (run_root / filename).write_text(result.stdout + result.stderr, encoding='utf-8')
-        shutil.copy2(__file__, run_root / 'launcher.py')
+            (invocation / filename).write_text(result.stdout + result.stderr, encoding='utf-8')
+        shutil.copy2(__file__, invocation / 'launcher.py')
         prompt_content = prompt_file.read_bytes()
         if hashlib.sha256(prompt_content).hexdigest() != prompt_sha256:
             parser.error('MCU rating prompt changed during preparation')
-        (run_root / 'mcu_prompt.txt').write_bytes(prompt_content)
+        if args.resume:
+            if (run_root / 'mcu_prompt.txt').read_bytes() != prompt_content:
+                parser.error('saved MCU prompt differs; refusing resume')
+        else:
+            (run_root / 'mcu_prompt.txt').write_bytes(prompt_content)
         # Snapshot every task before the potentially long run starts.
         for task in tasks:
             destination = Path(task['destination'])
-            destination.mkdir()
+            destination.mkdir(exist_ok=args.resume)
             content = Path(task['source']).read_bytes()
             if hashlib.sha256(content).hexdigest() != task['sha256']:
                 parser.error(f"task changed during preparation: {task['source']}")
-            (destination / 'task.yaml').write_bytes(content)
+            if args.resume and (destination / 'task.yaml').read_bytes() != content:
+                parser.error('saved task differs; refusing resume')
+            if not args.resume: (destination / 'task.yaml').write_bytes(content)
             criteria_content = Path(task['criteria_source']).read_bytes()
             if hashlib.sha256(criteria_content).hexdigest() != task['criteria_sha256']:
                 parser.error(f"MCU rubric changed during preparation: {task['criteria_source']}")
-            (destination / 'criteria.txt').write_bytes(criteria_content)
-        write_json(run_root / 'manifest.json', plan)
+            if args.resume and (destination / 'criteria.txt').read_bytes() != criteria_content:
+                parser.error('saved rubric differs; refusing resume')
+            if not args.resume: (destination / 'criteria.txt').write_bytes(criteria_content)
+        if not args.resume: write_json(run_root / 'manifest.json', plan)
         env = {**os.environ, 'MODEL_API_URL': args.api_url, 'PYTHONUNBUFFERED': '1'}
         env.setdefault('MODEL_TIMEOUT', '600')
         env['NO_PROXY'] = ','.join(filter(None, [env.get('NO_PROXY'), '127.0.0.1', 'localhost', url.hostname]))
@@ -200,21 +221,25 @@ def main(argv=None):
             for task in tasks:
                 destination = Path(task['destination'])
                 print(f"Starting {task['task_id']}", flush=True)
-                code = logged_run(task['command'], destination / 'console.log', env)
-                reports = sorted((destination / 'batch').glob('*/report.json'))
+                command = task['command'] + (['--resume'] if args.resume else [])
+                code = logged_run(command, destination / 'console.log', env)
+                reports = batch_reports(destination)
                 report = json.loads(reports[-1].read_text()) if reports else None
                 entry = {'task_id': task['task_id'], 'returncode': code, 'batch_report': report,
                          'video_errors': []}
                 results.append(entry)
                 if args.annotated:
                     for source in sorted(destination.rglob('execution.jsonl')):
+                        export_report = source.parent / 'annotated/execution.export.json'
+                        if args.resume and export_report.exists() and (source.parent / 'annotated/execution.mp4').exists():
+                            if json.loads(export_report.read_text()).get('codec') == 'h264': continue
                         # Setup failures can leave an empty or event-only log.
                         if not any(json.loads(line).get('frame') for line in source.read_text().splitlines() if line.strip()):
                             continue
                         export_code = logged_run([sys.executable,
                             str(ROOT / 'evaluation-main/eval/visualize_evaluation_jsonl.py'),
                             '--jsonl', str(source), '--output-dir', str(source.parent / 'annotated'),
-                            '--fps', '5', '--hold-seconds', '2'], source.parent / 'video_export.log', env)
+                            '--fps', '5', '--hold-seconds', '0.4'], source.parent / 'video_export.log', env)
                         if export_code:
                             entry['video_errors'].append(str(source))
                 write_json(run_root / 'summary.json', state)

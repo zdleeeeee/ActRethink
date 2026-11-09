@@ -2,11 +2,31 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+import json
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class Tests(unittest.TestCase):
+    def test_suite_collect_uses_flat_output_and_reports_it(self):
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp)/'simple/000_collect_dirt';dest.mkdir(parents=True)
+            suite=mod.Suite.__new__(mod.Suite)
+            suite.root=Path(tmp);suite.manifest={'output_layout_version':2};suite.env={}
+            suite.wait_resources=Mock();suite.start_service=Mock();suite.update=Mock();suite.shutdown=Mock()
+            def child(command,**kwargs):
+                self.assertIn('--direct-output',command)
+                self.assertEqual(Path(command[command.index('--output-dir')+1]),dest)
+                (dest/'report.json').write_text(json.dumps({'aborted':False}))
+                return Mock(returncode=0,poll=Mock(return_value=0))
+            with patch.object(mod.subprocess,'Popen',side_effect=child):
+                suite.collect({'destination':str(dest),'key':'simple/collect_dirt'})
+            collection=json.loads((dest/'collection.json').read_text())
+            self.assertEqual(collection['batch_dir'],str(dest))
+            self.assertFalse((dest/'batch').exists())
+
     def module(self):
         spec = importlib.util.spec_from_file_location('suite', ROOT / 'scripts/run_b0_suite.py')
         mod = importlib.util.module_from_spec(spec)

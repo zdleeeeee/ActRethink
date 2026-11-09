@@ -9,10 +9,83 @@ import io
 import json
 import math
 import os
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+
+def ffmpeg_binary():
+    binary = shutil.which('ffmpeg')
+    if not binary:
+        raise RuntimeError('ffmpeg with libx264 is required for browser-compatible H.264 annotation video')
+    return binary
+
+
+class BrowserVideoWriter:
+    """Stream frames to H.264 and publish only after successful finalization."""
+    def __init__(self, video, fps, shape):
+        self.video = Path(video)
+        self.directory = tempfile.TemporaryDirectory(prefix='.video-', dir=self.video.parent)
+        self.temporary = Path(self.directory.name) / 'encoded.mp4'
+        self.errors = tempfile.TemporaryFile()
+        self.process = None
+        try:
+            self.process = subprocess.Popen([ffmpeg_binary(), '-nostdin', '-v', 'error', '-y',
+                '-f', 'rawvideo', '-pixel_format', 'bgr24', '-video_size', f'{shape[1]}x{shape[0]}',
+                '-framerate', str(fps), '-i', 'pipe:0', '-an', '-c:v', 'libx264',
+                '-preset', 'veryfast', '-crf', '20', '-threads', '2', '-pix_fmt', 'yuv420p',
+                '-movflags', '+faststart', str(self.temporary)], stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL, stderr=self.errors)
+        except BaseException:
+            self.abort()
+            raise
+
+    def write(self, frame):
+        try:
+            self.process.stdin.write(frame.tobytes())
+        except BrokenPipeError as error:
+            self.errors.seek(0)
+            raise RuntimeError('annotation encoder failed: ' + self.errors.read().decode(errors='replace')) from error
+
+    def finish(self):
+        self.process.stdin.close()
+        code = self.process.wait(timeout=120)
+        if code:
+            self.errors.seek(0)
+            raise RuntimeError('annotation encoder failed: ' + self.errors.read().decode(errors='replace'))
+        self.temporary.replace(self.video)
+
+    def abort(self):
+        if self.process is not None and self.process.poll() is None:
+            self.process.kill()
+            self.process.wait()
+        if self.process is not None and self.process.stdin and not self.process.stdin.closed:
+            try: self.process.stdin.close()
+            except BrokenPipeError: pass
+        self.errors.close()
+        self.directory.cleanup()
+
+
+def repair_video_for_browser(video):
+    """Re-encode an existing review video, preserving the original alongside it."""
+    video = Path(video).resolve()
+    backup = video.with_name(video.stem + '.mpeg4-original.mp4')
+    if backup.exists():
+        raise FileExistsError(f'original backup already exists; inspect before repeating repair: {backup}')
+    with tempfile.TemporaryDirectory(prefix='.repair-', dir=video.parent) as tmp:
+        encoded = Path(tmp) / 'encoded.mp4'
+        subprocess.run([ffmpeg_binary(), '-nostdin', '-v', 'error', '-xerror', '-i', str(video),
+            '-map', '0:v:0', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18',
+            '-threads', '2', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(encoded)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        # Preserve the original path if encoding failed; only then create backup.
+        shutil.copy2(video, backup)
+        encoded.replace(video)
+    return video
 
 
 def find_chinese_font():
@@ -122,15 +195,16 @@ def process_jsonl_to_video(jsonl_path,output_dir,fps=5,*,hold_seconds=None,font_
                     report['skipped_events']+=1;continue
                 for frame in render_pages(data,source.parent,font_path=font_path):
                     if writer is None:
-                        writer=cv2.VideoWriter(str(video),cv2.VideoWriter_fourcc(*'mp4v'),fps,(frame.shape[1],frame.shape[0]))
-                        if not writer.isOpened(): raise RuntimeError(f'cannot open video writer: {video}')
+                        writer=BrowserVideoWriter(video,fps,frame.shape)
                     for _ in range(repeat): writer.write(frame)
                     report['pages']+=1;report['video_frames']+=repeat
                 report['rendered_records']+=1
                 report['thought_records']+=bool(data.get('thought'))
         if writer is None: raise ValueError('no image records to export')
+        writer.finish()
     finally:
-        if writer is not None: writer.release()
+        if writer is not None: writer.abort()
+    report.update(codec='h264', pixel_format='yuv420p', faststart=True)
     report['video']=str(video)
     video.with_suffix('.export.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(f'Saved {video}: {report["rendered_records"]} decisions, {report["thought_records"]} thoughts',flush=True)
@@ -139,12 +213,17 @@ def process_jsonl_to_video(jsonl_path,output_dir,fps=5,*,hold_seconds=None,font_
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--jsonl',type=Path,required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--jsonl',type=Path)
+    source.add_argument('--repair-video',type=Path,help='Re-encode an existing annotation with an original backup')
     parser.add_argument('--output-dir',type=Path)
     parser.add_argument('--fps',type=float,default=5)
     parser.add_argument('--hold-seconds',type=float,help='Display time per page; omit for one frame per page')
     parser.add_argument('--font',type=Path)
     args=parser.parse_args()
+    if args.repair_video:
+        print(repair_video_for_browser(args.repair_video),flush=True)
+        return
     process_jsonl_to_video(args.jsonl,args.output_dir or args.jsonl.parent/'annotated',args.fps,
                            hold_seconds=args.hold_seconds,font_path=args.font)
 

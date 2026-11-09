@@ -1,6 +1,6 @@
 # B0：MCU 任务与完整视频评测
 
-2026-11-07 更新。默认：MCU 原任务 → stage3 → 原始视频 → MCU 抽帧、官方
+2026-11-09 更新。默认：MCU 原任务 → stage3 → 原始视频 → MCU 抽帧、官方
 prompt/rubric → 独立视觉模型 → 六维 0–10 分。B0 不再调用自定义击杀评分，
 不据 VLM 分数推断二元成功率。旧原生评分只供历史复现，需在底层 runner 显式
 传 `--evaluation-mode native`；旧代码、测试和 results 保留。
@@ -51,7 +51,21 @@ combat_zombies。自定义配置用可重复的 `--task-config`，与 `--tasks` 
 墙钟超时／环境错误会停止批次，防止远端还在计算时复用会话。
 
 Ctrl+b 再 d 脱离，`tmux attach -t b0` 返回。Ctrl+C 等待 worker 清理。
-每次启动创建新目录，不续跑、不覆盖旧实验。结束后关闭自己启动的模型服务。
+默认每次启动创建一个新run目录；seed/repeat共享这个run，但各自独立记录。
+也可用 `--run-dir /public1/zed/ar/b0/my_collect_dirt` 指定确切目录。结束后关闭
+自己启动的模型服务。
+
+若批次中止，先检查日志并重启专用server，再用相同任务、seeds、repeats和预算恢复：
+
+```bash
+bash scripts/run_b0.sh --collect-only --difficulty simple \
+  --tasks collect_dirt --seeds 0 1 2 --repeats 1 \
+  --run-dir /public1/zed/ar/b0/你的原run目录 --resume
+```
+
+仅支持新版layout-v2目录。已经记录的尝试（包含失败/超时）不会重跑，只补未尝试
+的seed/repeat；失败重测应新建run。若进程硬退出留下未记录的半成品，明确报错，
+不自动覆盖。配置变化也拒绝恢复；恢复时新health/代码快照保存在 `resumes/`。
 
 ## 本地 VLM 视频评分
 
@@ -81,6 +95,24 @@ bash scripts/evaluate_b0.sh --run-dir /public1/zed/ar/b0/实际时间戳
 
 默认 `/public1/zed/ar/b0/<北京时间时间戳>/`：
 
+```text
+<run>/
+  manifest.json, summary.json, server_health.json, ...
+  000_collect_dirt/
+    task.yaml, criteria.txt, batch_config.json, episodes.jsonl, report.json, console.log
+    seed_0/
+      repeat_000/
+        config.json, execution.jsonl, report.json, watchdog.json, ...
+        frames/
+        video/episode_1.mp4
+        annotated/execution.mp4
+      repeat_001/                 # --repeats 2 时
+    seed_1/repeat_000/
+```
+
+只有顶层run自动添加时间戳，任务内不再嵌套 `batch/<时间戳>` 或episode时间戳。
+任务级report是汇总，repeat内report是单局结果。评审读取同时兼容旧目录。
+
 - `manifest.json`、`server_health.json`、git版本/diff、任务/prompt/rubric快照。
 - `summary.json`：采集和评分运行状态。
 - `mcu_evaluation.json`：逐视频评分、逐任务均值、按局均值、按任务宏平均、
@@ -88,8 +120,20 @@ bash scripts/evaluate_b0.sh --run-dir /public1/zed/ar/b0/实际时间戳
 - 每局 `execution.jsonl`、`frames/`、`report.json`、`video/episode_1.mp4`。
 - 每局 `mcu_rating/episode_1/rating.json`、`response.json`、`answer.txt`、
   `attempts/<请求编号>/`：原始回复、采样索引、模型配置和请求状态。不保存密钥。
-- `annotated/execution.mp4`：给人阅读输入/thought/动作的标注视频；不会传给
-  评审模型。默认导出，`--no-annotated` 可节省时间。
+- `annotated/execution.mp4`：给人阅读输入/thought/动作的标注视频；H.264、
+  yuv420p、faststart，支持浏览器/IDE预览，不会传给评审模型。需要PATH中有带
+  libx264的ffmpeg；编码成功后才原子发布。默认导出，`--no-annotated` 可节省时间。
+
+旧版mp4v标注视频可修复（原版保留为 `execution.mpeg4-original.mp4`）：
+
+```bash
+~/miniconda3/envs/mcu/bin/python evaluation-main/eval/visualize_evaluation_jsonl.py \
+  --repair-video /你的单局目录/annotated/execution.mp4
+```
+
+2026-11-07/08三seed历史结果的统一查看入口：
+`/public1/zed/ar/b0/collect_dirt_20261107_235818_review/`。
+该目录仅通过软链接整理旧局，不移动原数据、不新增实验，也不用来resume。
 
 六维：Task Progress、Action Control、Error Recognition and Correction、
 Creative Attempts、Task Completion Efficiency、Material Selection and Usage。

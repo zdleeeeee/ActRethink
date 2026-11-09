@@ -76,6 +76,21 @@ STOP 文本提到为 nodes 1/4/7/8 的 “H3 final teacher training” 暂停。
 
 ## 7. 后续维护
 
+### 输出目录与 annotation 修复（2026-11-09）
+
+目标：单次运行仅一个顶层run目录，任务下按 `seed_N/repeat_NNN/` 存一局，去除batch和episode重复时间戳；显式resume保留已尝试结果，补未尝试组合，不覆盖旧局。run_b0与suite使用同一布局，评测兼容旧目录；旧suite继续按其快照布局恢复。annotation改H.264/yuv420p/faststart并原子发布，失败不留下半成品；已生成MPEG-4视频保留原版后转码。
+
+- [x] 按systematic-debugging定位顶层目录分裂和视频编码；新增seed×repeat布局、resume/no-overwrite与视频编码测试。
+- [x] run_eval/run_batch支持精确输出路径；run_b0支持同run恢复，suite共用布局与读取约定。
+- [x] 替换annotation编码并修复已有视频，验证帧数与完整解码。
+- [x] 运行相关回归，更新指南和本阶段记录，不启动新的模型评测。
+
+根因：先前一次性后台脚本在每次超时后重新调用launcher，因而为三个seed创建三个顶层run；run_batch和run_eval又各自追加时间戳，形成冗余嵌套。现后台脚本也改为固定run-dir＋resume，同一组始终同根；未重新启动该脚本。repeat与seed均有独立但无额外时间戳的目录，拒绝覆盖已记录局或无终态记录的半成品。恢复时保留原快照，新调用证据存resumes/。旧suite和旧评审目录继续兼容。
+
+四份已有annotation的ffprobe结果为MPEG-4/mp4v（可解码但IDE/浏览器兼容差），现均转为H.264/yuv420p/faststart，保持帧数与时长，ffmpeg全片解码通过，原版备份为execution.mpeg4-original.mp4。修复记录：`/public1/zed/ar/b0/services/annotation_repair_20261109_145622.json`。2026-11-07/08三局原数据不搬动，统一软链接查看入口为`/public1/zed/ar/b0/collect_dirt_20261107_235818_review/`；更正：三局均完成60秒游戏预算，单局为unscored/game_budget；批次错误实际为cleanup_timeout，不能写成墙钟超时，也不能将未评分视频当成功率。
+
+验证：MCU非API共81项，79通过、2项因kernel API差异跳过；覆盖2seed×2repeat、超时后同run恢复、拒绝配置变化/覆盖、suite精确目录、旧/新视频发现、H.264编码与faststart、修复原版保留和失败导出不发布半成品。Python编译及diff空白检查通过。此轮未更改模型推理、动作、评分或运行预算，也未启动GPU评测。
+
 ### 增量预处理与采样开销优化（本轮实施）
 
 沿用原 `server.py::_tokenise` 的图像/文本分离思路及现有 `ReasoningSlidingHistory`，保留完整逻辑 token/M-RoPE 校验。只保存旧图像哈希与 grid，不缓存旧 pixel_values；warm 只处理新增图片，校验失配则全量重建。off 模式保留官方全量 processor 作为对照。采样 phase 改为在设备上增量更新，保留温度、top-p、强制思考与 EOS 语义。原 CUDA Graph 依赖 FP8/MTP/自定义缓存，当前不直接复用，也不宣称已实现 BF16 graph。
@@ -95,3 +110,5 @@ CPU 8线程、实际1280×720帧重复组成32图历史，3次中位数：官方
 - 2026-11-07：合并三份工程计划，纠正旧启动状态，统一文档命名与进度入口；没有启动或恢复实验。
 - 2026-11-07：完成仅新图预处理及设备端phase状态更新，补充输入/采样/失配重建验收与CPU基准；原CUDA Graph因FP8/MTP接口不兼容未直接复用。
 - 2026-11-07 23:58（Asia/Shanghai）：用户授权重测 collect_dirt，GPU0 新版服务＋tmux `b0-dirt-20261107_235818` 已启动，首轮真实推理返回。初始结果 `/public1/zed/ar/b0/20261107_235836_770396`，后台状态与日志 `/public1/zed/ar/b0/services/collect_dirt_20261107_235818/`。原命令 seeds 0/1/2、各一局、collect-only，预算60游戏/600墙钟不变。若批次超时中止，仅重启自己的服务并补未尝试seed；最终自行释放actor。此为启动快照，未宣称三局已完成；后续状态以status.json为准。
+
+2026-11-09核对标注时长：三个seed分别300轮，300/308/311页，每页2秒，因此标注长600/616/622秒；游戏均60秒，单局墙钟约401.61/485.39/574.49秒。已更正此前“这三局均墙钟超时”的误述；episodes.jsonl均为cleanup_timeout。结束清理超时仍需独立排查，本次未修改导出节奏或清理逻辑。
