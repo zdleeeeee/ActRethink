@@ -69,6 +69,7 @@ def main(argv=None):
     parser.add_argument('--run-dir', type=Path, help='Exact run root; otherwise create one timestamp below output-dir')
     parser.add_argument('--resume', action='store_true', help='Continue unattempted seed/repeat pairs in --run-dir after restarting the dedicated server')
     parser.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2])
+    parser.add_argument('--action-mapping', choices=['legacy', 'v2'], default='legacy')
     parser.add_argument('--repeats', type=int, default=1)
     parser.add_argument('--api-url', default=os.environ.get('MODEL_API_URL',
                         'http://127.0.0.1:8002/v1/chat/completions'))
@@ -125,6 +126,7 @@ def main(argv=None):
                    '--task-config', str(snapshot), '--output-dir', str(destination), '--direct-output',
                    '--seeds', *map(str, args.seeds), '--repeats', str(args.repeats),
                    '--max-steps', '0', '--reasoning', '--evaluation-mode', 'mcu']
+        if args.action_mapping != 'legacy': command += ['--action-mapping', args.action_mapping]
         for name in ('wall_timeout', 'game_timeout', 'setup_timeout'):
             if getattr(args, name) is not None:
                 command += ['--' + name.replace('_', '-'), str(getattr(args, name))]
@@ -139,6 +141,7 @@ def main(argv=None):
             'output': str(run_root), 'api_url': args.api_url, 'model_path': args.model_path, 'seeds': args.seeds,
             'repeats': args.repeats, 'annotated': args.annotated,
             'planned_episodes': len(tasks) * len(args.seeds) * args.repeats, 'tasks': tasks}
+    if args.action_mapping != 'legacy': plan['action_mapping'] = args.action_mapping
     if args.dry_run:
         print(json.dumps(plan, ensure_ascii=False, indent=2))
         return 0

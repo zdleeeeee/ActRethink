@@ -76,6 +76,96 @@ STOP 文本提到为 nodes 1/4/7/8 的 “H3 final teacher training” 暂停。
 
 ## 7. 后续维护
 
+### 动作映射 v2 修复（2026-11-10）
+
+用户授权修复上述审计发现的问题，保持模型六段输出协议与原prompt不变。
+Minecraft专用parser新增`eval/minecraft/actions.py`；共享PC/GTA解析器不改。
+鼠标不再整数除6，六片日志保留浮点意图，adapter直接将整轮总量除4；
+滚轮作为整轮离散总事件只放到首片执行，正方向仍向前选快捷栏并取模。
+按键默认保持中点采样，对完全未被中点覆盖的连续按住区间补一个最大重叠tick，
+同分取较早tick，避免第2/5片短按直接消失。此为明确的时间近似，不能保证
+所有高频按下/释放边沿无损；不将多个键的状态加和成次数。
+
+v2根据真实noop动作集合验证键映射；缺少drop时拒绝Q，按既有无效输出策略记录并
+回退空动作，不修改已安装MineStudio或假装支持丢物品。日志新增实际提交到
+模拟器的`adapter.tick_actions`，不把六片生成意图称为底层实际动作。
+相机倍率暂沿用0.15，用真实静态环境单独核验，不凭源码推断更改低层传输。
+
+四个入口均支持`--action-mapping v2`，并在config/manifest冻结版本；resume拒绝
+跨版本。为保护仍在运行的Simple30，缺省仍是legacy，新一轮必须显式传v2并
+使用新run目录；旧manifest无此字段按legacy解释，旧命令与恢复配置保持兼容。
+本轮只读确认旧队列仍运行explore_boat，未重置actor/停止队列/改写已有结果。
+操作与独立静态验收命令见`scripts/B0_RUNNING.md`。
+
+验证：MCU环境非API共91项，89通过、2项既有kernel API差异跳过；服务环境API
+3项通过。直接在MCU环境跑全发现FastAPI缺失，随后按项目两个环境分开验证；
+沙箱内API测试停滞已终止，宿主本地通信环境通过，无遗留测试进程。
+`git diff --check`通过。新回归覆盖小鼠标/正负滚轮总量、六个位置短按、
+实际tick日志、缺失drop、v2从launcher/suite传到worker，以及恢复拒绝跨版本。
+
+独立真实MineStudio静态局（不调用模型、不重置B0服务）通过：前进约6.6479格，
+5轮dx=120实际yaw变化90.00001°；20轮dx=1实际yaw变化2.999876°，
+20轮dy=-1实际pitch变化-2.9999983°；再次reset恢复初始位置和视角。
+报告与图像/视频：`results/minecraft_adapter_smoke_v2/report.json`。
+因此在**本机已安装运行环境、该静态视角场景**下0.15尺度和微小位移均有实测支持，
+没有仅凭Java源码推断量化并修改传输。不能外推为原PC像素标定或完整GUI支持。
+滚轮/短按/拒绝Q目前为adapter回归验证，尚未逐项完成真实GUI/物品状态验收；
+没有启动新v2模型B0评测，也没有将旧Simple30任务表现计入v2结果。
+
+### 动作翻译只读审计（2026-11-10）
+
+本轮只核对协议、解析器、adapter及已安装MineStudio 1.1.6源码/生成的任务XML，
+运行现有adapter测试与CPU反例，不修改执行代码、prompt或当前队列。结论：
+基本键位和时长映射成立，但**动作翻译并非完整等价**，不能将相关失败全部归因于模型。
+
+| 项目 | 已核对事实 | 判定与影响 |
+| --- | --- | --- |
+| 连续移动/攻击与时长 | W/A/S/D、Space、Shift/Ctrl、LB/RB等映射对应env动作；6×1/30秒映射4×1/20秒 | Python映射及持续状态测试通过，保持200ms；不证明任意短输入都等价 |
+| 鼠标总量 | `eval/utils.py::parse_mouse`对dx/dy先除6再向零取整，再重复6次 | raw `1 -1`→总量`0 0`；`7 -7`→`6 -6`。有损来自共享解析器，不是adapter重叠积分本身；不能宣称原总位移完整保持 |
+| 滚轮 | 同一解析函数将wheel整数除6后重复；adapter再将各片整数当快捷栏格数 | `wheel=1/-1`均变0；7变成总共6。若按prompt整轮总量理解，小滚轮事件完全消失 |
+| 单片短按 | adapter `_convert`中点取样，四tick分别读取原片索引0/2/3/5 | 第2、5片独有的键会丢失。六个位置分别放一次E，结果为 `[1,0,0,0]`、全0、`[0,1,0,0]`、`[0,0,1,0]`、全0、`[0,0,0,1]`；不只是持续时间近似 |
+| Q丢物品 | adapter的KEYS含`q:drop`，但安装环境的SIMPLE_KEYBOARD_ACTION不含drop，实际HumanSurvival action_space也无drop | `_multiagent.py::_process_action`只遍历已注册actionables，额外drop字段被忽略；当前Q不能靠这个映射完成。FakeSim人为含drop，旧测试掩盖了此差异 |
+| 数字快捷栏/滚轮方向 | hotbar.1–9真实存在；adapter正wheel减slot并取模 | 数字选择及adapter内部方向核对通过；滚轮先前的解析损失仍存在 |
+| 相机尺度 | CameraAction文档为pitch/yaw度；但实际spec XML启用`LowLevelInputs=true`，Java低层分支将camera乘3取整后发FakeMouse | `[dy,dx]`顺序与字段定义一致，但`degrees_per_pixel=0.15`尚未通过实机yaw/pitch响应校准。底层还有灵敏度/整数化，不能仅用FakeSim的camera求和断言等价PC鼠标像素 |
+| 背包/合成GUI | 原prompt已声明未支持自由光标；低层引擎有FakeMouse/GUI机制，但当前adapter没有验收完整GUI动作 | 不能把配方任务失败直接解释为规划不足；也不应仅据源码存在GUI类就声称当前能正常拖拽/合成 |
+
+只读快照：`simple30_20261109_161411`中57份episode日志、15631条无错误且已执行的记录。
+其中8810条raw dx/dy与解析后六片求和不同（为取整损失，不代表8810次任务失败）；
+90条非零raw wheel全部变0。按中点规则，键完全只出现在丢弃片中的记录包括LB 1、
+S 1、A 2、D 1、Space 1、W 1；这是日志的确定性重放分析，不是新增实机执行。
+批次仍在变化，以上不是最终汇总。现有7项adapter测试通过只说明其既有合同，
+不覆盖这些协议等价性/真实动作空间问题。
+
+后续修正应单独设动作协议/adapter版本：核对原PC与训练语义；鼠标保留总量并正确
+处理浮点/低层量化，滚轮作为离散总事件分配；区分持续状态与点击边沿，给30→20Hz
+转换定义可验证的近似规则；Q需真实注册drop handler或明确拒绝，不能只给dict加字段。
+另外记录实际四tick输入而不只记录六片意图。先在独立静态校准局验收相机、滚轮、
+短按和丢物品，再做新的少量B0回归；当前批次保留旧版本标识，不静默混入修正结果。
+
+### Simple30代表性覆盖批次（2026-11-09）
+
+用户要求30个simple任务、三种seed、不做额外repeat。清单及选取理由维护在
+`scripts/b0_simple30.json`，本批冻结为run下的`task_selection.json`。覆盖采集5、
+挖掘2、战斗3、合成3、建造3、交互4、种植/动物4、移动2、视角控制1、工具3，
+共30任务，全部有官方rubric。不是随机样本或完整MCU覆盖，不据此概括全部任务能力。
+
+实际配置：seeds 0/1/2，每seed一局（CLI repeats=1），共90局；每局60秒游戏、
+600秒墙钟、300秒初始化，保留原生思考/目标策略。suite已支持筛选清单与多seed，
+某seed超时/清理错误后先关自己的actor，再在同一任务目录补未尝试组合；已有
+失败不重跑，单次调用无进展时停止该任务恢复循环并明确记录missing_pairs。
+采集后用已有独立游戏checkpoint作探索性MCU评分；不批量生成大型annotation，
+保留原始视频、截图与日志，可按需导出H.264。
+
+2026-11-09 16:14（Asia/Shanghai）已启动tmux
+`b0-simple30-20261109_161411`，supervisor PID3347074；结果
+`/public1/zed/ar/b0/simple30_20261109_161411`。已验收30份任务快照、90局计划、
+tmux存活。宿主8卡均被已有作业占用，实际状态为**waiting_for_gpu，0局已开始**；
+每60秒自动检查空闲卡，不干预其他作业。当前以run内status.json为准，不能把
+排队描述为已采集。停止/恢复见run内RUN.md及launch.json。
+
+验证：MCU非API共84项，82通过、2项kernel API差异跳过；最新suite专项7项通过，
+包括30任务唯一性/官方rubric、冻结90局manifest、各seed中止后的继续采集及平铺目录。
+
 ### 输出目录与 annotation 修复（2026-11-09）
 
 目标：单次运行仅一个顶层run目录，任务下按 `seed_N/repeat_NNN/` 存一局，去除batch和episode重复时间戳；显式resume保留已尝试结果，补未尝试组合，不覆盖旧局。run_b0与suite使用同一布局，评测兼容旧目录；旧suite继续按其快照布局恢复。annotation改H.264/yuv420p/faststart并原子发布，失败不留下半成品；已生成MPEG-4视频保留原版后转码。

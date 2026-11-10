@@ -1,5 +1,33 @@
 # 全量 B0 后台任务交接
 
+## 当前simple30队列（2026-11-09）
+
+新批次：`/public1/zed/ar/b0/simple30_20261109_161411`；tmux为
+`b0-simple30-20261109_161411`。30个simple代表任务、seed0/1/2各一局，共90局，
+清单含选取理由，全部使用官方rubric。启动验收状态waiting_for_gpu，尚未开始游戏。
+断线后队列继续等待，空闲时自动采集，结束后进行独立游戏模型的探索性MCU评分。
+
+```bash
+cat /public1/zed/ar/b0/simple30_20261109_161411/status.json
+tail -f /public1/zed/ar/b0/simple30_20261109_161411/supervisor.log
+```
+
+新建同配置队列：在tmux中运行（run-dir换成新目录；旧目录则恢复同一批）：
+
+```bash
+~/miniconda3/envs/mcu/bin/python scripts/run_b0_suite.py \
+  --run-dir /public1/zed/ar/b0/你的新批次 \
+  --difficulty simple --tasks-file scripts/b0_simple30.json \
+  --seeds 0 1 2 --repeats 1
+```
+
+此处repeats=1表示每个seed只做一局。某seed中断后会重启自己的服务，补剩余seed，
+不静默跳过其他seed。任务配置、选择理由与模型冻结在suite_manifest.json和
+task_selection.json；已有记录不覆盖。大批次默认仅保留原始视频与执行证据，
+annotation按需导出。恢复当前队列使用launch.json中的resume_command，引用冻结清单。
+
+## 旧全量批次记录
+
 2026-11-09 输出管理更新：新suite在任务目录直接写batch汇总，单局为
 `<run>/simple/000_task/seed_0/repeat_000/`（hard/compositional同理），不再有
 内部batch/时间戳目录。已有suite按旧manifest兼容读取；已记录任务不重跑。

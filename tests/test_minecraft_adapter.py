@@ -74,6 +74,51 @@ class AdapterTests(unittest.TestCase):
             with self.assertRaises(ValueError): env.step(chunk)
         self.assertEqual(sim.actions,[])
 
+    def test_v2_preserves_short_buttons_in_every_source_slice(self):
+        # Every 33ms pulse must reach at least one 50ms tick, including slices 2/5.
+        for source in range(6):
+            sim = FakeSim()
+            env = MinecraftEnvAdapter(simulator=sim, settle_ticks=0, action_mapping='v2')
+            env.reset(); sim.actions.clear()
+            env.step([((0,0,0), ['e','LMB'] if i == source else []) for i in range(6)])
+            self.assertTrue(any(a['inventory'] for a in sim.actions), source)
+            self.assertTrue(any(a['attack'] for a in sim.actions), source)
+            self.assertEqual(len(sim.actions), 4)
+
+    def test_v2_reports_actual_ticks_and_rejects_missing_engine_key(self):
+        sim = FakeSim()
+        env = MinecraftEnvAdapter(simulator=sim, settle_ticks=0, action_mapping='v2')
+        env.reset(); sim.actions.clear()
+        _,_,_,_,info = env.step([((1/6,-1/6,0), [])]*6)
+        np.testing.assert_allclose([a['camera'] for a in sim.actions], [[-.0375,.0375]]*4)
+        self.assertEqual(info['adapter']['action_mapping'], 'v2')
+        self.assertEqual(len(info['adapter']['tick_actions']), 4)
+        # Installed HumanSurvival has no drop; never silently pretend Q worked.
+        original = sim.noop_action
+        def without_drop():
+            action = original(); action.pop('drop'); return action
+        sim.noop_action = without_drop
+        sim.actions.clear()
+        with self.assertRaisesRegex(ValueError, 'drop'):
+            env.step([((0,0,0), ['q'])]*6)
+        self.assertEqual(sim.actions, [])
+
+    def test_v2_model_reply_reaches_ticks_without_mouse_or_wheel_loss(self):
+        from eval.minecraft.actions import parse_minecraft_output
+        for dx,dy,wheel,slot in [(1,-1,1,9),(7,-7,-1,2),(24,-12,7,3)]:
+            sim = FakeSim()
+            env = MinecraftEnvAdapter(simulator=sim, settle_ticks=0, action_mapping='v2')
+            env.reset(); sim.actions.clear()
+            raw = '<|action_start|>'+f'{dx} {dy} {wheel}'+'<|action_sep|>W'*6+'<|action_end|>'
+            thought, actions = parse_minecraft_output(raw, 'v2')
+            env.validate_actions(actions)
+            self.assertEqual(sim.actions, [])  # Validation has no side effects.
+            env.step(actions)
+            np.testing.assert_allclose(np.sum([a['camera'] for a in sim.actions], axis=0), [dy*.15,dx*.15])
+            self.assertTrue(all(a['forward'] for a in sim.actions))
+            self.assertTrue(all(a[f'hotbar.{slot}'] for a in sim.actions))
+            self.assertEqual(env.hotbar_slot,slot)
+
     def test_commands_after_world_warmup(self):
         env, sim = self.make()
         env.settle_ticks = 2

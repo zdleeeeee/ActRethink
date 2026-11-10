@@ -55,6 +55,21 @@ class Tests(unittest.TestCase):
             self.assertEqual(report['counts'],{'success':1})
             self.assertTrue(report['aborted'])
             self.assertEqual(report['runtime_error_episodes'],1)
+    def test_v2_worker_command_and_resume_reject_protocol_change(self):
+        def worker(command, root, *args):
+            self.assertEqual(command[command.index('--action-mapping')+1], 'v2')
+            root.mkdir(parents=True)
+            (root/'report.json').write_text(json.dumps({'status':'completed',
+                'task_outcome':{'status':'unscored','reason':'game_budget_exhausted'}}))
+            return {'watchdog_reason':None,'returncode':0}
+        with tempfile.TemporaryDirectory() as tmp, patch('eval.minecraft.run_batch.run_worker',worker):
+            task=Path(__file__).resolve().parents[1]/'tasks/minecraft/combat_zombie_fixed.yaml'
+            args=['--task-config',str(task),'--output-dir',tmp,'--direct-output',
+                  '--repeats','1','--action-mapping','v2']
+            self.assertEqual(main(args),0)
+            self.assertEqual(json.loads((Path(tmp)/'batch_config.json').read_text())['action_mapping'],'v2')
+            with self.assertRaises(SystemExit): main(args+['--resume','--action-mapping','legacy'])
+
     def test_summary_excludes_invalid_and_errors(self):
         rows=[{'task_status':s,'initial_passed':s not in ('error','invalid_initial_state')}
               for s in ['success','failure','timeout','error','invalid_initial_state']]

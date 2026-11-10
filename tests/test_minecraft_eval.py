@@ -34,7 +34,7 @@ class Client:
         if isinstance(value,BaseException): raise value
         return value
 class Tests(unittest.TestCase):
-    def args(self, **kw): return SimpleNamespace(max_steps=kw.get('max_steps',2),reasoning=kw.get('reasoning',True))
+    def args(self, **kw): return SimpleNamespace(max_steps=kw.get('max_steps',2),reasoning=kw.get('reasoning',True), action_mapping=kw.get('action_mapping','legacy'))
     def test_rgb(self):
         image=np.zeros((8,8,3),np.uint8); image[:]=[255,0,0]
         jpg=base64.b64decode(encode_rgb_frame(image))
@@ -87,6 +87,15 @@ class Tests(unittest.TestCase):
             s,r,_,_,_=self.run_case([ACTION.replace('0 0 0',mouse),ACTION])
             self.assertEqual(s['fallback_actions'],1)
             self.assertEqual(r[0]['fallback'],'empty_action')
+
+    def test_v2_parser_preserves_mouse_totals_and_scroll_once(self):
+        for dx,dy,wheel in [(1,-1,1),(7,-7,-1),(24,-12,7)]:
+            reply = ACTION.replace('0 0 0', f'{dx} {dy} {wheel}')
+            summary, records, _, _, _ = self.run_case([reply], max_steps=1, action_mapping='v2')
+            self.assertEqual(summary['valid_actions'], 1)
+            mouse = np.array([a[0] for a in records[0]['executed_action']])
+            np.testing.assert_allclose(mouse.sum(axis=0), [dx,dy,wheel])
+            self.assertEqual(np.count_nonzero(mouse[:,2]), 1)
 
     def test_close_error_is_reported(self):
         events=[]; env=Env(events); client=Client(events,[ACTION])

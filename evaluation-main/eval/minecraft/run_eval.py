@@ -17,7 +17,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from env.const_var import EMPTY_ACTION, NUM_CHUNK
-from eval.utils import parse_output
+from eval.minecraft.actions import parse_minecraft_output
 from eval.genshin.model_evaluation_pause_direct import process_frame
 
 
@@ -118,17 +118,7 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                         phase = 'parse'
                         thought = ''
                         try:
-                            # The shared parser silently zeroes malformed mouse fields;
-                            # reject them here so the execution log remains truthful.
-                            if output.count('<|action_start|>') != 1 or output.count('<|action_end|>') != 1:
-                                raise ValueError('expected one complete action block')
-                            block = output.split('<|action_start|>',1)[1].split('<|action_end|>',1)[0]
-                            parts = block.split('<|action_sep|>')
-                            if len(parts) != 7 or len(parts[0].strip().split(' ')) != 3:
-                                raise ValueError('expected dx dy wheel and six key slices')
-                            for component in parts[0].strip().split(' '):
-                                int(component)
-                            thought, parsed = parse_output(output)
+                            thought, parsed = parse_minecraft_output(output, getattr(args, 'action_mapping', 'legacy'))
                             record.update(thought=thought, parsed_action=parsed)
                             env.validate_actions(parsed)
                             action = parsed
@@ -223,6 +213,8 @@ def parse_args(argv=None):
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--wall-timeout', type=float)
     parser.add_argument('--game-timeout', type=float)
+    parser.add_argument('--action-mapping', choices=['legacy', 'v2'], default='legacy',
+                        help='v2 preserves mouse totals/scroll and short button runs; use a new run')
     parser.add_argument('--degrees-per-pixel', type=float, default=.15)
     parser.add_argument('--settle-ticks', type=int, default=20)
     parser.add_argument('--output-dir', type=Path, default=Path(__file__).resolve().parents[3] / 'results/minecraft_eval')
@@ -285,7 +277,7 @@ def main(argv=None):
             write_json(output/'config.json', config)
             from minestudio.simulator.callbacks import RecordCallback
             env = MinecraftEnvAdapter(seed=args.seed, degrees_per_pixel=args.degrees_per_pixel,
-                                      settle_ticks=args.settle_ticks,
+                                      settle_ticks=args.settle_ticks, action_mapping=args.action_mapping,
                                       callbacks=[RecordCallback(str(output/'video'),fps=20,frame_type='pov')])
             try:
                 summary = run_episode(env,client,args,output,prompt,task)

@@ -15,17 +15,21 @@ KEYS = {
 class MinecraftEnvAdapter:
     """Accept six parsed 30-Hz slices, advance four 20-Hz Minecraft ticks.
 
-    Mouse deltas are integrated by overlap; held buttons use each tick's midpoint.
+    legacy: overlap integration and midpoint buttons. v2: chunk mouse total/4
+    and midpoint buttons with a one-tick minimum for otherwise missed held runs.
     Wheel events occur at the beginning of their source slice (up selects previous
     slot). Unsupported inputs raise before any tick executes. Only RGB is returned
     as observation; simulator metadata remains in info for evaluation.
     """
     def __init__(self, *, simulator=None, obs_size=(640, 360), seed=0,
-                 degrees_per_pixel=0.15, settle_ticks=20, callbacks=None):
+                 degrees_per_pixel=0.15, settle_ticks=20, callbacks=None, action_mapping="legacy"):
         if not math.isfinite(degrees_per_pixel) or degrees_per_pixel <= 0:
             raise ValueError('degrees_per_pixel must be finite and positive')
         if not isinstance(settle_ticks, int) or settle_ticks < 0:
             raise ValueError('settle_ticks must be a nonnegative integer')
+        if action_mapping not in ('legacy', 'v2'):
+            raise ValueError('unknown action_mapping')
+        self.action_mapping = action_mapping
         self.degrees_per_pixel = degrees_per_pixel
         self.settle_ticks = settle_ticks
         self.hotbar_slot = 1
@@ -119,6 +123,30 @@ class MinecraftEnvAdapter:
             if names - KEYS.keys():
                 raise ValueError(f'unsupported Minecraft keys: {sorted(names - KEYS.keys())}')
             normalized.append((mouse, names))
+        # v2 keeps midpoint duration where representable. A held run missed by all
+        # tick midpoints is assigned to its greatest-overlap tick (ties: earlier).
+        # This gives a 33ms tap one tick, without expanding it into two ticks.
+        tick_keys = [set(normalized[i][1]) for i in (0, 2, 3, 5)]
+        if self.action_mapping == 'v2':
+            available = self.sim.noop_action()
+            for _, names in normalized:
+                missing = {KEYS[k] for k in names if KEYS[k] not in available}
+                if missing:
+                    raise ValueError(f'engine does not expose actions: {sorted(missing)}')
+            for key in set().union(*(names for _, names in normalized)):
+                if key.isdigit():
+                    continue  # Hotbar selections are handled as discrete events below.
+                index = 0
+                while index < 6:
+                    if key not in normalized[index][1]:
+                        index += 1
+                        continue
+                    start_run = index
+                    while index < 6 and key in normalized[index][1]:
+                        index += 1
+                    if not any(start_run <= (t+.5)*1.5 < index for t in range(4)):
+                        target = max(range(4), key=lambda t: max(0., min((t+1)*1.5, index)-max(t*1.5, start_run)))
+                        tick_keys[target].add(key)
         result = []
         slot = self.hotbar_slot
         previous_slice = 0
@@ -126,13 +154,17 @@ class MinecraftEnvAdapter:
             # Source-slice units: each Minecraft tick covers 1.5 source slices.
             start, end = tick * 1.5, (tick + 1) * 1.5
             action = self.sim.noop_action()
-            midpoint_keys = normalized[int((start + end) / 2)][1]
-            for key in midpoint_keys:
+            for key in tick_keys[tick]:
                 action[KEYS[key]] = 1
-            camera = np.zeros(2, dtype=np.float32)
-            for index, (mouse, _) in enumerate(normalized):
-                overlap = max(0., min(end, index + 1) - max(start, index))
-                camera += np.array([mouse[1], mouse[0]], dtype=np.float32) * overlap * self.degrees_per_pixel
+            if self.action_mapping == 'v2':
+                # Mouse is a chunk total, independent of the six button time slices.
+                camera = np.array([math.fsum(m[1] for m, _ in normalized),
+                                   math.fsum(m[0] for m, _ in normalized)]) * self.degrees_per_pixel / 4
+            else:
+                camera = np.zeros(2, dtype=np.float32)
+                for index, (mouse, _) in enumerate(normalized):
+                    overlap = max(0., min(end, index + 1) - max(start, index))
+                    camera += np.array([mouse[1], mouse[0]], dtype=np.float32) * overlap * self.degrees_per_pixel
             action['camera'] = camera
             # Slot-selection and wheel are discrete events, processed once per slice.
             while previous_slice < 6 and previous_slice < end:
@@ -160,7 +192,10 @@ class MinecraftEnvAdapter:
         ticks = self._convert(actions)  # Validate whole chunk before executing.
         reward_sum = 0.
         executed = 0
+        tick_actions = []
         for action, slot in ticks:
+            if self.action_mapping == "v2":
+                tick_actions.append({k: v.tolist() if isinstance(v, np.ndarray) else v for k, v in action.items()})
             obs, reward, terminated, truncated, info = self.sim.step(action)
             self.hotbar_slot = slot
             reward_sum += float(reward)
@@ -172,6 +207,8 @@ class MinecraftEnvAdapter:
         info['adapter'] = {'executed_ticks': executed, 'simulated_seconds': executed / 20,
                            'degrees_per_pixel': self.degrees_per_pixel,
                            'time_mode': 'synchronous_tick_driven'}
+        if self.action_mapping == 'v2':
+            info['adapter'].update(action_mapping='v2', tick_actions=tick_actions)
         return obs['image'].copy(), reward_sum, terminated, truncated, info
 
     def close(self):

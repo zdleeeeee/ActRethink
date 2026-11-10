@@ -43,6 +43,17 @@ def discover_tasks(root=ROOT):
     return rows
 
 
+def select_tasks(tasks, difficulty=None, names=None):
+    selected=[task for task in tasks if difficulty is None or task['difficulty']==difficulty]
+    if names is None: return selected
+    if len(set(names))!=len(names): raise ValueError('task names must be unique')
+    by_name={task['task_id']:task for task in selected}
+    if len(by_name)!=len(selected): raise ValueError('specify difficulty when selecting task names')
+    missing=set(names)-set(by_name)
+    if missing: raise ValueError(f'tasks not found in selected difficulty: {sorted(missing)}')
+    return [by_name[name] for name in names]
+
+
 def select_gpu(csv):
     for line in csv.splitlines():
         index, used, total, utilization = [part.strip() for part in line.split(',')]
@@ -80,8 +91,32 @@ class Suite:
         manifest_path = self.root / 'suite_manifest.json'
         if manifest_path.exists():
             self.manifest = json.loads(manifest_path.read_text())
+            requested_mapping = getattr(args, 'action_mapping', None)
+            if requested_mapping is not None and requested_mapping != self.manifest.get('action_mapping', 'legacy'):
+                raise ValueError('resume action mapping differs from frozen suite manifest')
+            if getattr(args,'seeds',None) is not None and args.seeds!=self.manifest['seeds']:
+                raise ValueError('resume seeds differ from frozen suite manifest')
+            if getattr(args,'repeats',None) is not None and args.repeats!=self.manifest['repeats']:
+                raise ValueError('resume repeats differ from frozen suite manifest')
+            if getattr(args,'tasks_file',None) is not None:
+                if args.tasks_file.read_bytes()!=(self.root/'task_selection.json').read_bytes():
+                    raise ValueError('resume task selection differs from frozen snapshot')
+            if getattr(args,'difficulty',None) is not None and any(
+                    task['difficulty']!=args.difficulty for task in self.manifest['tasks']):
+                raise ValueError('resume difficulty differs from frozen suite manifest')
         else:
-            tasks = discover_tasks()
+            selection=None
+            if getattr(args,'tasks_file',None): selection=json.loads(args.tasks_file.read_text())
+            tasks = select_tasks(discover_tasks(),getattr(args,'difficulty',None),
+                [row['task'] for row in selection['tasks']] if selection else None)
+            if not tasks: raise ValueError('no tasks selected')
+            seeds=getattr(args,'seeds',None) or [0]
+            repeats=1 if getattr(args,'repeats',None) is None else args.repeats
+            if len(set(seeds))!=len(seeds) or repeats<1: raise ValueError('invalid seeds/repeats')
+            if selection:
+                shutil.copy2(args.tasks_file,self.root/'task_selection.json')
+                metadata={row['task']:row for row in selection['tasks']}
+                for task in tasks: task['selection']=metadata[task['task_id']]
             for index, task in enumerate(tasks):
                 dest = self.root / task['difficulty'] / f"{index:03d}_{task['task_id']}"
                 dest.mkdir(parents=True, exist_ok=True)
@@ -93,11 +128,13 @@ class Suite:
                 if task['criteria_source']:
                     shutil.copy2(task['criteria_source'], dest / 'criteria.txt')
             self.manifest = {'output_layout_version': 2, 'created': datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),
-                'baseline': 'B0', 'seeds': [0], 'repeats': 1, 'planned_episodes': len(tasks),
+                'baseline': 'B0', 'seeds': seeds, 'repeats': repeats, 'planned_episodes': len(tasks)*len(seeds)*repeats,
                 'game_seconds': 60, 'wall_seconds': 600, 'setup_seconds': 300,
                 'actor_model': args.actor_model, 'judge_model': args.judge_model,
                 'judge_quality': 'exploratory: game-trained checkpoint, not calibrated GPT-4o',
                 'tasks': tasks}
+            if getattr(args, 'action_mapping', None) == 'v2':
+                self.manifest['action_mapping'] = 'v2'
             save(manifest_path, self.manifest)
             for source, name in [(rating.AUTO_EVAL / 'prompt/single_rating_prompt.txt', 'mcu_prompt.txt'),
                                  (rating.AUTO_EVAL / 'prompt/rule_system_prompt.txt', 'mcu_rule_prompt.txt')]:
@@ -109,7 +146,8 @@ class Suite:
                 result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
                 (self.root / name).write_text(result.stdout + result.stderr)
         self.state = {'status': 'starting', 'pid': os.getpid(), 'run_dir': str(self.root),
-                      'planned_tasks': len(self.manifest['tasks']), 'completed_tasks': 0}
+                      'planned_tasks': len(self.manifest['tasks']), 'planned_episodes':self.manifest['planned_episodes'],
+                      'completed_tasks': 0}
 
     def update(self, status, **fields):
         self.state.update(status=status, updated=datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(), **fields)
@@ -171,6 +209,9 @@ class Suite:
         with socket.socket() as probe:
             probe.bind(('127.0.0.1', port))
         env = {**self.env, 'PORT': str(port), 'BF16_LOG_FILE': str(self.root / 'actor_events.jsonl')}
+        if role=='actor':
+            env.update(KV_CACHE_MODE='prefix',FORCE_THINKING_STEPS='135',
+                       REASONING_HISTORY_ROUNDS='15',MAX_CONTEXT_IMAGES='135')
         python = str(ROOT / 'qwen3.5-weihao-history_reasoning_1004/.venv/bin/python')
         command = (['bash', str(ROOT / 'scripts/serve_stage3_bf16.sh')] if role == 'actor' else
                    [python, str(ROOT / 'model_serving/vlm_judge_server.py'),
@@ -204,22 +245,58 @@ class Suite:
         terminal = dest / 'collection.json'
         if terminal.exists():
             return
+        expected={(seed,repeat) for seed in self.manifest.get('seeds',[0])
+                  for repeat in range(self.manifest.get('repeats',1))}
+        previous=set()
+        if (dest/'episodes.jsonl').exists():
+            previous={(row['seed'],row['repeat']) for row in
+                map(json.loads,(dest/'episodes.jsonl').read_text().splitlines())}
+        attempt_count=0
+        while True:
+            result=self._collect_once(task)
+            attempt_count+=1
+            rows=[]
+            batch=Path(result['batch_dir']) if result.get('batch_dir') else None
+            if batch is not None and (batch/'episodes.jsonl').exists():
+                rows=[json.loads(line) for line in (batch/'episodes.jsonl').read_text().splitlines() if line.strip()]
+            recorded={(row['seed'],row['repeat']) for row in rows}
+            missing=expected-recorded
+            with (dest/'collection_attempts.jsonl').open('a') as log:
+                log.write(json.dumps(result)+'\n')
+            if (not missing or not (recorded-previous) or
+                self.manifest.get('output_layout_version')!=2 or attempt_count>len(expected)):
+                result['attempted_episodes']=len(recorded)
+                result['missing_pairs']=[list(pair) for pair in sorted(missing)]
+                if missing or any(row.get('runtime_status')!='completed' or
+                                  row.get('reason') in ('wall_timeout','cleanup_timeout','setup_timeout') for row in rows):
+                    result['status']='collection_error'
+                save(terminal,result)
+                return
+            previous=recorded
+            self.shutdown()
+            self.update('recovering_remaining_seeds',task=task['key'],remaining_pairs=sorted(missing))
+
+    def _collect_once(self, task):
+        dest = Path(task['destination'])
         self.wait_resources()
         self.start_service('actor')
         self.update('collecting', task=task['key'])
         command = ['bash', str(ROOT / 'scripts/mcu_python.sh'),
             str(ROOT / 'evaluation-main/eval/minecraft/run_batch.py'), '--task-config', str(dest / 'task.yaml'),
-            '--evaluation-mode', 'mcu', '--seeds', '0', '--repeats', '1', '--max-steps', '0',
+            '--evaluation-mode', 'mcu', '--seeds', *map(str,self.manifest.get('seeds',[0])),
+            '--repeats', str(self.manifest.get('repeats',1)), '--max-steps', '0',
             '--reasoning', '--game-timeout', '60', '--wall-timeout', '600', '--setup-timeout', '300',
             '--output-dir', str(dest if self.manifest.get('output_layout_version') == 2 else dest / 'batch')]
         if self.manifest.get('output_layout_version') == 2:
             command.append('--direct-output')
             if (dest / 'batch_config.json').exists(): command.append('--resume')
+        if self.manifest.get('action_mapping', 'legacy') != 'legacy':
+            command.extend(['--action-mapping', self.manifest['action_mapping']])
         with (dest / 'console.log').open('a') as log:
             child = subprocess.Popen(command, cwd=ROOT, env=self.env, stdout=log,
                                      stderr=subprocess.STDOUT, start_new_session=True)
             try:
-                deadline = time.monotonic() + 1050
+                deadline = time.monotonic() + 1050*len(self.manifest.get('seeds',[0]))*self.manifest.get('repeats',1)
                 while child.poll() is None:
                     if (self.root / 'STOP').exists():
                         raise KeyboardInterrupt
@@ -239,13 +316,14 @@ class Suite:
         from eval.minecraft.output_layout import batch_reports
         reports = batch_reports(dest)
         report = json.loads(reports[-1].read_text()) if reports else None
-        save(terminal, {'returncode': code, 'report': report,
+        result={'returncode': code, 'report': report,
                         'batch_dir': str(reports[-1].parent) if reports else None,
-                        'status': 'collected' if code == 0 else 'collection_error'})
+                        'status': 'collected' if code == 0 else 'collection_error'}
         if code or report is None or report.get('aborted'):
             # A timed-out remote call may still compute. Stop only our owned
             # server, release memory, then obtain a clean service for next task.
             self.shutdown()
+        return result
 
     def generate_criteria(self, task):
         dest = Path(task['destination'])
@@ -306,7 +384,8 @@ class Suite:
                     rows.append({'status': 'error', 'task_name': task['key'], 'error': str(exc), 'scores': None})
                     self.shutdown()
                 summary = rating.aggregate_ratings(rows)
-                summary.update(planned_episodes=len(self.manifest['tasks']), results=rows,
+                summary.update(planned_episodes=self.manifest['planned_episodes'], results=rows,
+                               missing_episode_videos=max(0,self.manifest['planned_episodes']-sum('video' in row for row in rows)),
                                judge_quality=self.manifest['judge_quality'])
                 summary['by_difficulty'] = {level: rating.aggregate_ratings([
                     row for row in rows if row['task_name'].startswith(level + '/')])
@@ -332,6 +411,12 @@ def main():
     parser.add_argument('--actor-model', default='/public1/zed/Qwen3.5-9B-General-Game-Stage3')
     parser.add_argument('--judge-model', default='/public1/gagent/models/Qwen3.5-9B-General-Game')
     parser.add_argument('--reserve-gib', type=float, default=8.)
+    parser.add_argument('--difficulty',choices=['simple','hard','compositional'])
+    parser.add_argument('--tasks-file',type=Path,help='Curated JSON with tasks[{task,category,reason}]')
+    parser.add_argument('--seeds',type=int,nargs='+')
+    parser.add_argument('--repeats',type=int)
+    parser.add_argument('--action-mapping',choices=['legacy','v2'],
+                        help='New suites default to legacy; resume inherits frozen mapping')
     args = parser.parse_args()
     def terminate(signum, frame):
         raise KeyboardInterrupt

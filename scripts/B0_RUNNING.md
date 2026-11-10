@@ -5,6 +5,40 @@ prompt/rubric → 独立视觉模型 → 六维 0–10 分。B0 不再调用自�
 不据 VLM 分数推断二元成功率。旧原生评分只供历史复现，需在底层 runner 显式
 传 `--evaluation-mode native`；旧代码、测试和 results 保留。
 
+## 动作修复版 v2（2026-11-10）
+
+模型和prompt仍输出六段按键；新增 `--action-mapping v2` 修复Minecraft解析与执行。
+为了保持正在运行的Simple30批次语义，省略参数仍为legacy，不会自动升级后台任务。
+**下一轮用新run目录显式启用v2，不要在旧run上切换版本或混合比较。**
+
+```bash
+# 无模型调用，检查参数已传到batch。
+bash scripts/run_b0.sh --dry-run --action-mapping v2 --tasks collect_dirt --seeds 0
+# 在专用模型服务可用时启动一个新批次。
+bash scripts/run_b0.sh --collect-only --action-mapping v2 --difficulty simple \
+  --tasks collect_dirt --seeds 0 1 2 --repeats 1
+```
+
+`run_eval.py`、`run_batch.py`和`run_b0_suite.py`同样支持此参数。suite恢复时沿用
+manifest冻结版本；显式请求不同版本会拒绝。run_b0/batch的resume也拒绝版本变化。
+
+v2保留鼠标浮点总量并直接分给四tick，滚轮总量只分配一次；按键保留中点规则，
+对未被中点覆盖的连续按住区间补一个最大重叠tick（相同重叠取较早tick）。
+33ms短按会近似为50ms；6→4无法保证所有按下/释放边沿都无损。
+实际引擎没有注册的动作（当前Q/drop）会记录错误并按现有规则回退空动作，
+不会伪装成成功执行。`execution.jsonl`中`adapter.tick_actions`记录实际提交的tick，
+包含camera、按键和快捷栏；`executed_action`继续保留六片请求格式。
+
+独立静态环境验收（不调用模型）：
+
+```bash
+OMP_NUM_THREADS=1 bash scripts/mcu_python.sh scripts/minecraft_adapter_smoke.py --action-mapping v2
+```
+
+结果写到`results/minecraft_adapter_smoke_v2/`。2026-11-10本机实测通过：累计转向90°、
+20次dx=1约+3°、20次dy=-1约-3°。这只验收静态动作链路，不等于模型任务表现，
+也不代表完整GUI/丢物品支持。
+
 ## tmux 中采集
 
 ```bash
