@@ -6,6 +6,18 @@ from pathlib import Path
 import threading
 
 
+def merge_eos_token_ids(model_eos, tokenizer_eos):
+    """Keep model stops and also accept the tokenizer's chat end token."""
+    ids = set()
+    for value in (model_eos, tokenizer_eos):
+        if value is None:
+            continue
+        ids.update([value] if isinstance(value, int) else value)
+    if not ids:
+        raise ValueError('judge has no configured EOS token')
+    return sorted(ids)
+
+
 class Backend:
     def __init__(self, path):
         import torch
@@ -36,13 +48,14 @@ class Backend:
         length = inputs.input_ids.shape[1]
         if length + max_tokens > 131072:
             raise ValueError('judge context budget exceeded')
+        eos = merge_eos_token_ids(self.model.generation_config.eos_token_id,
+                                  self.processor.tokenizer.eos_token_id)
         with self.torch.inference_mode():
             output = self.model.generate(**inputs, max_new_tokens=max_tokens, do_sample=True,
-                temperature=temperature, top_p=.95, logits_to_keep=1, use_cache=True)
+                temperature=temperature, top_p=.95, logits_to_keep=1, use_cache=True,
+                eos_token_id=eos)
         tokens = output[0, length:]
-        eos = self.model.generation_config.eos_token_id
-        eos = [eos] if isinstance(eos, int) else (eos or [])
-        reason = 'stop' if tokens[-1].item() in eos else 'length'
+        reason = 'stop' if len(tokens) and tokens[-1].item() in eos else 'length'
         answer = self.processor.tokenizer.decode(tokens, skip_special_tokens=True)
         return {'choices': [{'index': 0, 'finish_reason': reason,
                              'message': {'role': 'assistant', 'content': answer}}],

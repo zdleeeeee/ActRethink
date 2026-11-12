@@ -31,9 +31,9 @@ def describe_plan(args):
             recorded = manifest.get(key,'legacy' if key=='action_mapping' else None)
             if requested is not None and requested != recorded:
                 raise ValueError(f'resume {key} differs from frozen manifest')
-        for arg,field in [('game_timeout','game_seconds'),('wall_timeout','wall_seconds'),('setup_timeout','setup_seconds')]:
+        for arg,field in [('game_timeout','game_seconds'),('wall_timeout','wall_seconds'),('setup_timeout','setup_seconds'),('video_timeout','video_seconds')]:
             requested = getattr(args,arg,None)
-            if requested is not None and requested != manifest[field]:
+            if requested is not None and requested != manifest.get(field,300 if field=='video_seconds' else None):
                 raise ValueError(f'resume {field} differs from frozen manifest')
         if args.tasks_file and args.tasks_file.read_bytes() != (args.run_dir/'task_selection.json').read_bytes():
             raise ValueError('resume task selection differs from frozen snapshot')
@@ -166,8 +166,8 @@ class ParallelRunner:
                 cpu_threads=getattr(self.suite.args,'cpu_threads',2),
                 collect_only=getattr(self.suite.args,'collect_only',False)))
             tasks = self.suite.manifest['tasks']
-            pending = [task for task in tasks if 'destination' not in task or
-                       not (Path(task['destination'])/'collection.json').exists()]
+            from run_b0_suite import collection_pending
+            pending = [task for task in tasks if collection_pending(task)]
             self.suite.update('collecting',workers=self.specs,completed_tasks=0,phase_tasks=len(pending))
             self._phase('collecting',pending)
             self.save('collection_summary.json',dict(planned_episodes=self.suite.manifest['planned_episodes'],

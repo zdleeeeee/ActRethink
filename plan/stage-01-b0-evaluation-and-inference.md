@@ -1,5 +1,75 @@
 # Stage 01：B0 的 MCU 评测接入、后台运行与推理优化
 
+## 2026-11-12：带练修复第3步——本地运行、独立归档与中断补记
+
+根因已由旧八卡审计确认：NFS不响应时，输出、状态标记扫描、STOP与服务日志都可能阻塞，
+所以仅增加wall timeout无效。本步让suite把整个run放在本地，归档从运行关键路径分离。
+
+- [x] suite真实执行前按Linux mountinfo检查本地文件系统，拒绝NFS/tmpfs；冻结任务destination必须在原run内，防止复制manifest后仍写旧NFS路径。服务目录与任务目录也检查解析后的挂载类型。
+- [x] `--archive-dir / --archive-timeout`：服务/GPU释放后启动独立复制进程，rsync临时文件＋延迟发布；超时有界返回，保留本地数据。复制进程继承本地锁，NFS内核阻塞时不叠加复制；不合并无关归档，不删除源文件。
+- [x] batch在兼容配置的resume中，把无ledger的已有局补记为interrupted，不覆盖、不推断成功；本次调用先中止，suite重启actor后继续缺失seed。ledger改临时文件＋rename，减少半行记录。
+- [x] 旧终态有missing_pairs时保留previous记录重新排队；无report但有partial目录时允许有限次补记恢复，无进展重试有上限。
+
+读代码顺序：`b0_storage.require_local_directory`→`archive_run/copy_worker`→
+`run_batch.main`中episode_root已存在的分支→`Suite.collect`→`ParallelRunner.run`的pending筛选。
+教学重点：单局文件是证据，ledger是已提交的尝试记录；两者必须一致，但中断后不能凭缺失记录
+覆盖证据或宣称完成。归档成功与实验完成也是两个独立状态。
+
+当前已创建用户独立NVMe目录`/mnt/cfm_nvme_20261105/actrethink-user`，系统盘仅约2.3GB空闲；
+未启动新GPU批次、未改变旧8GPU结果。模型权重仍位于NFS，本步不承诺消除加载阶段的远程读阻塞。
+单次run_b0仍需显式选择本地目录；本步自动归档/运行目录检查在suite入口。
+旧8GPU的batch缺video_timeout且manifest含原绝对路径，拒绝直接迁移resume；补测用新批次或另做
+显式迁移，不能静默改配置。网络归档保留绝对本地路径与run身份，本地run仍是续跑入口。
+验收：CPU非API129项，127通过、2项环境差异跳过；Python编译与diff空白检查通过。
+覆盖真实rsync复制/重复归档/无关目录拒绝、模拟复制卡住有界返回、归档锁阻止续采集、
+partial补记且不覆盖、重启后继续seed1/2、有missing_pairs的八卡重新排队、无report仍定位batch。
+独立审查指出旧manifest绝对路径漏洞，已补本地/范围检查。未做真实NFS断网注入或Minecraft/GPU验收。
+操作命令维护在scripts/B0_UNATTENDED.md。
+
+
+## 2026-11-12：带练修复第2步已实施——独立录像期限与完整性发布
+
+`run_episode`在控制结束后显式调用录像器save，成功后写`video_saved.json`，再env.close。
+watchdog保留setup/control预算，并分别按control-finished→video-saved（默认300秒）及
+video-saved→进程退出（30秒）监督；分别报告video_timeout和cleanup_timeout。
+`--video-timeout`已由run_b0/suite传入batch、记录并冻结配置，suite外层期限也包含录像预算。
+状态JSON改为临时文件＋rename，减少监督读到半写文件的情况；关键路径仍访问NFS，下一步处理本地落盘。
+
+新增项目内`VerifiedRecordCallback`，继承上游帧采集，保留pov/20fps/初始化帧和缓冲后编码。
+H264/yuv420p/veryfast/CRF23，显式限制2编码线程；写`.mp4.partial`，flush关闭后完整解码，
+实际帧数等于记录帧数才原子rename为正式.mp4。失败保留partial，环境清理不重试失败写出。
+这样临时文件不进入评分发现器，也不会把录像保存失败误记为控制任务没有完成。
+
+验收：先复现旧cleanup_timeout误杀，再通过录像/清理独立超时的真实子进程回归；
+实际CPU编码、完整解码、短编码拒绝、KeyboardInterrupt不发布与幂等保存通过。
+非API119项（117通过、2跳过）＋服务API3项通过，共120通过、2跳过；独立审查未发现重要问题。
+另用重复的1280×720合成画面验证1200帧→20fps→60.0秒：
+`results/minecraft_recording_smoke_20261112_175105/report.json`。这不是Minecraft或动态画面性能实验。
+当前尚未重跑真实Minecraft整局；NFS本地落盘、原先00–07不完整记录恢复仍待下一步。
+旧batch_config无video_timeout字段会拒绝直接resume；原始结果保留，后续补测使用新目录/明确恢复工具。
+
+
+## 2026-11-12：带练修复第2步计划——录像阶段与收尾阶段
+
+按已授权的下一步修复，保持原有pov/20fps/初始化画面及控制预算。
+- [x] 先写子进程回归：录像保存超过cleanup grace但仍在video budget内不得中断；录像卡住与环境清理卡住分别超时。
+- [x] run_episode显式保存录像后写video_saved标记，再关闭环境；watchdog分配独立video timeout（默认300秒）与cleanup grace。
+- [x] 项目内RecordCallback子类写.mp4.partial，限制编码线程、完整解码核对帧数后原子发布；失败不发布，不修改site-packages。
+- [x] launcher/batch/suite记录并传递video timeout、修正外层总期限；CPU真实编码和流程回归验收，记录真实Minecraft尚待验证的边界。
+
+本步仍保留缓冲后编码，重点是阶段、有限时限与完整性发布；NFS本地落盘/独立心跳属于下一步。
+
+
+## 2026-11-12：带练修复第1步——judge聊天结束符
+
+按用户希望学习代码的要求分步修复。本步新增`merge_eos_token_ids`，合并模型默认EOS
+和tokenizer.eos_token_id，显式传给generate，并用同一集合判断finish_reason。
+测试先复现未传聊天EOS的失败，再通过CPU替身验证两种EOS均返回stop、非EOS达到预算仍返回length，
+以及int/list/None配置合并。新增tests/test_vlm_judge.py 2项＋原MCU评分7项通过，diff检查通过。
+这只证明停止符传递与结束状态处理；尚未加载真实9B模型验收评分生成/语义可靠性。
+录像保存与watchdog、NFS本地落盘及不完整任务恢复仍待下一步修复。
+
+
 ## 2026-11-12：八卡批次结果审计——NFS阻塞、录像被中断、评分停止符遗漏
 
 用户指出00–07缺失、008骷髅seed0视频49秒但执行300轮、评分全失败。本轮只读核对原始结果、

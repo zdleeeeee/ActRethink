@@ -45,7 +45,7 @@ def terminate_group(process,grace):
     process.wait()
 
 
-def run_worker(command,root,setup_seconds,wall_seconds,*,grace=30.,cwd=None):
+def run_worker(command,root,setup_seconds,wall_seconds,video_seconds=300.,*,grace=30.,cwd=None):
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
     started=time.monotonic();reason=None
     with (root/'console.log').open('w') as log:
@@ -55,6 +55,7 @@ def run_worker(command,root,setup_seconds,wall_seconds,*,grace=30.,cwd=None):
             while process.poll() is None:
                 markers=list(root.rglob('episode_started.json'))
                 finished=list(root.rglob('episode_finished.json'))
+                saved=list(root.rglob('video_saved.json'))
                 episode_start=None
                 if markers:
                     try: episode_start=json.loads(markers[0].read_text())['monotonic']
@@ -63,7 +64,12 @@ def run_worker(command,root,setup_seconds,wall_seconds,*,grace=30.,cwd=None):
                 if finished:
                     try: end=json.loads(finished[0].read_text())['monotonic']
                     except (ValueError,KeyError): end=now
-                    if now-end>=grace: reason='cleanup_timeout'
+                    if saved:
+                        try: video_end=json.loads(saved[0].read_text())['monotonic']
+                        except (ValueError,KeyError): video_end=now
+                        if now-video_end>=grace: reason='cleanup_timeout'
+                    elif now-end>=video_seconds:
+                        reason='video_timeout'
                 elif episode_start is None and now-started>=setup_seconds: reason='setup_timeout'
                 elif episode_start is not None and now-episode_start>=wall_seconds: reason='wall_timeout'
                 if reason:
@@ -87,6 +93,12 @@ def summarize(rows):
             'note':'errors/invalid initial states excluded from success denominator; inspect their counts'}
 
 
+def save_rows(root, rows):
+    temporary=root/'episodes.jsonl.tmp'
+    temporary.write_text(''.join(json.dumps(row,ensure_ascii=False)+'\n' for row in rows))
+    temporary.replace(root/'episodes.jsonl')
+
+
 def main(argv=None):
     import yaml
     parser=argparse.ArgumentParser(description=__doc__)
@@ -99,6 +111,7 @@ def main(argv=None):
     parser.add_argument('--wall-timeout',type=float)
     parser.add_argument('--game-timeout',type=float)
     parser.add_argument('--setup-timeout',type=float)
+    parser.add_argument('--video-timeout',type=float,default=300.,help='Separate video encoding and validation budget')
     parser.add_argument('--output-dir',type=Path,default=Path(__file__).resolve().parents[3]/'results/minecraft_batch')
     parser.add_argument('--direct-output',action='store_true',help='Write batch metadata at task root, without an extra timestamp')
     parser.add_argument('--resume',action='store_true',help='Skip recorded seed/repeat attempts in an exact task directory')
@@ -111,7 +124,7 @@ def main(argv=None):
     wall=args.wall_timeout if args.wall_timeout is not None else limits['wall_seconds']
     setup=args.setup_timeout if args.setup_timeout is not None else limits.get('setup_seconds',300.)
     if (args.repeats<1 or args.max_steps<0 or len(set(args.seeds))!=len(args.seeds)
-        or not all(math.isfinite(v) and v>0 for v in (wall,setup))): parser.error('invalid repeats or limits')
+        or not all(math.isfinite(v) and v>0 for v in (wall,setup,args.video_timeout))): parser.error('invalid repeats or limits')
     if args.game_timeout is not None:
         limits['game_seconds']=args.game_timeout
     if args.evaluation_mode=='native':
@@ -130,6 +143,7 @@ def main(argv=None):
           'reasoning':args.reasoning,'max_steps':args.max_steps,
           'game_timeout':limits['game_seconds'],'evaluation_mode':args.evaluation_mode}
     meta['action_mapping'] = 'v2'
+    meta['video_timeout'] = args.video_timeout
     if (root/'batch_config.json').exists():
         if not args.resume: parser.error(f'output already contains a batch; use --resume: {root}')
         if json.loads((root/'batch_config.json').read_text())!=meta:
@@ -146,7 +160,18 @@ def main(argv=None):
                 if (seed,repeat) in attempted: continue
                 episode_root=root/f'seed_{seed}'/f'repeat_{repeat:03d}'
                 if episode_root.exists():
-                    raise FileExistsError(f'unrecorded partial episode requires inspection; refusing overwrite: {episode_root}')
+                    if not args.resume:
+                        raise FileExistsError(f'unrecorded partial episode requires --resume: {episode_root}')
+                    # Preserve all evidence. No task-quality judgment is inferred
+                    # from an episode whose supervisor never committed its row.
+                    rows.append({'seed':seed,'repeat':repeat,'task_status':'error',
+                        'reason':'unrecorded_interruption','runtime_status':'interrupted',
+                        'initial_passed':False,'report':None,'task_outcome':{},
+                        'watchdog':{'returncode':None,'watchdog_reason':'unrecorded_interruption'}})
+                    save_rows(root,rows)
+                    aborted=True
+                    print(f'seed={seed} repeat={repeat}: recovered interrupted attempt; reset actor before continuing',flush=True)
+                    break
                 command=[sys.executable,str(Path(__file__).with_name('run_eval.py')),
                          '--task-config',str(args.task_config.resolve()),'--seed',str(seed),
                          '--max-steps',str(args.max_steps),'--wall-timeout',str(wall),
@@ -154,7 +179,7 @@ def main(argv=None):
                          '--output-dir',str(episode_root),'--reasoning' if args.reasoning else '--no-reasoning']
                 command.append('--direct-output')
                 if args.game_timeout is not None: command.extend(['--game-timeout',str(args.game_timeout)])
-                watchdog=run_worker(command,episode_root,setup,wall)
+                watchdog=run_worker(command,episode_root,setup,wall,args.video_timeout)
                 from eval.minecraft.output_layout import episode_file
                 report_path=episode_file(episode_root,'report.json')
                 report=json.loads(report_path.read_text()) if report_path else {}
@@ -175,13 +200,16 @@ def main(argv=None):
                        'task_outcome':outcome,'watchdog':watchdog,
                        'runtime_status':report.get('status','missing_report')}
                 rows.append(entry)
-                with (root/'episodes.jsonl').open('a') as log: log.write(json.dumps(entry,ensure_ascii=False)+'\n')
+                save_rows(root,rows)
                 print(f'seed={seed} repeat={repeat}: {status}, {entry["reason"]}',flush=True)
                 if status in ('error','invalid_initial_state') or watchdog['watchdog_reason'] is not None or entry['reason']=='wall_timeout' or report.get('status')!='completed':
                     # A timed-out remote request may still compute. Do not launch
                     # another episode into the same server session automatically.
                     aborted=True;break
             if aborted: break
+    except BaseException:
+        aborted=True
+        raise
     finally:
         summary={**summarize(rows),'planned_episodes':len(args.seeds)*args.repeats,
                  'aborted':aborted,'task_sha256':meta['task_sha256']}

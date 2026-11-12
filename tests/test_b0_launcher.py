@@ -29,6 +29,8 @@ class Tests(unittest.TestCase):
             self.assertEqual(plan['tasks'][0]['task_id'], 'combat_zombies')
             self.assertEqual(plan['evaluation_mode'], 'mcu_video')
             self.assertIn('--reasoning', plan['tasks'][0]['command'])
+            command=plan['tasks'][0]['command']
+            self.assertEqual(command[command.index('--video-timeout')+1],'300.0')
             self.assertFalse(out.exists())
 
     def test_default_is_v2_without_mapping_cli(self):

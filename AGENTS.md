@@ -1,5 +1,27 @@
 # ActRethink：项目交接与工作约定
 
+2026-11-12带练修复第3步已实施：suite要求本地run-dir，可选archive-dir在服务/GPU释放后
+独立有界复制，保留本地证据；归档继承锁，卡住时禁止重叠复制或续采集。NVMe独立目录
+/mnt/cfm_nvme_20261105/actrethink-user已创建，未启动新GPU测试或修改旧结果。
+兼容resume把无ledger单局补记interrupted，退出以重启actor后继续剩余seed；有missing_pairs
+的collection重新排队并保留previous，恢复有上限，ledger原子替换。冻结destination不能
+指向run外或NFS；无summary也保留规范batch路径。CPU非API129项：127通过2跳过。
+旧八卡缺video_timeout且有原绝对路径，不能直接搬目录resume；补测需新run或显式迁移。
+模型权重仍从NFS读取；单次run_b0入口不自动归档，需显式选本地输出。真实Minecraft/judge待验收。
+操作见scripts/B0_UNATTENDED.md；下方旧“尚未修复”段落为历史状态。
+
+
+2026-11-12带练修复第2步已实施：显式保存录像后写video_saved，再env.close；录像预算300秒与
+cleanup30秒分开，--video-timeout已贯通launcher/batch/suite并扩大外层期限。
+VerifiedRecordCallback写.mp4.partial、完整解码验帧后rename发布，编码2线程，失败清理不重试。
+CPU合成1200帧/60秒验证通过；回归合计120通过2跳过。真实Minecraft仍待验收，NFS/断点恢复下一步。
+
+
+2026-11-12带练修复第1步已实施：local judge合并模型EOS与tokenizer聊天EOS，显式传generate，
+finish_reason使用相同集合。新增2项CPU停止符/生成路径回归及原7项MCU评分测试通过；
+真实9B评分仍待验收。录像保存/watchdog与NFS恢复尚未修复，下一轮继续分步教学。
+
+
 2026-11-12八卡结果审计：旧八卡队列已11-11 12:56 completed_with_errors退出(code1)。
 00–07遇/public1 NFS故障（kernel02:51报不响应、10:55恢复），只尝试seed0且没有ledger，恢复逻辑直接终结任务。
 录像在finished标记后才同步编码，30秒cleanup watchdog打断保存；008骷髅seed0执行60秒但仅986帧/49.3秒，

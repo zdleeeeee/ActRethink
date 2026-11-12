@@ -112,6 +112,25 @@ class Tests(unittest.TestCase):
             np.testing.assert_allclose(mouse.sum(axis=0), [dx,dy,wheel])
             self.assertEqual(np.count_nonzero(mouse[:,2]), 1)
 
+    def test_video_is_saved_between_control_finish_and_environment_close(self):
+        events=[];env=Env(events);client=Client(events,[ACTION])
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            class Recorder:
+                def save(self):
+                    self_test.assertTrue((root/'episode_finished.json').exists())
+                    self_test.assertFalse(env.closed)
+                    events.append('save_video')
+                    return {'status':'complete','decoded_frames':4}
+            self_test=self
+            def close():
+                self.assertTrue((root/'video_saved.json').exists())
+                events.append('close');env.closed=True
+            env.close=close
+            run_episode(env,client,self.args(max_steps=1),root,'<instruction>',{'text':'go'},recorder=Recorder())
+            self.assertEqual(events[-2:],['save_video','close'])
+            self.assertEqual(json.loads((root/'report.json').read_text())['video']['status'],'complete')
+
     def test_close_error_is_reported(self):
         events=[]; env=Env(events); client=Client(events,[ACTION])
         def fail_close(): raise RuntimeError('close failed')

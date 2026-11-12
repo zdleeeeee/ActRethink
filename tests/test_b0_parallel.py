@@ -52,6 +52,9 @@ class Tests(unittest.TestCase):
             self.assertEqual(suite.manifest['wall_seconds'],120.)
             args.game_timeout=.8
             with self.assertRaisesRegex(ValueError,'game_seconds'):suite_module.Suite(args)
+            args.game_timeout=.4
+            args.video_timeout=120.
+            with self.assertRaisesRegex(ValueError,'video_seconds'):suite_module.Suite(args)
 
     def test_evaluation_uses_the_worker_judge_endpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -138,6 +141,25 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(runner.run(),0)
             self.assertEqual(calls,[])
             self.assertEqual(len(list((root/'deployments').iterdir())),2)
+
+    def test_resume_queues_terminal_tasks_with_missing_pairs(self):
+        from b0_parallel import ParallelRunner
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);coordinator=self.coordinator(root,collect_only=True)
+            coordinator.manifest['tasks']=coordinator.manifest['tasks'][:1]
+            dest=root/'task_0';dest.mkdir()
+            (dest/'collection.json').write_text(json.dumps({'status':'collection_error','missing_pairs':[[0,0]]}))
+            calls=[]
+            class Worker:
+                def __init__(self,args): self.shutdown=Mock();self.release_gpu=Mock()
+                def wait_resources(self,**kwargs): return True
+                def collect(self,task):
+                    calls.append(task['key'])
+                    (dest/'collection.json').write_text('{"status":"collected"}')
+                def update(self,*args,**kwargs): pass
+            runner=ParallelRunner(coordinator,['0'],18200,worker_factory=Worker)
+            self.assertEqual(runner.run(),0)
+            self.assertEqual(calls,['simple/0'])
 
     def test_failure_cleans_workers_and_propagates_error(self):
         from b0_parallel import ParallelRunner

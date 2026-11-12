@@ -29,7 +29,10 @@ def encode_rgb_frame(frame):
 
 
 def write_json(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
+    path = Path(path)
+    temporary = path.with_suffix(path.suffix + '.tmp')
+    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
+    temporary.replace(path)
 
 
 class EpisodeWallTimeout(TimeoutError):
@@ -51,7 +54,7 @@ def call_before_deadline(function, seconds, *args):
     return value
 
 
-def run_episode(env, client, args, output_dir, prompt_template, task):
+def run_episode(env, client, args, output_dir, prompt_template, task, *, recorder=None):
     """Own the environment lifecycle; each reply is executed in this same turn."""
     from PIL import Image
     output_dir = Path(output_dir)
@@ -179,6 +182,7 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                     emit({'event': 'setup_error', 'error': summary['error']})
                 raise
     finally:
+        control_finished = time.monotonic()
         if evaluator:
             if evaluator.result['status'] == 'running':
                 reason = summary['stop_reason']
@@ -187,16 +191,28 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                           'unscored' if getattr(args, 'evaluation_mode', 'native') == 'mcu' else 'timeout')
                 evaluator.finish(reason, status)
             summary['task_outcome'] = evaluator.state()
-            write_json(output_dir / 'episode_finished.json',
-                       {'monotonic': time.monotonic(), 'task_outcome': summary['task_outcome']})
+        write_json(output_dir / 'episode_finished.json',
+                   {'monotonic': control_finished, 'task_outcome': summary.get('task_outcome', {})})
+        phase = 'video_save'
         try:
             if image is not None:
                 Image.fromarray(image).save(output_dir / 'final.png')
+            if recorder is not None:
+                summary['video'] = recorder.save()
+            write_json(output_dir / 'video_saved.json',
+                       {'monotonic': time.monotonic(), 'video': summary.get('video')})
+            phase = 'cleanup'
+        except BaseException as exc:
+            summary.update(status='failed', stop_reason='video_save_error',
+                           video_error=str(exc) or type(exc).__name__)
+            raise
         finally:
             try:
                 env.close()
             except BaseException as exc:
-                summary.update(status='failed', stop_reason='cleanup_error', cleanup_error=str(exc))
+                summary.update(status='failed', cleanup_error=str(exc) or type(exc).__name__)
+                if phase == 'cleanup':
+                    summary['stop_reason'] = 'cleanup_error'
                 raise
             finally:
                 write_json(output_dir / 'report.json', summary)
@@ -279,12 +295,13 @@ def main(argv=None):
                           generation={'max_tokens':client.max_tokens,'temperature':client.temperature,'top_p':client.top_p},
                           server_health=getattr(client, 'server_health', health))
             write_json(output/'config.json', config)
-            from minestudio.simulator.callbacks import RecordCallback
+            from eval.minecraft.recording import VerifiedRecordCallback
+            recorder = VerifiedRecordCallback(str(output/'video'), fps=20, frame_type='pov')
             env = MinecraftEnvAdapter(seed=args.seed, degrees_per_pixel=args.degrees_per_pixel,
                                       settle_ticks=args.settle_ticks,
-                                      callbacks=[RecordCallback(str(output/'video'),fps=20,frame_type='pov')])
+                                      callbacks=[recorder])
             try:
-                summary = run_episode(env,client,args,output,prompt,task)
+                summary = run_episode(env,client,args,output,prompt,task,recorder=recorder)
             except KeyboardInterrupt:
                 print('Stopped; environment closed.', flush=True)
                 return 130

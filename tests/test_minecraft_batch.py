@@ -29,6 +29,23 @@ class Tests(unittest.TestCase):
             result=run_worker([sys.executable,'-c',code],Path(d),2.,.15,grace=.8,cwd=d)
             self.assertIsNone(result['watchdog_reason'])
             self.assertEqual(result['returncode'],0)
+    def test_saving_video_has_its_own_budget(self):
+        with tempfile.TemporaryDirectory() as d:
+            code="import pathlib,time,json; p=pathlib.Path; p('episode_started.json').write_text(json.dumps({'monotonic':time.monotonic()})); p('episode_finished.json').write_text(json.dumps({'monotonic':time.monotonic()})); time.sleep(.4); p('video_saved.json').write_text(json.dumps({'monotonic':time.monotonic()}))"
+            result=run_worker([sys.executable,'-c',code],Path(d),2.,.1,grace=.15,cwd=d)
+            self.assertIsNone(result['watchdog_reason'])
+            self.assertEqual(result['returncode'],0)
+            self.assertTrue((Path(d)/'video_saved.json').exists())
+
+    def test_video_timeout_and_cleanup_timeout_are_distinct(self):
+        for saved,want in [(False,'video_timeout'),(True,'cleanup_timeout')]:
+            with self.subTest(saved=saved),tempfile.TemporaryDirectory() as d:
+                code="import pathlib,time,json; p=pathlib.Path; p('episode_started.json').write_text(json.dumps({'monotonic':time.monotonic()})); p('episode_finished.json').write_text(json.dumps({'monotonic':time.monotonic()})); "
+                if saved:code+="p('video_saved.json').write_text(json.dumps({'monotonic':time.monotonic()})); "
+                code+="time.sleep(10)"
+                result=run_worker([sys.executable,'-c',code],Path(d),2.,1.,.2,grace=.15,cwd=d)
+                self.assertEqual(result['watchdog_reason'],want)
+
     def test_orphaned_child_is_cleaned_after_leader_exit(self):
         with tempfile.TemporaryDirectory() as d:
             child="import signal,time; signal.signal(signal.SIGINT,signal.SIG_IGN); time.sleep(30)"
@@ -71,6 +88,35 @@ class Tests(unittest.TestCase):
             config=Path(tmp)/'batch_config.json'
             legacy=json.loads(config.read_text());legacy.pop('action_mapping');config.write_text(json.dumps(legacy))
             with self.assertRaises(SystemExit): main(args+['--resume'])
+
+    def test_resume_records_partial_episode_then_continues_other_seeds(self):
+        task=Path(__file__).resolve().parents[1]/'tasks/minecraft/combat_zombie_fixed.yaml'
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            args=['--task-config',str(task),'--output-dir',tmp,'--direct-output',
+                  '--repeats','1','--seeds','0','1','2']
+            def crash(command, episode, *unused):
+                episode.mkdir(parents=True)
+                (episode/'execution.jsonl').write_text('original evidence')
+                raise KeyboardInterrupt
+            with patch('eval.minecraft.run_batch.run_worker',crash):
+                with self.assertRaises(KeyboardInterrupt): main(args)
+            with patch('eval.minecraft.run_batch.run_worker') as worker:
+                self.assertEqual(main(args+['--resume']),1)
+                worker.assert_not_called()  # Caller must reset the actor first.
+            rows=[json.loads(line) for line in (root/'episodes.jsonl').read_text().splitlines()]
+            self.assertEqual(rows[0]['runtime_status'],'interrupted')
+            self.assertEqual(rows[0]['reason'],'unrecorded_interruption')
+            self.assertEqual((root/'seed_0/repeat_000/execution.jsonl').read_text(),'original evidence')
+            def completed(command, episode, *unused):
+                episode.mkdir(parents=True)
+                (episode/'report.json').write_text(json.dumps({'status':'completed',
+                    'task_outcome':{'status':'unscored','reason':'game_budget_exhausted'}}))
+                return {'returncode':0,'watchdog_reason':None}
+            with patch('eval.minecraft.run_batch.run_worker',completed):
+                self.assertEqual(main(args+['--resume']),0)
+            rows=[json.loads(line) for line in (root/'episodes.jsonl').read_text().splitlines()]
+            self.assertEqual([row['seed'] for row in rows],[0,1,2])
 
     def test_summary_excludes_invalid_and_errors(self):
         rows=[{'task_status':s,'initial_passed':s not in ('error','invalid_initial_state')}

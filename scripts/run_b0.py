@@ -78,6 +78,7 @@ def main(argv=None):
     parser.add_argument('--wall-timeout', type=float)
     parser.add_argument('--game-timeout', type=float)
     parser.add_argument('--setup-timeout', type=float)
+    parser.add_argument('--video-timeout', type=float, default=300.)
     parser.add_argument('--annotated', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--dry-run', action='store_true', help='Validate and print plan; no server or output writes')
     args = parser.parse_args(argv)
@@ -85,7 +86,7 @@ def main(argv=None):
         parser.error('use --tasks or --task-config, not both')
     if args.repeats < 1 or len(set(args.seeds)) != len(args.seeds):
         parser.error('repeats must be positive and seeds must be unique')
-    for name in ('wall_timeout', 'game_timeout', 'setup_timeout'):
+    for name in ('wall_timeout', 'game_timeout', 'setup_timeout', 'video_timeout'):
         value = getattr(args, name)
         if value is not None and (not math.isfinite(value) or value <= 0):
             parser.error(f'{name} must be finite and positive')
@@ -125,7 +126,7 @@ def main(argv=None):
                    '--task-config', str(snapshot), '--output-dir', str(destination), '--direct-output',
                    '--seeds', *map(str, args.seeds), '--repeats', str(args.repeats),
                    '--max-steps', '0', '--reasoning', '--evaluation-mode', 'mcu']
-        for name in ('wall_timeout', 'game_timeout', 'setup_timeout'):
+        for name in ('wall_timeout', 'game_timeout', 'setup_timeout', 'video_timeout'):
             if getattr(args, name) is not None:
                 command += ['--' + name.replace('_', '-'), str(getattr(args, name))]
         tasks.append({'task_id': task_id, 'source': str(path),
@@ -140,6 +141,7 @@ def main(argv=None):
             'repeats': args.repeats, 'annotated': args.annotated,
             'planned_episodes': len(tasks) * len(args.seeds) * args.repeats, 'tasks': tasks}
     plan['action_mapping'] = 'v2'
+    plan['video_timeout'] = args.video_timeout
     if args.dry_run:
         print(json.dumps(plan, ensure_ascii=False, indent=2))
         return 0

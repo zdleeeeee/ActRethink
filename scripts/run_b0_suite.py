@@ -83,6 +83,12 @@ def check_service_port(port):
         probe.bind(('127.0.0.1', port))
 
 
+def collection_pending(task):
+    if 'destination' not in task: return True
+    path=Path(task['destination'])/'collection.json'
+    return not path.exists() or bool(json.loads(path.read_text()).get('missing_pairs'))
+
+
 class GpuLease:
     """Cooperative host-wide reservation shared by new ActRethink suites."""
     def __init__(self, gpu, directory=None):
@@ -116,6 +122,8 @@ class Suite:
         self.root.mkdir(parents=True, exist_ok=True)
         self.worker_id = getattr(args, 'worker_id', None)
         self.service_dir = self.root / 'workers' / self.worker_id if self.worker_id else self.root
+        from b0_storage import require_local_directory
+        require_local_directory(self.service_dir)
         self.service_dir.mkdir(parents=True, exist_ok=True)
         self.actor_port = getattr(args, 'actor_port', 18002)
         self.judge_port = getattr(args, 'judge_port', 18003)
@@ -135,13 +143,20 @@ class Suite:
         manifest_path = self.root / 'suite_manifest.json'
         if manifest_path.exists():
             self.manifest = json.loads(manifest_path.read_text())
+            from b0_storage import require_local_directory
+            for task in self.manifest['tasks']:
+                destination=Path(os.path.abspath(task['destination']))
+                if self.root not in destination.parents:
+                    raise ValueError('frozen task destination is outside runtime root; '
+                                     'relocated archives cannot be resumed without explicit migration')
+                require_local_directory(destination)
             digest = self.manifest.get('system_prompt_sha256')
             snapshot = self.root / 'minecraft_system_prompt.txt'
             if digest and (not snapshot.is_file() or hashlib.sha256(snapshot.read_bytes()).hexdigest() != digest):
                 raise ValueError('system prompt snapshot is missing or changed')
-            for name,field in [('game_timeout','game_seconds'),('wall_timeout','wall_seconds'),('setup_timeout','setup_seconds')]:
+            for name,field in [('game_timeout','game_seconds'),('wall_timeout','wall_seconds'),('setup_timeout','setup_seconds'),('video_timeout','video_seconds')]:
                 requested = getattr(args, name, None)
-                if requested is not None and requested != self.manifest[field]:
+                if requested is not None and requested != self.manifest.get(field, 300 if field=='video_seconds' else None):
                     raise ValueError(f'resume {field} differs from frozen suite manifest')
             if self.manifest.get('action_mapping', 'legacy') != 'v2':
                 raise ValueError('resume action mapping differs from frozen suite manifest')
@@ -170,6 +185,7 @@ class Suite:
                 for task in tasks: task['selection']=metadata[task['task_id']]
             for index, task in enumerate(tasks):
                 dest = self.root / task['difficulty'] / f"{index:03d}_{task['task_id']}"
+                require_local_directory(dest)
                 dest.mkdir(parents=True, exist_ok=True)
                 data = Path(task['source']).read_bytes()
                 yaml.safe_load(data)
@@ -183,6 +199,7 @@ class Suite:
                 'game_seconds': getattr(args,'game_timeout',None) or 60,
                 'wall_seconds': getattr(args,'wall_timeout',None) or 600,
                 'setup_seconds': getattr(args,'setup_timeout',None) or 300,
+                'video_seconds': getattr(args,'video_timeout',None) or 300,
                 'actor_model': args.actor_model, 'judge_model': args.judge_model,
                 'judge_quality': 'exploratory: game-trained checkpoint, not calibrated GPT-4o',
                 'tasks': tasks}
@@ -332,7 +349,14 @@ class Suite:
         dest = Path(task['destination'])
         terminal = dest / 'collection.json'
         if terminal.exists():
-            return
+            old=json.loads(terminal.read_text())
+            # Old interrupted suites could mark a task terminal with zero rows.
+            # Resume only missing pairs; recorded failures remain immutable.
+            if self.manifest.get('output_layout_version')!=2 or not old.get('missing_pairs'):
+                return
+            self.require_frozen_collection_prompt()
+            terminal.rename(dest / ('collection.previous.'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')+'.json'))
+            self.shutdown()
         self.require_frozen_collection_prompt()
         expected={(seed,repeat) for seed in self.manifest.get('seeds',[0])
                   for repeat in range(self.manifest.get('repeats',1))}
@@ -346,7 +370,8 @@ class Suite:
             result=self._collect_once(task)
             attempt_count+=1
             rows=[]
-            batch=Path(result['batch_dir']) if result.get('batch_dir') else None
+            batch=(dest if self.manifest.get('output_layout_version')==2 else
+                   Path(result['batch_dir']) if result.get('batch_dir') else None)
             if batch is not None and (batch/'episodes.jsonl').exists():
                 rows=[json.loads(line) for line in (batch/'episodes.jsonl').read_text().splitlines() if line.strip()]
             recorded={(row['seed'],row['repeat']) for row in rows}
@@ -358,14 +383,15 @@ class Suite:
                 # episode against a newly loaded actor.
                 previous = set()
                 continue
-            if (not missing or not (recorded-previous) or
-                self.manifest.get('output_layout_version')!=2 or attempt_count>len(expected)):
+            partial=any((dest/f'seed_{seed}'/f'repeat_{repeat:03d}').exists() for seed,repeat in missing)
+            if (not missing or (not (recorded-previous) and not partial) or
+                self.manifest.get('output_layout_version')!=2 or attempt_count>2*len(expected)):
                 result['attempted_episodes']=len(recorded)
                 result['missing_pairs']=[list(pair) for pair in sorted(missing)]
                 result['infrastructure_retry_pairs'] = [p.name for p in sorted((dest/'failed_attempts').glob('*'))
                                                         if (p/'episode_record.json').is_file()]
                 if missing or any(row.get('runtime_status')!='completed' or
-                                  row.get('reason') in ('wall_timeout','cleanup_timeout','setup_timeout') for row in rows):
+                                  row.get('reason') in ('wall_timeout','video_timeout','cleanup_timeout','setup_timeout') for row in rows):
                     result['status']='collection_error'
                 save(terminal,result)
                 return
@@ -430,6 +456,7 @@ class Suite:
             '--reasoning', '--game-timeout', str(self.manifest.get('game_seconds',60)),
             '--wall-timeout', str(self.manifest.get('wall_seconds',600)),
             '--setup-timeout', str(self.manifest.get('setup_seconds',300)),
+            '--video-timeout', str(self.manifest.get('video_seconds',300)),
             '--output-dir', str(dest if self.manifest.get('output_layout_version') == 2 else dest / 'batch')]
         if self.manifest.get('output_layout_version') == 2:
             command.append('--direct-output')
@@ -438,13 +465,14 @@ class Suite:
             child = subprocess.Popen(command, cwd=ROOT, env=self.env, stdout=log,
                                      stderr=subprocess.STDOUT, start_new_session=True)
             try:
-                episode_budget = self.manifest.get('setup_seconds',300)+self.manifest.get('wall_seconds',600)+150
+                episode_budget = (self.manifest.get('setup_seconds',300)+self.manifest.get('wall_seconds',600)
+                                  +self.manifest.get('video_seconds',300)+150)
                 deadline = time.monotonic() + episode_budget*len(self.manifest.get('seeds',[0]))*self.manifest.get('repeats',1)
                 while child.poll() is None:
                     if self.stop_requested():
                         raise KeyboardInterrupt
                     if time.monotonic() >= deadline:
-                        raise subprocess.TimeoutExpired(command, 1050)
+                        raise subprocess.TimeoutExpired(command, episode_budget*len(self.manifest.get('seeds',[0]))*self.manifest.get('repeats',1))
                     self.pause(2)
                 code = child.returncode
             except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
@@ -460,7 +488,8 @@ class Suite:
         reports = batch_reports(dest)
         report = json.loads(reports[-1].read_text()) if reports else None
         result={'returncode': code, 'report': report,
-                        'batch_dir': str(reports[-1].parent) if reports else None,
+                        'batch_dir': (str(dest) if self.manifest.get('output_layout_version')==2 else
+                                      str(reports[-1].parent) if reports else None),
                         'status': 'collected' if code == 0 else 'collection_error'}
         if code or report is None or report.get('aborted'):
             # A timed-out remote call may still compute. Stop only our owned
@@ -560,7 +589,9 @@ class Suite:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--run-dir', type=Path, required=True)
+    parser.add_argument('--run-dir', type=Path, required=True, help='Local disk runtime directory; NFS is rejected')
+    parser.add_argument('--archive-dir',type=Path,help='Optional archive destination, copied after services stop')
+    parser.add_argument('--archive-timeout',type=float,default=300.,help='Bounded archive deadline; local files are always retained')
     parser.add_argument('--actor-model', default='/public1/zed/Qwen3.5-9B-General-Game-Stage3')
     parser.add_argument('--judge-model', default='/public1/gagent/models/Qwen3.5-9B-General-Game')
     parser.add_argument('--reserve-gib', type=float, default=8.)
@@ -571,6 +602,7 @@ def main(argv=None):
     parser.add_argument('--game-timeout',type=float)
     parser.add_argument('--wall-timeout',type=float)
     parser.add_argument('--setup-timeout',type=float)
+    parser.add_argument('--video-timeout',type=float,help='Video encoding and validation budget (default 300 seconds)')
     parser.add_argument('--gpus', nargs='+', type=int, help='Host GPU indices; independent services and task workers')
     parser.add_argument('--port-base', type=int, default=18100, help='Two ports per GPU worker')
     parser.add_argument('--cpu-threads', type=int, default=2, help='CPU/render threads per parallel worker')
@@ -580,7 +612,7 @@ def main(argv=None):
     from b0_parallel import worker_specs, describe_plan, ParallelRunner
     try:
         if args.gpus is not None: worker_specs(args.gpus, args.port_base)
-        budgets = [v for v in (args.game_timeout,args.wall_timeout,args.setup_timeout,args.reserve_gib) if v is not None]
+        budgets = [v for v in (args.game_timeout,args.wall_timeout,args.setup_timeout,args.video_timeout,args.reserve_gib,args.archive_timeout) if v is not None]
         if any(not math.isfinite(v) or v<=0 for v in budgets):
             raise ValueError('budgets and reserve-gib must be finite and positive')
         if args.cpu_threads < 1:
@@ -588,6 +620,8 @@ def main(argv=None):
         if args.dry_run:
             print(json.dumps(describe_plan(args),ensure_ascii=False,indent=2))
             return 0
+        from b0_storage import require_local_directory
+        require_local_directory(args.run_dir)
     except ValueError as exc:
         parser.error(str(exc))
     def terminate(signum, frame):
@@ -596,11 +630,22 @@ def main(argv=None):
     args.run_dir.mkdir(parents=True, exist_ok=True)
     with (args.run_dir / 'suite.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # A prior supervisor may have exited while its NFS copier remained in
+        # kernel I/O. Do not mutate that copier's source until its lock is free.
+        with (args.run_dir / 'archive.lock').open('a') as archive_lock:
+            fcntl.flock(archive_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         suite = Suite(args)
         if args.gpus is None:
-            suite.run()
+            code=suite.run() or 0
         else:
-            return ParallelRunner(suite, args.gpus, args.port_base).run()
+            code=ParallelRunner(suite, args.gpus, args.port_base).run()
+        # Both execution paths release services/GPU leases in their finally.
+        if args.archive_dir is not None:
+            from b0_storage import archive_run
+            result=archive_run(args.run_dir,args.archive_dir,timeout=args.archive_timeout)
+            print(json.dumps(result,ensure_ascii=False),flush=True)
+            if result['status']!='archived' and code==0: code=1
+        return code
 
 
 if __name__ == '__main__':

@@ -3,9 +3,11 @@ from pathlib import Path
 import tempfile
 import unittest
 import json
+import sys
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'scripts'))
 
 
 class Tests(unittest.TestCase):
@@ -42,6 +44,47 @@ class Tests(unittest.TestCase):
             self.assertEqual(record['missing_pairs'],[])
             self.assertEqual(record['status'],'collection_error')
 
+    def test_resume_reopens_terminal_with_missing_pairs_preserving_old_record(self):
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp)
+            old={'status':'collection_error','missing_pairs':[[0,0],[1,0]]}
+            (dest/'collection.json').write_text(json.dumps(old))
+            suite=mod.Suite.__new__(mod.Suite)
+            suite.manifest={'output_layout_version':2,'seeds':[0,1],'repeats':1}
+            suite.shutdown=Mock();suite.update=Mock()
+            def once(task):
+                (dest/'episodes.jsonl').write_text(''.join(json.dumps({'seed':seed,'repeat':0,
+                    'runtime_status':'completed','reason':'game_budget_exhausted'})+'\n' for seed in [0,1]))
+                return {'returncode':0,'batch_dir':str(dest),'status':'collected'}
+            suite._collect_once=Mock(side_effect=once)
+            suite.collect({'destination':str(dest),'key':'simple/dirt'})
+            suite._collect_once.assert_called_once()
+            self.assertEqual(json.loads((dest/'collection.json').read_text())['missing_pairs'],[])
+            self.assertTrue(list(dest.glob('collection.previous.*.json')))
+
+    def test_partial_episode_without_batch_report_gets_bounded_recovery(self):
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp)
+            suite=mod.Suite.__new__(mod.Suite)
+            suite.manifest={'output_layout_version':2,'seeds':[0,1],'repeats':1}
+            suite.shutdown=Mock();suite.update=Mock();calls=[]
+            def once(task):
+                calls.append(len(calls))
+                if len(calls)==1:
+                    (dest/'seed_0/repeat_000').mkdir(parents=True)
+                    return {'returncode':124,'batch_dir':None,'status':'collection_error'}
+                rows=[{'seed':0,'repeat':0,'runtime_status':'interrupted','reason':'unrecorded_interruption'}]
+                if len(calls)==3:
+                    rows.append({'seed':1,'repeat':0,'runtime_status':'completed','reason':'game_budget_exhausted'})
+                (dest/'episodes.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in rows))
+                return {'returncode':1,'batch_dir':str(dest),'status':'collection_error'}
+            suite._collect_once=once
+            suite.collect({'destination':str(dest),'key':'simple/dirt'})
+            self.assertEqual(len(calls),3)
+            self.assertEqual(json.loads((dest/'collection.json').read_text())['missing_pairs'],[])
+
     def test_manifest_freezes_thirty_tasks_and_three_seeds(self):
         from types import SimpleNamespace
         mod=self.module()
@@ -54,6 +97,20 @@ class Tests(unittest.TestCase):
             self.assertEqual(suite.manifest['seeds'],[0,1,2])
             self.assertEqual(suite.manifest['action_mapping'],'v2')
             self.assertTrue((Path(tmp)/'task_selection.json').exists())
+
+    def test_relocated_manifest_cannot_redirect_runtime_to_original_nfs_path(self):
+        from types import SimpleNamespace
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            args=SimpleNamespace(run_dir=Path(tmp),actor_model='actor',judge_model='judge',
+                difficulty='simple',tasks_file=ROOT/'scripts/b0_simple30.json',seeds=[0],repeats=1)
+            mod.Suite(args)
+            path=Path(tmp)/'suite_manifest.json'
+            manifest=json.loads(path.read_text())
+            manifest['tasks'][0]['destination']='/public1/old_run/simple/task'
+            path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError,'outside runtime root'):
+                mod.Suite(args)
 
     def test_v2_manifest_is_frozen_and_cannot_resume_as_legacy(self):
         from types import SimpleNamespace
@@ -79,6 +136,7 @@ class Tests(unittest.TestCase):
             def child(command,**kwargs):
                 self.assertIn('--direct-output',command)
                 self.assertNotIn('--action-mapping',command)
+                self.assertEqual(command[command.index('--video-timeout')+1],'300')
                 self.assertEqual(Path(command[command.index('--output-dir')+1]),dest)
                 (dest/'report.json').write_text(json.dumps({'aborted':False}))
                 return Mock(returncode=0,poll=Mock(return_value=0))
@@ -87,6 +145,11 @@ class Tests(unittest.TestCase):
             collection=json.loads((dest/'collection.json').read_text())
             self.assertEqual(collection['batch_dir'],str(dest))
             self.assertFalse((dest/'batch').exists())
+            # An interrupted batch may have committed files/rows but no summary.
+            (dest/'report.json').unlink()
+            with patch.object(mod.subprocess,'Popen',return_value=Mock(returncode=124,poll=Mock(return_value=124))):
+                result=suite._collect_once({'destination':str(dest),'key':'simple/collect_dirt'})
+            self.assertEqual(result['batch_dir'],str(dest))
 
     def test_disconnected_episode_is_archived_and_retried_once(self):
         mod=self.module()

@@ -1,0 +1,9 @@
+{
+  "status": "complete",
+  "path": "results/minecraft_recording_smoke_20261112_175105/video/episode_1.mp4",
+  "recorded_frames": 1200,
+  "decoded_frames": 1200,
+  "fps": 20,
+  "duration_seconds": 60.0,
+  "scope": "CPU synthetic 1280x720 frame encoding and full decoding only; repeated test image, not Minecraft/model/throughput validation"
+}
