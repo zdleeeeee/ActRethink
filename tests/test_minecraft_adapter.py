@@ -22,7 +22,7 @@ class FakeSim:
 class AdapterTests(unittest.TestCase):
     def make(self):
         sim = FakeSim()
-        return MinecraftEnvAdapter(simulator=sim, settle_ticks=0), sim
+        return MinecraftEnvAdapter(simulator=sim, settle_ticks=0, action_mapping="legacy"), sim
     def test_duration_camera_and_release(self):
         env, sim = self.make(); env.reset(); sim.actions.clear()
         image, reward, term, trunc, info = env.step([((10, -2, 0), ['w', 'LMB'])] * 6)
@@ -107,10 +107,10 @@ class AdapterTests(unittest.TestCase):
         from eval.minecraft.actions import parse_minecraft_output
         for dx,dy,wheel,slot in [(1,-1,1,9),(7,-7,-1,2),(24,-12,7,3)]:
             sim = FakeSim()
-            env = MinecraftEnvAdapter(simulator=sim, settle_ticks=0, action_mapping='v2')
+            env = MinecraftEnvAdapter(simulator=sim, settle_ticks=0)
             env.reset(); sim.actions.clear()
             raw = '<|action_start|>'+f'{dx} {dy} {wheel}'+'<|action_sep|>W'*6+'<|action_end|>'
-            thought, actions = parse_minecraft_output(raw, 'v2')
+            thought, actions = parse_minecraft_output(raw)
             env.validate_actions(actions)
             self.assertEqual(sim.actions, [])  # Validation has no side effects.
             env.step(actions)

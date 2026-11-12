@@ -9,6 +9,7 @@ import queue
 import threading
 import hashlib
 import math
+import os
 from pathlib import Path
 import sys
 import time
@@ -118,7 +119,7 @@ def run_episode(env, client, args, output_dir, prompt_template, task):
                         phase = 'parse'
                         thought = ''
                         try:
-                            thought, parsed = parse_minecraft_output(output, getattr(args, 'action_mapping', 'legacy'))
+                            thought, parsed = parse_minecraft_output(output, getattr(args, 'action_mapping', 'v2'))
                             record.update(thought=thought, parsed_action=parsed)
                             env.validate_actions(parsed)
                             action = parsed
@@ -213,8 +214,6 @@ def parse_args(argv=None):
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--wall-timeout', type=float)
     parser.add_argument('--game-timeout', type=float)
-    parser.add_argument('--action-mapping', choices=['legacy', 'v2'], default='legacy',
-                        help='v2 preserves mouse totals/scroll and short button runs; use a new run')
     parser.add_argument('--degrees-per-pixel', type=float, default=.15)
     parser.add_argument('--settle-ticks', type=int, default=20)
     parser.add_argument('--output-dir', type=Path, default=Path(__file__).resolve().parents[3] / 'results/minecraft_eval')
@@ -260,8 +259,13 @@ def main(argv=None):
     if args.direct_output and any((output / name).exists() for name in ('config.json', 'execution.jsonl', 'report.json')):
         raise FileExistsError(f'episode already contains results: {output}')
     output.mkdir(parents=True, exist_ok=args.direct_output)
-    prompt = (Path(__file__).resolve().parents[1] / 'system_prompts/Minecraft.txt').read_text(encoding='utf-8')
+    prompt_path = Path(os.environ.get('MINECRAFT_SYSTEM_PROMPT_FILE') or
+                       Path(__file__).resolve().parents[1] / 'system_prompts/Minecraft.txt')
+    prompt = prompt_path.read_text(encoding='utf-8')
     config = {'task_config': str(args.task_config.resolve()), 'task_sha256': hashlib.sha256(args.task_config.read_bytes()).hexdigest(), 'task': task,
+              'system_prompt_source': str(prompt_path.resolve()),
+              'system_prompt_sha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
+              'action_mapping': 'v2',
               'original_instruction': instruction,
               'initial_system_prompt': prompt.replace('<thinking_mode>', 'Adaptive Thinking' if args.reasoning else 'Instant').replace('<instruction>', instruction),
               'args': {k: str(v) if isinstance(v, Path) else v for k,v in vars(args).items()},
@@ -277,7 +281,7 @@ def main(argv=None):
             write_json(output/'config.json', config)
             from minestudio.simulator.callbacks import RecordCallback
             env = MinecraftEnvAdapter(seed=args.seed, degrees_per_pixel=args.degrees_per_pixel,
-                                      settle_ticks=args.settle_ticks, action_mapping=args.action_mapping,
+                                      settle_ticks=args.settle_ticks,
                                       callbacks=[RecordCallback(str(output/'video'),fps=20,frame_type='pov')])
             try:
                 summary = run_episode(env,client,args,output,prompt,task)

@@ -1,15 +1,43 @@
 # ActRethink：项目交接与工作约定
 
-最后更新：2026-11-10。此文件供新对话快速建立上下文。下面区分已验证结果与研究计划；运行服务、GPU 占用和工作区状态必须重新检查。
+2026-11-12八卡结果审计：旧八卡队列已11-11 12:56 completed_with_errors退出(code1)。
+00–07遇/public1 NFS故障（kernel02:51报不响应、10:55恢复），只尝试seed0且没有ledger，恢复逻辑直接终结任务。
+录像在finished标记后才同步编码，30秒cleanup watchdog打断保存；008骷髅seed0执行60秒但仅986帧/49.3秒，
+至少43/67配对视频确定少帧。评分继承EOS248044而漏掉聊天im_end248046，67次调用全2048token/length；rated0。
+审计证据results/b0_suite_audit_20261112/summary.json及Stage01工程记录；本轮仅调查，未重跑/修改原结果或实现修复。
+
+
+2026-11-12研究建议：已阅读用户新增stage-01-paper-reading-2.md并核对五篇原文/作者网页。
+文献计划第11节新增建议稿：TaskFrame升为直接近邻，P2P作快控制可行性分支，3A-VLA作训练抽象参考，
+DashVMC/1.3M DOOM不安排主线复现。候选问题聚焦可执行目标的维持/切换/修订，先验收正确原子目标
+能否执行及额外帮助的闭环价值；尚未选定算法、未替换S1、未修改thought策略或后台实验。
+若选执行偏离/失败恢复，须精读DoReMi等直接近邻，不能把TaskFrame的局限直接当新颖性证明。
+
+
+最新运行快照（2026-11-10 23:57）：用户授权八卡等待队列已在tmux
+`b0-8gpu-20261110_235700`启动，run=/public1/zed/ar/b0/simple30_8gpu_20261110_235700。
+30 simple×3 seed×1次=90局，GPU0–7独立等待/领取任务，端口18500–18515；全部采集后自动评分。
+首次检查8卡均被其他任务占用，8worker均waiting_for_gpu，未启动模型；后续必须重新查状态。
+运行CLI已移除--action-mapping并固定v2，旧legacy拒绝续采集；下文旧“无后台/显式传参”仅为历史记录。
+
+
+最后更新：2026-11-12。此文件供新对话快速建立上下文。下面区分已验证结果与研究计划；运行服务、GPU 占用和工作区状态必须重新检查。
+
+2026-11-10新增多GPU部署：`scripts/run_b0_suite.py --gpus 0 1 2 3`，每卡独立服务、
+端口和会话，采集/评分分阶段动态领取任务，同任务seed串行。结果布局不变，worker
+证据在`workers/gpu_N/`；支持dry-run、collect-only、STOP/恢复和GPU独占锁。
+新批次已固定使用v2，不再提供动作映射CLI参数。真实GPU1/2各0.4秒、两任务并行采集验收通过，
+各2轮有效动作/0回退，测试服务已释放；未实测多卡judge或完整预算吞吐。
+详见Stage01工程记录与scripts/B0_UNATTENDED.md；旧Simple30仍保持原配置。
+此前工作已提交`06b569a`，多GPU功能是其后的新增改动，勿混淆提交范围。
 
 2026-11-10动作只读审计发现：共享parse_mouse的整数除6丢失鼠标/滚轮余量（wheel±1变0）；
 adapter中点采样漏掉第2/5片独有短按；q→drop虽通过FakeSim，实际HumanSurvival动作空间没有drop，
 底层序列化会忽略该字段。实际XML为LowLevelInputs=true，相机0.15尺度不能仅凭度数文档认定已校准。
-完整证据与修正边界见Stage01工程记录。现已实现显式opt-in的动作映射v2，prompt不改，未改变运行中的B0；
-相关任务失败须区分接口限制，旧测试通过不代表动作协议等价。新run使用`--action-mapping v2`；
-省略仍为legacy以保护旧队列。v2保留鼠标总量/滚轮、补丢失短按、拒绝引擎缺失键，记录实际tick；
+完整证据与修正边界见Stage01工程记录。初版以opt-in接入动作映射v2，后已按用户要求固定为新运行默认；
+相关任务失败须区分接口限制，旧测试通过不代表动作协议等价。当前新run固定v2，无需参数；旧legacy批次拒绝续采集，历史评分仍兼容。v2保留鼠标总量/滚轮、补丢失短按、拒绝引擎缺失键，记录实际tick；
 resume拒绝跨版本，详见scripts/B0_RUNNING.md。真实静态局已验证微小输入：20次dx=1约+3°、
-20次dy=-1约-3°，大幅转向也通过；未验收完整GUI、未重跑v2模型B0。
+20次dy=-1约-3°，大幅转向也通过；未验收完整GUI、未开展正式预算v2模型B0，后续双GPU短验收见上段。
 
 2026-11-09输出管理：新B0/suite仅顶层run带时间戳，任务下为seed_N/repeat_NNN，
 无内部batch/episode时间戳。run_b0的--run-dir/--resume补未尝试组合，不覆盖已记录失败，
@@ -49,6 +77,17 @@ rubric、25/70 帧采样和独立 VLM 的六维 0–10 分；不使用原生击�
 `--evaluation-mode native`。旧模块保留用于复现，不是 B0 默认路径。新 MCU
 报告为视频分数，不能套用旧 success/failure 分母或宣称二元成功率。
 现有原始目标／thought 更新策略仍不修改。
+
+
+### 2026-11-10：服务断连和提示词版本
+
+旧Simple30盾牌seed0为3轮后API Connection refused（0.6游戏秒），不是盾牌动作解析失败；
+actor正常关闭但信号来源未知。当前无后台B0，旧结果未修改/未重启。
+suite新增一次整局基础设施断连重试，原文件和行归档failed_attempts，正常失败/超时/中断不重试；
+collection记录infrastructure_retry_pairs。端口probe复用TIME_WAIT但拒绝真实监听。
+新suite冻结minecraft_system_prompt.txt+SHA256；run_eval读取MINECRAFT_SYSTEM_PROMPT_FILE，
+每局config记录来源和哈希。旧无快照suite不能直接续采集新prompt，请新建批次。
+Minecraft提示已补通用交互，移除Q和禁止背包操作限制；完整GUI仍未实机验收，MCU原任务与评分不改。
 
 ## 1. 项目与当前阶段
 

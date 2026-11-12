@@ -5,17 +5,21 @@ prompt/rubric → 独立视觉模型 → 六维 0–10 分。B0 不再调用自�
 不据 VLM 分数推断二元成功率。旧原生评分只供历史复现，需在底层 runner 显式
 传 `--evaluation-mode native`；旧代码、测试和 results 保留。
 
+2026-11-10：通用操作prompt已更新，新增长按/释放、射箭、盾牌、床、船及GUI操作说明，
+完整GUI仍待实机验收。请用新run目录测试；多GPU/suite入口会冻结提示词快照及哈希，
+旧无快照suite拒绝继续采集以免混用新旧条件。断连重试与证据归档规则见[B0_UNATTENDED.md](B0_UNATTENDED.md)。
+
 ## 动作修复版 v2（2026-11-10）
 
-模型和prompt仍输出六段按键；新增 `--action-mapping v2` 修复Minecraft解析与执行。
-为了保持正在运行的Simple30批次语义，省略参数仍为legacy，不会自动升级后台任务。
+模型和prompt仍输出六段按键；Minecraft运行入口固定使用v2，不再提供动作映射参数。
+旧legacy批次拒绝续采集；历史结果保留，评分读取仍兼容。
 **下一轮用新run目录显式启用v2，不要在旧run上切换版本或混合比较。**
 
 ```bash
 # 无模型调用，检查参数已传到batch。
-bash scripts/run_b0.sh --dry-run --action-mapping v2 --tasks collect_dirt --seeds 0
+bash scripts/run_b0.sh --dry-run --tasks collect_dirt --seeds 0
 # 在专用模型服务可用时启动一个新批次。
-bash scripts/run_b0.sh --collect-only --action-mapping v2 --difficulty simple \
+bash scripts/run_b0.sh --collect-only --difficulty simple \
   --tasks collect_dirt --seeds 0 1 2 --repeats 1
 ```
 
@@ -32,12 +36,18 @@ v2保留鼠标浮点总量并直接分给四tick，滚轮总量只分配一次�
 独立静态环境验收（不调用模型）：
 
 ```bash
-OMP_NUM_THREADS=1 bash scripts/mcu_python.sh scripts/minecraft_adapter_smoke.py --action-mapping v2
+OMP_NUM_THREADS=1 bash scripts/mcu_python.sh scripts/minecraft_adapter_smoke.py
 ```
 
 结果写到`results/minecraft_adapter_smoke_v2/`。2026-11-10本机实测通过：累计转向90°、
 20次dx=1约+3°、20次dy=-1约-3°。这只验收静态动作链路，不等于模型任务表现，
 也不代表完整GUI/丢物品支持。
+
+## 多GPU整批运行
+
+多GPU使用`run_b0_suite.py --gpus 0 1 2 3`，每卡独立服务、动态分配任务，采集和
+视频评审均支持并行；同一任务内的seed串行。完整tmux命令、STOP/恢复与日志位置见
+[B0_UNATTENDED.md](B0_UNATTENDED.md)。`run_b0.sh`仍是连接已有单个服务的入口。
 
 ## tmux 中采集
 

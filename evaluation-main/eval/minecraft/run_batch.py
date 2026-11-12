@@ -92,7 +92,6 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task-config',type=Path,required=True)
     parser.add_argument('--evaluation-mode',choices=['mcu','native'],default='mcu')
-    parser.add_argument('--action-mapping',choices=['legacy','v2'],default='legacy')
     parser.add_argument('--repeats',type=int,default=3)
     parser.add_argument('--seeds',type=int,nargs='+',default=[0])
     parser.add_argument('--max-steps',type=int,default=0)
@@ -130,7 +129,7 @@ def main(argv=None):
           'repeats':args.repeats,'seeds':args.seeds,'wall_timeout':wall,'setup_timeout':setup,
           'reasoning':args.reasoning,'max_steps':args.max_steps,
           'game_timeout':limits['game_seconds'],'evaluation_mode':args.evaluation_mode}
-    if args.action_mapping != 'legacy': meta['action_mapping'] = args.action_mapping
+    meta['action_mapping'] = 'v2'
     if (root/'batch_config.json').exists():
         if not args.resume: parser.error(f'output already contains a batch; use --resume: {root}')
         if json.loads((root/'batch_config.json').read_text())!=meta:
@@ -153,7 +152,6 @@ def main(argv=None):
                          '--max-steps',str(args.max_steps),'--wall-timeout',str(wall),
                          '--evaluation-mode',args.evaluation_mode,
                          '--output-dir',str(episode_root),'--reasoning' if args.reasoning else '--no-reasoning']
-                if args.action_mapping != 'legacy': command.extend(['--action-mapping',args.action_mapping])
                 command.append('--direct-output')
                 if args.game_timeout is not None: command.extend(['--game-timeout',str(args.game_timeout)])
                 watchdog=run_worker(command,episode_root,setup,wall)

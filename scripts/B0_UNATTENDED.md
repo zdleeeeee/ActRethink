@@ -1,5 +1,77 @@
 # 全量 B0 后台任务交接
 
+当前八卡后台批次（2026-11-10 23:57启动）：
+`/public1/zed/ar/b0/simple30_8gpu_20261110_235700`，tmux `b0-8gpu-20261110_235700`。
+GPU0–7独立等候空闲，每60秒检查；30任务×3seed=90局，采集后自动评分。
+查看：`tail -f /public1/zed/ar/b0/simple30_8gpu_20261110_235700/supervisor.log`。
+初始8worker均waiting_for_gpu，仅说明后台排队成功；实际进度查status.json及workers/gpu_N/status.json。
+
+
+2026-11-10提示词更新：新批次会冻结`minecraft_system_prompt.txt`和SHA256，恢复时使用
+该快照并校验完整性；不要编辑快照。旧Simple30无该快照，不能用新版入口直接续采集，
+请新建run-dir以免混用提示词。旧视频仍可离线评分。
+明确的Model API断连失败允许一次整局重试，原始失败证据在任务的`failed_attempts/`，
+最终`collection.json`记录`infrastructure_retry_pairs`。正常失败、预算超时或人工中断不因此重跑。
+重启probe不会把TIME_WAIT当作服务监听，但真实端口占用仍会报错等待；不会终止其他服务。
+
+
+## 多GPU并行入口（2026-11-10）
+
+`run_b0_suite.py --gpus ...` 在每张指定的空闲卡上部署一份独立模型服务，由动态
+任务队列分配任务；同任务内的seed/repeat保持串行。采集全部结束后并行运行本地
+MCU视频评审。它加速整批任务，单局模型的推理速度不因此改变。省略`--gpus`
+保留单卡入口；所有新运行固定使用v2动作映射，不再提供切换参数。
+
+```bash
+cd /home/user/ActRethink
+# 先验证清单/seed/端口；不创建目录、不加载模型。
+~/miniconda3/envs/mcu/bin/python scripts/run_b0_suite.py \
+  --run-dir /public1/zed/ar/b0/simple30_v2_multigpu \
+  --gpus 0 1 2 3 --difficulty simple --tasks-file scripts/b0_simple30.json \
+  --seeds 0 1 2 --repeats 1 --dry-run
+
+# 确认GPU编号与磁盘空间后，在tmux内运行。
+tmux new -s b0-multigpu
+~/miniconda3/envs/mcu/bin/python -u scripts/run_b0_suite.py \
+  --run-dir /public1/zed/ar/b0/simple30_v2_multigpu \
+  --gpus 0 1 2 3 --difficulty simple --tasks-file scripts/b0_simple30.json \
+  --seeds 0 1 2 --repeats 1
+```
+
+run-dir请换成自己的新批次。Ctrl+b再d离开tmux；断开SSH后继续运行。
+只采集加`--collect-only`，之后对同run-dir去掉该参数即可进行评分，已完成采集跳过。
+恢复时可改变GPU列表/端口部署；任务、seed、repeat、动作版本和时间预算不可改变。
+这不会自动接管仍在运行的旧Simple30队列，也不要同时用两条命令操作同一run-dir。
+
+默认`--port-base 18100`，按GPU列表顺序使用成对端口：18100/18101、18102/18103等。
+并行的第二批应换端口范围，例如`--port-base 18300`，避免端口冲突。worker的actor
+会话/前缀缓存完全隔离，不能把多个环境指向同一服务。GPU编号为宿主nvidia-smi编号。
+占用卡等待空闲，不终止其他进程；忙卡等待前不领取任务，其余卡可继续消耗队列。
+新版本之间使用用户级GPU flock防止争卡，无法替代对外部训练/旧服务的占用检查。
+
+结果仍是`<run>/simple/000_task/seed_N/repeat_NNN/`，不多套GPU分片目录：
+
+- `status.json`：整批阶段和进度；`collection_summary.json`：采集汇总。
+- `workers/gpu_N/status.json`：各卡当前任务、等待原因、服务PID。
+- `workers/gpu_N/actor_service.log`、`judge_service.log`、health和actor_events：独立服务证据。
+- `suite_evaluation.json`：统一MCU评分汇总、按难度统计、缺失视频和采集错误。
+- `deployments/<启动时间>/`：当次GPU/端口/CPU线程配置及并行协调器源码快照。
+
+停止：`touch <run>/STOP`；删除STOP后运行相同run-dir恢复。Ctrl+C也会协调停止并
+清理自己启动的服务/环境。恢复只跳过已有尝试记录；若中断留下没有终态记录的
+单局半成品目录，沿用原runner的保护规则：拒绝覆盖并报告错误，需要先检查日志，
+不能把这种情况当成自动重测失败。资源等待最多约60秒响应，正在进行的评分HTTP请求可能
+等到返回或600秒超时；不终止其他实验。错误/STOP均释放GPU锁，保留已写入结果。
+
+默认`--cpu-threads 2`限制各worker的OMP/BLAS/MKL/软件渲染线程；CPU/磁盘IO可能
+成为瓶颈，多卡不会保证线性加速。磁盘低于`--reserve-gib 8`时等待，不自动删数据。
+短验收可显式传`--game-timeout .4 --wall-timeout 120 --setup-timeout 180`，这些预算
+写入manifest并在恢复时核对；正式默认仍是60/600/300秒，短验收不能算正式任务表现。
+
+双GPU短采集已实测通过，报告入口：
+`/public1/zed/ar/b0/parallel_smoke_20261110_2132`。两局各0.4秒、2轮有效动作，
+验证独立服务和并行闭环；多卡评分与正式预算加速比尚未实测。
+
 ## 当前simple30队列（2026-11-09）
 
 新批次：`/public1/zed/ar/b0/simple30_20261109_161411`；tmux为

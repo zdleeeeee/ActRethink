@@ -16,7 +16,7 @@ ACTION = '<|action_start|>0 0 0' + '<|action_sep|>W'*6 + '<|action_end|>'
 class Env:
     def __init__(self, events, done=False, fail=False):
         self.events=events; self.done=done; self.fail=fail; self.closed=False
-        self.validator=MinecraftEnvAdapter(simulator=SimpleNamespace(noop_action=lambda:{}))
+        self.validator=MinecraftEnvAdapter(simulator=SimpleNamespace(noop_action=lambda:{}), action_mapping="legacy")
     def reset(self, task):
         self.events.append('env.reset'); return np.full((8,8,3),[255,0,0],np.uint8),{}
     def validate_actions(self, actions): self.validator.validate_actions(actions)
@@ -35,6 +35,21 @@ class Client:
         return value
 class Tests(unittest.TestCase):
     def args(self, **kw): return SimpleNamespace(max_steps=kw.get('max_steps',2),reasoning=kw.get('reasoning',True), action_mapping=kw.get('action_mapping','legacy'))
+    def test_main_uses_frozen_prompt_in_episode_configuration(self):
+        from unittest.mock import patch
+        from eval.minecraft.run_eval import main
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); task=root/'task.yaml'; task.write_text('text: use shield\n')
+            snapshot=root/'prompt.txt';snapshot.write_text('FROZEN <thinking_mode> GOAL <instruction>')
+            with patch.dict('os.environ',{'MINECRAFT_SYSTEM_PROMPT_FILE':str(snapshot)}), \
+                 patch('eval.genshin.model_client.make_model_client',side_effect=RuntimeError('offline')):
+                with self.assertRaisesRegex(RuntimeError,'offline'):
+                    main(['--task-config',str(task),'--output-dir',str(root/'out'),'--direct-output','--reasoning'])
+            config=json.loads((root/'out/config.json').read_text())
+            self.assertEqual(config['initial_system_prompt'],'FROZEN Adaptive Thinking GOAL use shield')
+            self.assertEqual(config['system_prompt_sha256'],hashlib.sha256(snapshot.read_bytes()).hexdigest())
+
     def test_rgb(self):
         image=np.zeros((8,8,3),np.uint8); image[:]=[255,0,0]
         jpg=base64.b64decode(encode_rgb_frame(image))

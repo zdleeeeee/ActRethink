@@ -22,7 +22,7 @@ class MinecraftEnvAdapter:
     as observation; simulator metadata remains in info for evaluation.
     """
     def __init__(self, *, simulator=None, obs_size=(640, 360), seed=0,
-                 degrees_per_pixel=0.15, settle_ticks=20, callbacks=None, action_mapping="legacy"):
+                 degrees_per_pixel=0.15, settle_ticks=20, callbacks=None, action_mapping="v2"):
         if not math.isfinite(degrees_per_pixel) or degrees_per_pixel <= 0:
             raise ValueError('degrees_per_pixel must be finite and positive')
         if not isinstance(settle_ticks, int) or settle_ticks < 0:

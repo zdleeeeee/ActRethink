@@ -1,5 +1,105 @@
 # Stage 01：B0 的 MCU 评测接入、后台运行与推理优化
 
+## 2026-11-12：八卡批次结果审计——NFS阻塞、录像被中断、评分停止符遗漏
+
+用户指出00–07缺失、008骷髅seed0视频49秒但执行300轮、评分全失败。本轮只读核对原始结果、
+宿主内核日志、安装的MineStudio记录器和实际Transformers配置，未重跑/改写该批次。
+逐任务机器可读审计：[summary.json](../results/b0_suite_audit_20261112/summary.json)。
+
+批次`simple30_8gpu_20261110_235700`已于2026-11-11 12:56:38以completed_with_errors退出（code1），
+并非90局完整成功：90计划，74份episode config、66条episode ledger、67份report、68个视频文件；
+其中1个视频无法解码，67次实际评分均失败。30任务的collection状态为29 error、1 collected。
+
+1. **00–07：共享存储故障叠加恢复缺口。** kernel journal记录11-11 02:51:06 NFS server
+   `10.36.119.33 not responding, still trying`，10:55:32才记录OK；这是/public1所在服务器。
+   八局都从02:46左右开始，在02:48左右停止正常推进，仅执行约67–81轮；存储恢复后被超时清理。
+   `run_batch.py`监督循环在NFS上每50ms递归rglob标记，本身也可能阻塞，不能保证墙钟watchdog独立有效。
+   首批每任务只尝试seed0，episodes.jsonl为0行，各collection returncode124、missing全部3对。
+   Suite.collect在没有新增ledger时停止恢复并写terminal collection_error（约第361行），所以没有补seed1/2。
+   结果是8个已启动但未入ledger的局＋16个未启动的局，共24个计划组合缺少ledger；不是只缺16条记录。
+
+2. **视频：结束标记早于同步录像编码，固定30秒收尾限时会打断写出。** run_eval.py先写
+   episode_finished.json，再调用env.close；MineStudio.close先调用RecordCallback.before_close，
+   其_save_episode才同步遍历缓存的全部pov图编码H264。run_batch从finished标记起30秒就SIGINT，
+   从而可能中断编码并在context manager退出时只封装已编码前缀。008骷髅seed0确有300有效动作、
+   1200tick、60游戏秒、0回退；report为cleanup_error，watchdog为cleanup_timeout。
+   ffprobe逐帧计数986，20fps，49.300秒；完整解码通过但内容不足，不能用修改fps或延长最后一帧修复。
+   本局控制阶段495.23墙钟秒，控制结束不等于录像写完。67个有report和采样帧数的配对视频中，
+   43个编码帧数小于实际game_ticks（尚未扣除额外初始化帧），因此至少43个确定不完整。
+   共52条ledger为failed＋cleanup_timeout，不是52局模型任务失败；其余也可能在录像完成后卡在环境关闭。
+   020_plant_wheats/seed1视频还报moov atom not found，对应wall_timeout、returncode -9，属于未封装完成。
+
+3. **评分：漏配聊天结束符，重复生成触发length拒绝。** local judge没有显式配置EOS，
+   从checkpoint config继承的是248044=`<|endoftext|>`；tokenizer的聊天结束符是248046=`<|im_end|>`。
+   CPU调用GenerationConfig.from_model_config确认248046不在停止符中；generate和finish_reason检查均只用默认EOS。
+   67份原始response全部completion_tokens2048、finish_reason=length，尾部重复数字/空白等；
+   62份含可解析的六维汇总，另5份字段不合法。mcu_evaluation在finish_reason检查处先拒绝，因此0份rated。
+   EOS遗漏是确认的配置缺陷；原始token IDs未保存，不能逐次证明模型何时输出im_end，修复后仍需真实评分验收。
+   全部74条rating结果为67次length、6条任务无视频占位、1条无法解码；不是74次API模型调用。
+   默认模型为游戏BC权重，格式通过也不自动证明评分可信；不能放宽length校验把旧分数直接作为正式结果。
+
+修复建议（本轮未实施）：关键输出先落本地scratch再校验/同步到NFS，监督计时与心跳不依赖远端rglob；
+为基础设施异常保留可恢复的逐局终态与归档，补未尝试seed而不是直接终结任务；
+将控制结束、录像完成与环境清理分开记录，录像采用持续/独立编码、可配置保存期限、原子发布并校验实际帧数；
+judge显式纳入tokenizer聊天EOS，保存原始token停止证据，先做一局格式和人工评分核对，再决定批量评分与更换judge。
+应先完成少量完整60秒采集＋视频完整性＋真实评分的端到端验收，再安排正式补测。
+
+
+## 2026-11-10 23:57：八卡空闲等待队列已启动，运行入口固定v2
+
+用户授权在8张GPU空闲后自动部署。宿主实查GPU0–7各约25.8–26.0GiB、利用率100%，
+未终止任何已有任务。新批次`/public1/zed/ar/b0/simple30_8gpu_20261110_235700`，
+tmux `b0-8gpu-20261110_235700`，supervisor PID386539（需现场重查）。
+GPU0–7各一个固定卡worker，actor/judge端口18500–18515，CPU线程每worker2；
+每60秒检查资源，谁先空闲谁领取任务，全部采集后自动进行本地MCU视频评分。
+任务为原simple30代表集、seed0/1/2、每seed一次，共90局；新prompt快照哈希
+`a60286be42135c5b7ba61dce7252db69aba478ffc29d7ccf78b278f40ba9edd0`。
+首次验收：8个worker均waiting_for_gpu，后台进程/tmux存活，未启动模型或环境，0局已完成。
+断开SSH/本对话不影响tmux；日志supervisor.log、worker状态workers/gpu_N/status.json，
+退出后由launch_detached.py写exit_status.json；停止在该run根目录创建STOP。
+
+按用户要求，run_b0、suite、run_batch、run_eval及adapter smoke运行入口移除
+`--action-mapping`，统一固定v2，配置仍记录版本供审计。parser/adapter默认v2；
+内部legacy分支仅保留历史代码测试，不对运行CLI开放。旧legacy suite/batch拒绝续采集，
+旧视频评分兼容。此前文档中要求显式传参或默认legacy的说明是历史状态，已被本段替代。
+
+验证：非API111项（109通过、2跳过）、API3项通过；编译/diff检查通过；
+独立只读审查未发现重要问题。八卡dry-run确认为90局、8份独立服务配置；
+本次仅验证真实后台等待状态，尚无新批次完整预算采集/评分结果。
+
+
+
+
+## 2026-11-10：推理服务断连恢复与通用操作提示更新
+
+用户指出旧Simple30的`028_use_shield/seed_0/repeat_000/console.log`报错。
+实查该局3轮有效动作、0回退，推进0.6游戏秒；第4轮请求18002时Connection refused。
+Narrator、Realms和缺失纹理日志不是该Python异常的直接原因。actor日志有正常关闭流程，
+但无法从现存日志确认发信号者；不能宣称发现或消除了外部终止源。seed1后来记录为interrupted。
+旧批次仅28份任务collection、86份视频，未生成总评分；本轮未恢复、重写或删除其结果。
+
+修复范围：
+- suite对明确的Model API连接拒绝、连接重置、RemoteDisconnected且report.status=failed
+  的单局做至多一次整局重试，重启自己拥有的actor和模拟器，绝不在丢失历史后原局续跑。
+  失败目录及原episodes行保存在任务的`failed_attempts/seed_N_repeat_NNN/`；评分发现器不采纳该目录。
+  最终collection记录`infrastructure_retry_pairs`，后续分析必须报告基础设施重试，不能把它当模型自我纠错。
+  正常任务失败、预算超时和人工中断不在此自动重试范围内。再次断连保留错误结果。
+- 启动端口probe与uvicorn一致使用SO_REUSEADDR，关闭后的TIME_WAIT不再被误判为监听占用；
+  真实监听仍拒绝绑定，不接管别人的服务。历史Address already in use可能涉及该问题，不能断言每次均同因。
+- 新suite冻结`minecraft_system_prompt.txt`及SHA256，通过环境变量传入run_eval；每局config同时记录
+  模板来源、哈希及完整初始system。恢复校验快照完整性。未冻结prompt的旧suite拒绝新版采集，
+  请另建run-dir使用增强提示；历史结果仍可用原评分入口离线评审。
+- Minecraft操作说明补充跨轮长按/释放、游戏时间、射箭、举盾、床、船、放置与合成GUI的通用机制；
+  去掉“只能用已提供物品/不许背包拖拽”的限制，移除真实动作空间缺失的Q及无效Alt说明。
+  保持六片动作协议、Adaptive Thinking、thought更新目标策略不变，不改MCU任务YAML、初始化或rubric。
+  GUI说明只描述预期输入方式，尚未完成真实光标移动、拖拽、取出成品的端到端验收。
+
+已完成实际TCP端口关闭/复用、归档限次重试、任务级恢复及prompt快照消费回归；
+本次未启动GPU模型或重测真实盾牌局，不能将代码回归当作任务完成率或GUI能力验收。
+最终验收：非API 111项（109通过、2跳过）＋服务环境API 3项通过，共112通过、2跳过；
+独立审查指出的归档中断恢复与继承环境绕过旧prompt保护已修正，新增回归通过，复审无其他重要发现。
+
+
 创建／更新：2026-11-07。研究阶段：01，独立基线与失败诊断。合并原 MCU evaluation integration、全量 B0 后台运行、BF16 prefix-cache 三份实现记录，作为本阶段同主题的唯一进度入口。研究问题与文献见[文献机制及基线计划](stage-01-literature-priorities-and-baselines.md)。
 
 ## 1. 总体状态与验证边界
@@ -75,6 +175,57 @@ STOP 文本提到为 nodes 1/4/7/8 的 “H3 final teacher training” 暂停。
 尚待完成：空闲 GPU 上同输入的 off/prefix 配对计时、真实本地 judge 部署与人工抽查、缺失 rubric 生成与审核、全量采集和评分、代表任务多 seed 重复。评分时区分 timeout、interrupted、初始化／基础设施错误与有效视频分数，不能把失败响应或缺视频变成零分。
 
 ## 7. 后续维护
+
+### 多GPU并行部署与评测（2026-11-10）
+
+目标：通过独立任务并行降低整批用时，保持模型、动作协议、任务预算和评分流程。
+采用一张GPU一套actor/judge服务与独占worker，共用任务队列动态领取任务；同任务内
+seed/repeat仍串行，避免共用单会话服务。相比模型跨卡切分，此方案复用现有单卡9B
+后端；相比静态分片，动态队列减少不同任务耗时导致的空闲。属于本次实现选择。
+
+- [x] 先以测试固定GPU独占锁、独立端口/日志、GPU选择和忙卡等待行为。
+- [x] 参数化Suite服务端口/GPU与日志目录，保持无新参数的单卡路径兼容。
+- [x] 新增并行协调器：采集/评分两阶段任务队列，统一汇总、停止与异常清理。
+- [x] CLI支持`--gpus`、`--port-base`、`--collect-only`与无副作用`--dry-run`；
+      运行配置/动作版本冻结，恢复允许改变部署GPU但不改变实验条件。
+- [x] 回归覆盖任务恰好领取一次、两worker实际并行、独立会话、STOP/异常清理、
+      部分恢复及统一输出；完成CPU回归并更新现有指南。真实多GPU吞吐须另行实测。
+
+结果仍为`<run>/<difficulty>/<index_task>/seed_N/repeat_NNN`，worker服务证据单独放
+`<run>/workers/gpu_N/`；不把GPU分片嵌入任务结果路径。GPU只使用显式列表中的空闲卡，
+使用主机用户级flock避免本项目新队列争卡，不终止其他作业。CPU软件渲染环境按worker
+限制线程，剩余磁盘低于预留时等待；不宣称N卡必然N倍加速。
+
+实现：`scripts/b0_parallel.py`管理两个阶段的线程任务队列；线程仅协调独立的
+模型/批量环境进程，不在一个模型会话上并发请求。`run_b0_suite.py`复用原采集/评分，
+参数化服务端口、GPU、日志和CPU线程，GPU锁在最终清理时释放。忙卡在领取任务前等待，
+队列被其他卡耗尽后退出等待；资源等待最多约60秒响应。错误会通知其他worker停止，
+清理自己的进程，保存已写入结果。评分请求可能等到600秒超时，不能承诺立刻停止。
+
+默认单卡入口兼容；新多卡部署配置每次写`deployments/<时间>/`，允许恢复时更换GPU
+或端口，但动作版本、seed、repeat、时间预算和任务选择不变。增加时间预算参数用于
+小型验收，正式默认仍为游戏60秒/墙钟600秒/初始化300秒。`--dry-run`不写文件、不
+访问GPU或模型。未自动迁移或重置旧Simple30队列。
+
+真实双GPU采集验收已完成：`/public1/zed/ar/b0/parallel_smoke_20261110_2132`。
+GPU1/2分别使用18400/18402 actor端口并行运行collect_dirt和explore_climb，seed0各一局，
+v2、每局0.4秒游戏预算；每局2轮有效动作、0回退、8tick，两局运行时间重叠，均保存
+视频/日志并标为collected。结束后已确认两个自有模型PID退出、GPU1/2释放。
+这只是并行闭环验收，不是任务成功率或完整预算吞吐对比；未实测多卡本地judge评分。
+第一次/home下验收因剩余约2.8GiB正确触发8GiB磁盘预留等待，已通过该测试run自己的
+STOP停止；正式验收改用空余约58GiB的/public1，不降低预留或删除用户数据。
+
+最终回归：MCU环境103项，101通过、2项既有kernel API差异跳过；服务环境API
+3项通过。新增12项并行测试覆盖实际线程重叠、任务恰好领取一次、GPU锁、各worker
+actor/judge地址、忙卡不占任务、STOP/失败清理、无副作用dry-run、采集后恢复及预算冻结。
+真实短测再次以相同run-dir恢复，0个待采集任务、不加载服务，两份execution.jsonl的
+SHA256均保持不变。`git diff --check`通过。
+独立审查发现并修复故障/停止状态竞争：peer的协作KeyboardInterrupt可能抢先掩盖
+原始worker故障。现在join后检查全部future，优先报告真实错误；确定性回归已先失败
+再通过，复审确认修正，无其他实质发现。
+
+已有改动已先提交为`06b569a`（动作映射、B0工具和文献记录）；本节多卡实现为随后
+新增改动，尚未自动提交。操作命令与目录说明维护在`scripts/B0_UNATTENDED.md`。
 
 ### 动作映射 v2 修复（2026-11-10）
 

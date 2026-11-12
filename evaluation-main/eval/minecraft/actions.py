@@ -2,7 +2,7 @@
 from eval.utils import parse_keyboard, parse_output
 
 
-def parse_minecraft_output(output, action_mapping='legacy'):
+def parse_minecraft_output(output, action_mapping='v2'):
     if action_mapping not in ('legacy', 'v2'):
         raise ValueError('unknown action_mapping')
     # The shared parser silently zeroes malformed mouse fields. Validate first.

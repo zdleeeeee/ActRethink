@@ -52,6 +52,7 @@ class Tests(unittest.TestCase):
             self.assertEqual(suite.manifest['planned_episodes'],90)
             self.assertEqual(len(suite.manifest['tasks']),30)
             self.assertEqual(suite.manifest['seeds'],[0,1,2])
+            self.assertEqual(suite.manifest['action_mapping'],'v2')
             self.assertTrue((Path(tmp)/'task_selection.json').exists())
 
     def test_v2_manifest_is_frozen_and_cannot_resume_as_legacy(self):
@@ -63,7 +64,8 @@ class Tests(unittest.TestCase):
                 action_mapping='v2')
             suite=mod.Suite(args)
             self.assertEqual(suite.manifest['action_mapping'],'v2')
-            args.action_mapping='legacy'
+            manifest=Path(tmp)/'suite_manifest.json'
+            legacy=json.loads(manifest.read_text());legacy.pop('action_mapping');manifest.write_text(json.dumps(legacy))
             with self.assertRaisesRegex(ValueError,'action mapping'):
                 mod.Suite(args)
 
@@ -76,7 +78,7 @@ class Tests(unittest.TestCase):
             suite.wait_resources=Mock();suite.start_service=Mock();suite.update=Mock();suite.shutdown=Mock()
             def child(command,**kwargs):
                 self.assertIn('--direct-output',command)
-                self.assertEqual(command[command.index('--action-mapping')+1],'v2')
+                self.assertNotIn('--action-mapping',command)
                 self.assertEqual(Path(command[command.index('--output-dir')+1]),dest)
                 (dest/'report.json').write_text(json.dumps({'aborted':False}))
                 return Mock(returncode=0,poll=Mock(return_value=0))
@@ -85,6 +87,122 @@ class Tests(unittest.TestCase):
             collection=json.loads((dest/'collection.json').read_text())
             self.assertEqual(collection['batch_dir'],str(dest))
             self.assertFalse((dest/'batch').exists())
+
+    def test_disconnected_episode_is_archived_and_retried_once(self):
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp); episode=dest/'seed_0/repeat_000';episode.mkdir(parents=True)
+            error={'status':'failed','error':'Model API request failed: Connection refused'}
+            (episode/'report.json').write_text(json.dumps(error))
+            (episode/'execution.jsonl').write_text('original evidence')
+            row={'seed':0,'repeat':0,'runtime_status':'failed','reason':'error',
+                 'report':str(episode/'report.json')}
+            (dest/'episodes.jsonl').write_text(json.dumps(row)+'\n')
+            suite=mod.Suite.__new__(mod.Suite);suite.shutdown=Mock();suite.update=Mock()
+            self.assertTrue(suite.retry_disconnected_episodes(dest))
+            self.assertFalse(episode.exists())
+            self.assertEqual((dest/'episodes.jsonl').read_text(),'')
+            archived=list((dest/'failed_attempts').glob('*/episode/execution.jsonl'))
+            self.assertEqual(len(archived),1)
+            self.assertEqual(archived[0].read_text(),'original evidence')
+            episode.mkdir(parents=True);(episode/'report.json').write_text(json.dumps(error))
+            (dest/'episodes.jsonl').write_text(json.dumps(row)+'\n')
+            self.assertFalse(suite.retry_disconnected_episodes(dest))
+            self.assertTrue(episode.exists())
+            self.assertTrue((dest/'episodes.jsonl').read_text().strip())
+
+    def test_task_failure_and_timeout_are_not_retried(self):
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp);episode=dest/'seed_0/repeat_000';episode.mkdir(parents=True)
+            (episode/'report.json').write_text(json.dumps({'status':'completed','error':'Connection refused'}))
+            row={'seed':0,'repeat':0,'runtime_status':'completed','report':str(episode/'report.json')}
+            (dest/'episodes.jsonl').write_text(json.dumps(row)+'\n')
+            suite=mod.Suite.__new__(mod.Suite)
+            self.assertFalse(suite.retry_disconnected_episodes(dest))
+            self.assertTrue(episode.exists())
+
+    def test_service_port_probe_reuses_time_wait_but_rejects_listener(self):
+        import socket
+        mod=self.module()
+        # A real TCP close leaves the server port in TIME_WAIT on Linux.
+        with socket.socket() as listener:
+            listener.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+            listener.bind(('127.0.0.1',0));listener.listen()
+            port=listener.getsockname()[1]
+            with self.assertRaises(OSError):mod.check_service_port(port)
+            with socket.create_connection(('127.0.0.1',port)) as client:
+                connection,_=listener.accept()
+                connection.close()
+                self.assertEqual(client.recv(1),b'')
+        mod.check_service_port(port)
+
+    def test_suite_freezes_prompt_and_rejects_snapshot_tampering(self):
+        from types import SimpleNamespace
+        import hashlib
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            args=SimpleNamespace(run_dir=Path(tmp),actor_model='actor',judge_model='judge',
+                difficulty='simple',tasks_file=ROOT/'scripts/b0_simple30.json',seeds=[0],repeats=1)
+            suite=mod.Suite(args)
+            snapshot=Path(suite.env['MINECRAFT_SYSTEM_PROMPT_FILE'])
+            self.assertEqual(snapshot.parent,Path(tmp))
+            self.assertEqual(suite.manifest['system_prompt_sha256'],hashlib.sha256(snapshot.read_bytes()).hexdigest())
+            snapshot.write_text('changed')
+            with self.assertRaisesRegex(ValueError,'prompt snapshot'):mod.Suite(args)
+
+    def test_collection_recovers_connection_error_without_duplicate_seed(self):
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp);suite=mod.Suite.__new__(mod.Suite)
+            suite.manifest={'output_layout_version':2,'seeds':[0],'repeats':1}
+            suite.shutdown=Mock();suite.update=Mock();attempts=[]
+            def once(task):
+                attempts.append(1)
+                episode=dest/'seed_0/repeat_000';episode.mkdir(parents=True)
+                failed=len(attempts)==1
+                value={'status':'failed' if failed else 'completed'}
+                if failed:value['error']='Model API request failed: Connection refused'
+                (episode/'report.json').write_text(json.dumps(value))
+                row={'seed':0,'repeat':0,'runtime_status':value['status'],'reason':'error' if failed else 'game_budget_exhausted'}
+                with (dest/'episodes.jsonl').open('a') as log:log.write(json.dumps(row)+'\n')
+                return {'returncode':1 if failed else 0,'batch_dir':str(dest),'status':'collection_error' if failed else 'collected'}
+            suite._collect_once=once
+            suite.collect({'destination':str(dest),'key':'simple/use_shield'})
+            self.assertEqual(len(attempts),2)
+            record=json.loads((dest/'collection.json').read_text())
+            self.assertEqual(record['status'],'collected')
+            self.assertEqual(record['attempted_episodes'],1)
+            self.assertEqual(record['infrastructure_retry_pairs'],['seed_0_repeat_000'])
+            self.assertEqual(len((dest/'episodes.jsonl').read_text().splitlines()),1)
+
+    def test_interrupted_archive_transaction_is_reconciled(self):
+        mod=self.module()
+        for already_moved in (False,True):
+            with self.subTest(already_moved=already_moved), tempfile.TemporaryDirectory() as tmp:
+                dest=Path(tmp);episode=dest/'seed_0/repeat_000';episode.mkdir(parents=True)
+                value={'status':'failed','error':'Model API request failed: Connection refused'}
+                (episode/'report.json').write_text(json.dumps(value))
+                row={'seed':0,'repeat':0,'runtime_status':'failed'}
+                (dest/'episodes.jsonl').write_text(json.dumps(row)+'\n')
+                archive=dest/'failed_attempts/seed_0_repeat_000';archive.mkdir(parents=True)
+                if already_moved:
+                    (archive/'episode_record.json').write_text(json.dumps(row))
+                    episode.rename(archive/'episode')
+                suite=mod.Suite.__new__(mod.Suite);suite.shutdown=Mock();suite.update=Mock()
+                self.assertTrue(suite.retry_disconnected_episodes(dest))
+                self.assertFalse(episode.exists())
+                self.assertEqual((dest/'episodes.jsonl').read_text(),'')
+                self.assertTrue((archive/'episode/report.json').exists())
+
+    def test_legacy_prompt_guard_cannot_be_bypassed_by_environment(self):
+        mod=self.module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'suite_manifest.json').write_text('{}')
+            suite=mod.Suite.__new__(mod.Suite);suite.root=root;suite.manifest={}
+            suite.env={'MINECRAFT_SYSTEM_PROMPT_FILE':'arbitrary.txt'}
+            with self.assertRaisesRegex(RuntimeError,'no frozen system prompt'):
+                suite._collect_once({'destination':str(root)})
 
     def module(self):
         spec = importlib.util.spec_from_file_location('suite', ROOT / 'scripts/run_b0_suite.py')

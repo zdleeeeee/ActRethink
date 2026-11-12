@@ -31,13 +31,13 @@ class Tests(unittest.TestCase):
             self.assertIn('--reasoning', plan['tasks'][0]['command'])
             self.assertFalse(out.exists())
 
-    def test_v2_dry_run_passes_version_to_batch(self):
-        result = self.run_launcher('--dry-run', '--action-mapping', 'v2')
+    def test_default_is_v2_without_mapping_cli(self):
+        result = self.run_launcher('--dry-run')
         self.assertEqual(result.returncode, 0, result.stderr)
         plan = json.loads(result.stdout)
         self.assertEqual(plan['action_mapping'], 'v2')
         command = plan['tasks'][0]['command']
-        self.assertEqual(command[command.index('--action-mapping')+1], 'v2')
+        self.assertNotIn('--action-mapping', command)
 
     def test_missing_rubric_rejected_before_output_creation(self):
         with tempfile.TemporaryDirectory() as tmp:
