@@ -1,5 +1,21 @@
 # Stage 01：B0 的 MCU 评测接入、后台运行与推理优化
 
+## 2026-11-12 22:35：第00任务seed0补测已排队
+
+用户要求补测collect_dirt seed0并保存在对应位置。仅1任务×1seed×1次，正式60游戏秒/
+600墙钟秒/300初始化秒，另video300；任务、system prompt、rubric哈希与旧八卡批次一致。
+使用修复后的服务/录像/本地落盘，不改旧目标策略或动作v2，不覆盖旧seed0及原汇总。
+
+本地：`/mnt/cfm_nvme_20261105/actrethink-user/b0_retest_000_seed0_20261112_223552`。
+归档：`/public1/zed/ar/b0/simple30_8gpu_20261110_235700/simple/000_collect_dirt/retests/seed_0_20261112_223552`。
+独立tmux：`b0-retest-000-s0-20261112_223552`；suite PID3562275。启动验证planned_episodes=1，
+当前waiting_for_gpu：8卡均有外部genesis_particle_video进程各约4GB，不与之抢卡。
+空闲后自动采集、关闭actor、启动judge评分、释放服务；launch.py再核对report、video_saved、
+记录帧数=解码帧数且至少1200、恰好1条rated，写retest_verification后有界归档。
+当前仅验证后台排队成功，尚无新的模型/录像/评分结果；失败证据也会保留并归档。
+旧批次根汇总继续代表旧运行，不把这次补测静默合并为旧结果。
+
+
 ## 2026-11-12：带练修复第3步——本地运行、独立归档与中断补记
 
 根因已由旧八卡审计确认：NFS不响应时，输出、状态标记扫描、STOP与服务日志都可能阻塞，

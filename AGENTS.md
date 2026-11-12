@@ -1,5 +1,16 @@
 # ActRethink：项目交接与工作约定
 
+2026-11-12 22:35用户授权第00 collect_dirt seed0单局补测，tmux
+b0-retest-000-s0-20261112_223552已启动，suite PID3562275。当前验证为waiting_for_gpu，
+8卡均有外部genesis_particle_video进程各约3976MiB；未启动actor，不抢占/终止其他任务。
+本地run=/mnt/cfm_nvme_20261105/actrethink-user/b0_retest_000_seed0_20261112_223552，
+完成采集＋评分后归档至旧批次simple/000_collect_dirt/retests/seed_0_20261112_223552。
+原run=/public1/zed/ar/b0/simple30_8gpu_20261110_235700；原seed0文件和原汇总未改。
+旧任务/prompt/rubric哈希与当前一致，预算60/600/300＋video300，计划仅1局。
+后台launch.py会写retest_verification.json核对录像帧数和rated，再有界归档；本次只验收排队，
+不能宣称真实闭环通过。后续查本地status.json/supervisor.log，断开SSH不影响tmux。
+
+
 2026-11-12带练修复第3步已实施：suite要求本地run-dir，可选archive-dir在服务/GPU释放后
 独立有界复制，保留本地证据；归档继承锁，卡住时禁止重叠复制或续采集。NVMe独立目录
 /mnt/cfm_nvme_20261105/actrethink-user已创建，未启动新GPU测试或修改旧结果。
@@ -30,9 +41,11 @@ finish_reason使用相同集合。新增2项CPU停止符/生成路径回归及�
 
 
 2026-11-12研究建议：已阅读用户新增stage-01-paper-reading-2.md并核对五篇原文/作者网页。
-文献计划第11节新增建议稿：TaskFrame升为直接近邻，P2P作快控制可行性分支，3A-VLA作训练抽象参考，
-DashVMC/1.3M DOOM不安排主线复现。候选问题聚焦可执行目标的维持/切换/修订，先验收正确原子目标
-能否执行及额外帮助的闭环价值；尚未选定算法、未替换S1、未修改thought策略或后台实验。
+文献计划已合并压缩，现以用户澄清的“保持原任务、按证据修订执行策略”为定位：S1可自主执行较完整片段，
+S2诊断路线、操作或知识问题，不每秒下发原子目标。TaskFrame每任务规划一次，约1秒是控制器历史窗口。
+首版agent设计见该文第5节：原目标/focus/策略分离、异步S2快照、最多一个在途请求、版本和episode隔离；
+先固定周期与同协议无S2对照。该设计尚未实现，不改旧runner的thought策略或后台实验。
+P2P仅作控制能力分支，3A-VLA作训练抽象参考；DashVMC/1.3M DOOM不安排主线复现。
 若选执行偏离/失败恢复，须精读DoReMi等直接近邻，不能把TaskFrame的局限直接当新颖性证明。
 
 
