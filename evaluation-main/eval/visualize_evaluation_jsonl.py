@@ -114,6 +114,9 @@ def build_text_lines(data):
     lines = [f'Step {step} | inference {timing} | decision from this screenshot',
              f"Instruction: {data.get('instruction','')}",
              f"Thought: {data.get('thought') or '(no thought emitted)'}"]
+    if data.get('time_mode') == 'realtime':
+        lines.append(f"Decision diagnostic (not real-time playback) | observation tick {data.get('observation_tick')} | "
+                     f"execution ticks {data.get('execution_start_tick')}..{data.get('execution_end_tick')}")
     if 'parsed_action' in data:
         lines.append(f"Parsed: {data['parsed_action']}")
     if 'executed_action' in data:

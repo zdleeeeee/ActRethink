@@ -1,0 +1,210 @@
+"""Single-owner, wall-clock-paced Minecraft control with pipelined inference."""
+import base64
+from collections import deque
+from datetime import datetime, timezone
+import json
+import queue
+import threading
+import time
+
+from env.const_var import EMPTY_ACTION, NUM_CHUNK
+from eval.minecraft.actions import parse_minecraft_output
+
+
+def run_realtime_loop(env, client, args, output_dir, template, instruction,
+                      evaluator, summary, state, emit, encode_frame):
+    """Execute the previous chunk while inferring the latest observation.
+
+    Only this thread touches the environment, evaluator and logs. A completed
+    result waits behind the current chunk; there is never an inference backlog.
+    """
+    period = .05
+    origin = deadline = time.monotonic()
+    ticks = covered = overlap = overruns = invalid = 0
+    pending = None
+    active = None
+    actions = deque()
+    latencies, ages = [], []
+    mcu = getattr(args, 'evaluation_mode', 'native') == 'mcu'
+    summary.update(time_mode='realtime', session_reusable=True)
+
+    def submit():
+        frame = state['image'].copy()
+        index = summary['steps']
+        record = {'step': index + 1, 'observation_index': index,
+                  'observation_tick': ticks, 'observation_monotonic': time.monotonic(),
+                  'timestamp': datetime.now(timezone.utc).isoformat(),
+                  'instruction': instruction, 'raw_output': None, 'thought': '',
+                  'parsed_action': None, 'executed_action': None,
+                  'frame': f'frames/{index:06d}.jpg', 'time_mode': 'realtime'}
+        messages_system = template.replace('<instruction>', instruction)
+        result = queue.Queue(maxsize=1)
+
+        def infer():
+            try:
+                encoded = encode_frame(frame)
+                (output_dir / record['frame']).write_bytes(base64.b64decode(encoded))
+                record['request_started_monotonic'] = time.monotonic()
+                messages = [{'role': 'system', 'content': messages_system},
+                            {'role': 'user', 'content': [
+                                {'type': 'image_url', 'image_url': f'data:image/jpeg;base64,{encoded}'}]}]
+                record['raw_output'] = client.complete(messages)
+            except BaseException as exc:
+                record.update(error=str(exc) or type(exc).__name__, error_phase='http')
+            finally:
+                record['response_monotonic'] = time.monotonic()
+                record['inference_seconds'] = (record['response_monotonic'] -
+                                               record['observation_monotonic'])
+                result.put(record)
+
+        worker = threading.Thread(target=infer, daemon=True, name='minecraft-inference')
+        worker.start()
+        emit({'event': 'inference_submitted', 'observation_index': index,
+              'observation_tick': ticks, 'observation_monotonic': record['observation_monotonic'],
+              'instruction': instruction, 'system': messages_system})
+        return worker, result, index
+
+    def finish_active():
+        nonlocal active
+        if active is not None:
+            if 'execution_start_monotonic' not in active:
+                active['execution_status'] = 'not_executed'
+                emit(active)
+                active = None
+                return
+            active['execution_end_tick'] = ticks
+            active.setdefault('execution_status', 'executed' if active.get('adapter', {}).get('executed_ticks') == 4
+                              else 'partially_executed')
+            active['execution_end_monotonic'] = time.monotonic()
+            active['execution_seconds'] = (active['execution_end_monotonic'] -
+                                            active['execution_start_monotonic'])
+            emit(active)
+            active = None
+
+    with (output_dir / 'ticks.jsonl').open('w', encoding='utf-8', buffering=1) as tick_log:
+        try:
+            pending = submit()
+            while True:
+                if evaluator and evaluator.check_wall()['status'] != 'running':
+                    summary['stop_reason'] = 'wall_timeout'
+                    break
+                if not actions:
+                    finish_active()
+                    if args.max_steps and summary['steps'] >= args.max_steps:
+                        summary['stop_reason'] = 'max_steps'
+                        break
+                    if invalid >= 3:
+                        summary['stop_reason'] = 'consecutive_invalid_outputs'
+                        break
+                    if pending is not None and not pending[1].empty():
+                        active = pending[1].get_nowait()
+                        pending = None
+                        if active.get('error_phase') == 'http':
+                            summary['session_reusable'] = False
+                            active['execution_status'] = 'not_executed'
+                            emit(active)
+                            active = None
+                            raise RuntimeError('realtime model request failed; inspect execution.jsonl')
+                        thought = ''
+                        try:
+                            thought, parsed = parse_minecraft_output(
+                                active['raw_output'], getattr(args, 'action_mapping', 'v2'))
+                            active.update(thought=thought, parsed_action=parsed)
+                            actions.extend(env.prepare_actions(parsed))
+                            invalid = 0
+                            fallback = False
+                        except (ValueError, TypeError, IndexError, OverflowError) as exc:
+                            active.update(error=str(exc), error_phase='parse_or_validate', fallback='empty_action')
+                            parsed = [EMPTY_ACTION] * NUM_CHUNK
+                            actions.extend(env.prepare_actions(parsed))
+                            thought = ''
+                            invalid += 1
+                            fallback = True
+                        active.update(executed_action=parsed, executed_action_observation_index=active['observation_index'],
+                                      execution_start_tick=ticks + 1, execution_start_monotonic=time.monotonic(),
+                                      reward=0., adapter={'executed_ticks': 0, 'time_mode': 'realtime',
+                                                          'action_mapping': getattr(env, 'action_mapping', 'v2'),
+                                                          'simulated_seconds': 0., 'tick_actions': []})
+                        summary['steps'] += 1
+                        summary['fallback_actions' if fallback else 'valid_actions'] += 1
+                        print(f"Step {summary['steps']}: realtime, thought={thought!r}, fallback={fallback}", flush=True)
+                        latencies.append(active['inference_seconds'])
+                        ages.append(time.monotonic() - active['observation_monotonic'])
+                        if args.reasoning and thought:
+                            instruction = thought
+                        # Pipeline the next request BEFORE executing this chunk.
+                        if invalid < 3 and (not args.max_steps or summary['steps'] < args.max_steps):
+                            pending = submit()
+
+                model_action = bool(actions)
+                # Empty-action conversion preserves the currently selected slot.
+                prepared = actions.popleft() if model_action else env.prepare_actions([EMPTY_ACTION] * NUM_CHUNK)[0]
+                tick_started = time.monotonic()
+                if pending is not None and pending[1].empty() and model_action:
+                    overlap += 1
+                try:
+                    state['image'], reward, terminated, truncated, info = env.step_tick(prepared)
+                except BaseException as exc:
+                    if active is not None:
+                        active.update(execution_status='not_confirmed', error_phase='environment',
+                                      error=str(exc) or type(exc).__name__)
+                    emit({'event': 'tick_error', 'tick': ticks + 1, 'error': str(exc) or type(exc).__name__})
+                    raise
+                ticks += 1
+                covered += int(model_action)
+                evaluation = (evaluator.update(info, 1, terminated=terminated, truncated=truncated)
+                              if evaluator else None)
+                tick_record = {'tick': ticks, 'monotonic': tick_started,
+                               'observation_index': active['observation_index'] if model_action else None,
+                               'source': 'model' if model_action else 'idle',
+                               'action': info['adapter']['tick_actions'][0],
+                               'reward': float(reward), 'terminated': bool(terminated), 'truncated': bool(truncated)}
+                tick_log.write(json.dumps(tick_record, ensure_ascii=False) + '\n')
+                if active is not None:
+                    active.update(reward=active['reward'] + float(reward), terminated=bool(terminated), truncated=bool(truncated))
+                    active['adapter']['executed_ticks'] += 1
+                    active['adapter']['simulated_seconds'] = active['adapter']['executed_ticks'] / 20.
+                    active['adapter']['tick_actions'].extend(info['adapter']['tick_actions'])
+                    if evaluation:
+                        active['rollout' if mcu else 'evaluation'] = evaluation
+                # A completed tick occupies its 50ms slot, including the last tick.
+                deadline += period
+                now = time.monotonic()
+                if now > deadline:
+                    overruns += 1
+                    deadline = now
+                else:
+                    time.sleep(deadline - now)
+                if evaluation and evaluation['status'] != 'running':
+                    summary['stop_reason'] = evaluation['reason']
+                    break
+                if terminated or truncated:
+                    summary['stop_reason'] = 'environment_terminated' if terminated else 'environment_truncated'
+                    break
+        finally:
+            finish_active()
+            if pending is not None:
+                # HTTP abandonment is NOT server cancellation. The batch must
+                # restart the actor before any subsequent episode if still busy.
+                pending[0].join(timeout=0)
+                summary['session_reusable'] &= not pending[0].is_alive()
+                if not pending[1].empty():
+                    discarded = pending[1].get_nowait()
+                    discarded['execution_status'] = 'discarded_on_stop'
+                    if discarded.get('error_phase') == 'http':
+                        summary['session_reusable'] = False
+                    emit(discarded)
+                else:
+                    emit({'event': 'inference_abandoned', 'observation_index': pending[2]})
+            elapsed = time.monotonic() - origin
+            import numpy as np
+            summary['realtime'] = {
+                'ticks': ticks, 'game_seconds': ticks / 20., 'control_wall_seconds': elapsed,
+                'ticks_per_second': ticks / elapsed if elapsed else 0.,
+                'game_wall_ratio': ticks / 20. / elapsed if elapsed else 0.,
+                'model_ticks': covered, 'idle_ticks': ticks - covered,
+                'action_coverage': covered / ticks if ticks else 0.,
+                'inference_overlap_ticks': overlap, 'inference_overlap_seconds': overlap / 20.,
+                'tick_overruns': overruns, 'idle_policy': 'release',
+                'inference_seconds': {f'p{p}': float(np.percentile(latencies, p)) for p in (50, 95)} if latencies else {},
+                'observation_to_execution_seconds': {f'p{p}': float(np.percentile(ages, p)) for p in (50, 95)} if ages else {}}

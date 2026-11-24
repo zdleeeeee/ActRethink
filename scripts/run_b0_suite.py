@@ -143,6 +143,8 @@ class Suite:
         manifest_path = self.root / 'suite_manifest.json'
         if manifest_path.exists():
             self.manifest = json.loads(manifest_path.read_text())
+            if self.manifest.get('time_mode','synchronous') != getattr(args,'time_mode','synchronous'):
+                raise ValueError('resume time mode differs from frozen suite manifest')
             from b0_storage import require_local_directory
             for task in self.manifest['tasks']:
                 destination=Path(os.path.abspath(task['destination']))
@@ -204,6 +206,7 @@ class Suite:
                 'judge_quality': 'exploratory: game-trained checkpoint, not calibrated GPT-4o',
                 'tasks': tasks}
             self.manifest['action_mapping'] = 'v2'
+            self.manifest['time_mode'] = getattr(args,'time_mode','synchronous')
             snapshot = self.root / 'minecraft_system_prompt.txt'
             shutil.copy2(ROOT / 'evaluation-main/eval/system_prompts/Minecraft.txt', snapshot)
             self.manifest['system_prompt_sha256'] = hashlib.sha256(snapshot.read_bytes()).hexdigest()
@@ -450,7 +453,9 @@ class Suite:
         self.start_service('actor')
         self.update('collecting', task=task['key'])
         command = ['bash', str(ROOT / 'scripts/mcu_python.sh'),
+            # An old manifest without this field always uses the paused protocol.
             str(ROOT / 'evaluation-main/eval/minecraft/run_batch.py'), '--task-config', str(dest / 'task.yaml'),
+            '--time-mode', self.manifest.get('time_mode','synchronous'),
             '--evaluation-mode', 'mcu', '--seeds', *map(str,self.manifest.get('seeds',[0])),
             '--repeats', str(self.manifest.get('repeats',1)), '--max-steps', '0',
             '--reasoning', '--game-timeout', str(self.manifest.get('game_seconds',60)),
@@ -589,6 +594,7 @@ class Suite:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--time-mode',choices=['realtime','synchronous'],default='realtime')
     parser.add_argument('--run-dir', type=Path, required=True, help='Local disk runtime directory; NFS is rejected')
     parser.add_argument('--archive-dir',type=Path,help='Optional archive destination, copied after services stop')
     parser.add_argument('--archive-timeout',type=float,default=300.,help='Bounded archive deadline; local files are always retained')

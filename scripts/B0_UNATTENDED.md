@@ -1,5 +1,9 @@
 # 全量 B0 后台任务交接
 
+2026-11-23 realtime 更新：新suite默认 `--time-mode realtime`；暂停对照显式传
+`--time-mode synchronous`。旧manifest缺字段按synchronous解释，恢复旧任务时必须显式选择该模式，
+禁止跨模式续采集。时间协议、日志与短验收见 [B0_RUNNING.md](B0_RUNNING.md)。
+CPU验收不代表真实GPU闭环已通过。
 
 2026-11-12：新版suite要求`--run-dir`位于本地磁盘，拒绝NFS；可用`--archive-dir`
 指定网络盘归档。运行中所有日志、标记、视频、STOP和锁都在本地目录，采集/评分结束并

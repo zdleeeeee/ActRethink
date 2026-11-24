@@ -191,7 +191,7 @@ World model保留三种可独立检验的用途：**信息补全、延迟补偿�
 
 ## 实时实验的最小协议
 
-现有Minecraft `run_eval.py`仍是截图→推理→step的暂停闭环。新协议要求S1／GPT／world model计算期间环境继续推进；暂停版仅用于接口和能力诊断。
+2026-11-23工程更新：现有Minecraft单模型runner已接入realtime流水线，环境逐tick推进、当前动作与下一次推理重叠，默认空档释放按键；暂停版通过`--time-mode synchronous`保留。CPU模拟验证与真实验收边界见[scripts/B0_RUNNING.md](../scripts/B0_RUNNING.md)。stage4／GPT／world model尚未接入，真实Minecraft与模型闭环仍待验收。
 
 - 环境由唯一控制线程按20Hz推进；先核对stage4动作块的时长和解析协议，再按tick执行。S1串行单请求，从最新可用画面发起推理，不积压旧请求；记录生成动作与实际执行tick的对应关系。
 - 动作块耗尽后的默认行为先在短验收中确定并冻结。释放按键与有限时长延续可能显著影响挖掘等长按任务，需诊断后选共同配置；相机／滚轮增量不能无界重复。旧v2或stage3测试通过不代表stage4动作覆盖已达标。

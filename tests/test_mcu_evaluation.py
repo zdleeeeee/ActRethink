@@ -38,9 +38,7 @@ class Tests(unittest.TestCase):
 
     def test_rollout_mcu_mode_ignores_native_success(self):
         from eval.minecraft.run_eval import run_episode
-        from test_scored_episode import ScoredEnv
-        from test_minecraft_eval import Client, ACTION
-        from test_fixed_task import RULES
+        from minecraft_fixtures import ScoredEnv, Client, ACTION, RULES
         events = []
         args = SimpleNamespace(max_steps=2, reasoning=True, evaluation_mode='mcu',
                                game_timeout=1., wall_timeout=10.)

@@ -26,6 +26,8 @@ def describe_plan(args):
     manifest_path = args.run_dir / 'suite_manifest.json'
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text())
+        if manifest.get('time_mode','synchronous') != getattr(args,'time_mode','synchronous'):
+            raise ValueError('resume time mode differs from frozen manifest')
         for key in ('seeds','repeats'):
             requested = getattr(args,key,None)
             recorded = manifest.get(key,'legacy' if key=='action_mapping' else None)
@@ -54,7 +56,8 @@ def describe_plan(args):
         dict(gpu='auto',actor_port=18002,judge_port=18003)]
     return dict(run_dir=str(args.run_dir.resolve()),tasks=[task['key'] for task in tasks],
                 seeds=seeds,repeats=repeats,planned_episodes=len(tasks)*len(seeds)*repeats,
-                action_mapping=mapping,workers=workers,collect_only=args.collect_only,
+                action_mapping=mapping,time_mode=getattr(args,'time_mode','synchronous'),
+                workers=workers,collect_only=args.collect_only,
                 scheduling='dynamic task queue; seeds within each task are serial')
 
 

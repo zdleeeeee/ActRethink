@@ -1,4 +1,4 @@
-"""Synchronous, tick-driven MineStudio adapter (no Windows dependencies)."""
+"""Tick-driven MineStudio adapter with chunk and single-tick execution."""
 from pathlib import Path
 import math
 import numpy as np
@@ -185,6 +185,27 @@ class MinecraftEnvAdapter:
     def validate_actions(self, actions):
         """Validate a whole parsed chunk without advancing simulation or slot state."""
         self._convert(actions)
+
+    def prepare_actions(self, actions):
+        """Convert a complete chunk without advancing the simulator or hotbar."""
+        return self._convert(actions)
+
+    def step_tick(self, prepared, *, time_mode='realtime'):
+        """Execute exactly one prevalidated tick; called only by the env owner."""
+        if not self.ready or self.closed:
+            raise RuntimeError('reset is required before step')
+        action, slot = prepared
+        obs, reward, terminated, truncated, info = self.sim.step(action)
+        self.hotbar_slot = slot
+        if terminated or truncated:
+            self.ready = False
+        info = dict(info)
+        info['adapter'] = {'executed_ticks': 1, 'simulated_seconds': .05,
+                           'degrees_per_pixel': self.degrees_per_pixel,
+                           'time_mode': time_mode, 'action_mapping': self.action_mapping,
+                           'tick_actions': [{k: v.tolist() if isinstance(v, np.ndarray) else v
+                                             for k, v in action.items()}]}
+        return obs['image'].copy(), float(reward), terminated, truncated, info
 
     def step(self, actions, thought=None):
         if not self.ready or self.closed:

@@ -10,29 +10,9 @@ import cv2
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'evaluation-main'))
 from eval.minecraft.run_eval import encode_rgb_frame, run_episode
-from env.minecraft.minecraft_env import MinecraftEnvAdapter
 
-ACTION = '<|action_start|>0 0 0' + '<|action_sep|>W'*6 + '<|action_end|>'
-class Env:
-    def __init__(self, events, done=False, fail=False):
-        self.events=events; self.done=done; self.fail=fail; self.closed=False
-        self.validator=MinecraftEnvAdapter(simulator=SimpleNamespace(noop_action=lambda:{}), action_mapping="legacy")
-    def reset(self, task):
-        self.events.append('env.reset'); return np.full((8,8,3),[255,0,0],np.uint8),{}
-    def validate_actions(self, actions): self.validator.validate_actions(actions)
-    def step(self, action, thought=None):
-        self.events.append('step')
-        if self.fail: raise RuntimeError('step failed')
-        return np.zeros((8,8,3),np.uint8),0.,self.done,False,{'adapter':{'executed_ticks':4}}
-    def close(self): self.closed=True
-class Client:
-    def __init__(self, events, replies): self.events=events; self.replies=iter(replies); self.messages=[]
-    def reset(self): self.events.append('client.reset')
-    def complete(self, messages):
-        self.events.append('complete'); self.messages.append(messages)
-        value=next(self.replies)
-        if isinstance(value,BaseException): raise value
-        return value
+from minecraft_fixtures import ACTION, Env, Client
+
 class Tests(unittest.TestCase):
     def args(self, **kw): return SimpleNamespace(max_steps=kw.get('max_steps',2),reasoning=kw.get('reasoning',True), action_mapping=kw.get('action_mapping','legacy'))
     def test_main_uses_frozen_prompt_in_episode_configuration(self):

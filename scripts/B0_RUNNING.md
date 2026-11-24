@@ -1,5 +1,40 @@
 # B0：MCU 任务与完整视频评测
 
+## Realtime 时间协议（2026-11-23）
+
+新运行默认 `--time-mode realtime`，单局、batch、run_b0、suite 均支持；
+暂停版对照需显式 `--time-mode synchronous`。旧配置缺少此字段视为 synchronous，
+不能跨模式 resume，也不要把新实时结果并入旧暂停批次。
+
+环境由唯一线程按20Hz逐tick推进；执行当前200ms动作块时，后台根据最新截图推理下一块。
+提前返回的结果等当前块结束后应用；回复较慢时释放按键、相机和滚轮归零，世界继续推进，
+不延续上一块鼠标增量。保留当前快捷栏。最多一个请求在途，不积压动作。
+模型、历史与原 thought 更新目标策略保持原样；本次没有接入 stage4 或 GPT。
+
+`execution.jsonl` 记录观察、请求与执行时间/tick；`ticks.jsonl` 逐tick记录实际动作和
+model/idle来源；`report.json` 的 realtime 字段记录实际tick/s、空档、动作覆盖、重叠tick和延迟。
+`inference_overlap_seconds` 按重叠tick数/20统计，是游戏时间；真实墙钟用各请求和执行时间戳计算。
+原始视频覆盖推理等待期间的环境推进，可能包含初始化；标注视频仍是逐决策阅读版，不是实时回放。
+若单tick耗时超过50ms，记录overrun，不快速补跑；未达到19 ticks/s须如实报告。
+
+控制预算结束时不等HTTP返回；迟到回复不会执行。`session_reusable=false` 表示当前服务
+不能直接开始下一局，batch会停止；suite释放并重启自己管理的actor后继续未尝试seed。
+独立run_b0需按停止提示重启专用服务再resume。录像保存/校验期限与控制预算仍分开。
+
+真实短验收（先检查GPU、服务和STOP，使用新本地目录）：
+
+```bash
+MODEL_API_URL=http://127.0.0.1:8002/v1/chat/completions MODEL_TIMEOUT=600 \
+bash scripts/mcu_python.sh evaluation-main/eval/minecraft/run_batch.py \
+  --task-config tasks/minecraft/combat_zombie_fixed.yaml --seeds 0 --repeats 1 \
+  --time-mode realtime --evaluation-mode mcu --game-timeout 10 --wall-timeout 30 \
+  --output-dir /mnt/cfm_nvme_20261105/actrethink-user/realtime-smoke
+```
+
+验收检查等待期间游戏画面变化、model动作块与后续请求时间重叠、空档按键释放、
+录像帧数与初始化＋实际tick一致、平均控制吞吐至少19 ticks/s。
+当前只完成CPU模拟验收；真实Minecraft/模型/录像闭环仍待服务器验收。
+
 2026-11-12存储修复：后台suite使用本地`--run-dir`＋可选`--archive-dir`，操作见
 [B0_UNATTENDED.md](B0_UNATTENDED.md)。单次run_b0入口仍沿用显式输出路径，若直接调用它，
 也应指定本地`--run-dir`；本次NFS隔离与自动归档由suite入口负责。

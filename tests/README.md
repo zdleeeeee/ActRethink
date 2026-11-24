@@ -1,0 +1,30 @@
+# 测试入口
+
+从仓库根目录执行。主项目测试保留现有文件名，避免破坏单模块运行命令；
+共用的 `FakeSim`、`Env`、`Client`、`ScoredEnv` 与任务数据位于 `minecraft_fixtures.py`，
+测试模块之间不互相导入。
+
+| 文件组 | 用途 |
+| --- | --- |
+| `test_minecraft_*.py` | 动作映射、暂停／实时闭环、批次与录像 |
+| `test_fixed_task.py`、`test_scored_episode.py` | 原生评分、初始条件、预算及私有状态权限 |
+| `test_mcu_evaluation.py`、`test_vlm_judge.py` | MCU视频评分与judge生成停止符 |
+| `test_b0_*.py`、`test_output_layout.py` | 启动、suite、多卡、存储及结果恢复 |
+| `test_bf16_*.py` | 模型服务、HTTP接口、输入预处理与前缀缓存 |
+| `test_video_export.py` | 标注视频导出 |
+| `upstream/test_mcu_task_parser.py` | 外部MCU checkout补丁；缺少checkout或导入依赖时跳过 |
+
+Minecraft、批次和suite测试主要在Linux的mcu环境运行；模型服务测试需对应服务环境依赖。
+CPU替身测试不代表真实Minecraft、GPU模型或实时吞吐验收通过。
+
+```bash
+bash scripts/mcu_python.sh -m unittest discover -s tests -p 'test_minecraft_realtime.py'
+bash scripts/mcu_python.sh -m unittest discover -s tests -p 'test_minecraft_adapter.py'
+# 外部补丁测试可单独运行，也会被tests目录的unittest discovery发现。
+bash scripts/mcu_python.sh -m unittest discover -s tests/upstream
+```
+
+真实环境动作验收保留 `scripts/minecraft_adapter_smoke.py`。
+旧固定僵尸脚本移至 `scripts/diagnostics/minecraft_fixed_task_smoke.py`，仅验证原生评分，
+从根目录用 `bash scripts/mcu_python.sh scripts/diagnostics/minecraft_fixed_task_smoke.py --repeats 3`
+运行；不调用模型，不作为MCU质量评分或模型能力结果。

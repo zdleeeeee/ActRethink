@@ -8,21 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'evaluation-main'))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from test_fixed_task import RULES,INFO
-from test_minecraft_eval import Env,Client,ACTION
+from minecraft_fixtures import RULES, INFO, Client, ACTION, ScoredEnv
 from eval.minecraft.run_eval import run_episode
-class ScoredEnv(Env):
-    def __init__(self,events,success=True,invalid=False):
-        super().__init__(events);self.success=success;self.invalid=invalid
-    def reset(self,task):
-        image,_=super().reset(task);info=copy.deepcopy(INFO)
-        if self.invalid:info['health']=0
-        return image,info
-    def step(self,action,thought=None):
-        image,reward,term,trunc,meta=super().step(action,thought)
-        info=copy.deepcopy(INFO);info.update(meta)
-        if self.success:info['kill_entity']['zombie']+=1
-        return image,reward,term,trunc,info
 class Tests(unittest.TestCase):
     def run_test(self,env,client,rules=RULES,steps=5):
         with tempfile.TemporaryDirectory() as d:

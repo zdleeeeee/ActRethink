@@ -59,6 +59,7 @@ def logged_run(command, log_path, env):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--time-mode', choices=['realtime', 'synchronous'], default='realtime')
     parser.add_argument('--task-config', action='append', type=Path,
                         help='Repeat for custom YAML tasks; relative paths use repository root')
     parser.add_argument('--tasks', nargs='+', help='Original MCU task names, e.g. collect_dirt combat_zombies')
@@ -125,7 +126,7 @@ def main(argv=None):
         command = [sys.executable, str(ROOT / 'evaluation-main/eval/minecraft/run_batch.py'),
                    '--task-config', str(snapshot), '--output-dir', str(destination), '--direct-output',
                    '--seeds', *map(str, args.seeds), '--repeats', str(args.repeats),
-                   '--max-steps', '0', '--reasoning', '--evaluation-mode', 'mcu']
+                   '--max-steps', '0', '--reasoning', '--evaluation-mode', 'mcu', '--time-mode', args.time_mode]
         for name in ('wall_timeout', 'game_timeout', 'setup_timeout', 'video_timeout'):
             if getattr(args, name) is not None:
                 command += ['--' + name.replace('_', '-'), str(getattr(args, name))]
@@ -134,7 +135,9 @@ def main(argv=None):
                       'criteria_sha256': hashlib.sha256(criteria.read_bytes()).hexdigest(),
                       'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
                       'destination': str(destination), 'command': command})
-    plan = {'output_layout_version': 2, 'baseline': 'B0', 'evaluation_mode': 'mcu_video', 'time_protocol': 'synchronous step-driven',
+    plan = {'output_layout_version': 2, 'baseline': 'B0', 'evaluation_mode': 'mcu_video',
+            'time_mode': args.time_mode,
+            'time_protocol': 'realtime 20Hz' if args.time_mode == 'realtime' else 'synchronous step-driven',
             'difficulty': args.difficulty, 'collect_only': args.collect_only,
             'prompt_source': str(prompt_file), 'prompt_sha256': prompt_sha256,
             'output': str(run_root), 'api_url': args.api_url, 'model_path': args.model_path, 'seeds': args.seeds,
@@ -147,7 +150,14 @@ def main(argv=None):
         return 0
     if args.resume:
         manifest = run_root / 'manifest.json'
-        if not manifest.is_file() or json.loads(manifest.read_text()) != plan:
+        previous = json.loads(manifest.read_text()) if manifest.is_file() else None
+        if previous is not None and 'time_mode' not in previous:
+            previous['time_mode'] = 'synchronous'
+            for task in previous.get('tasks', []):
+                command = task['command']
+                position = command.index('--evaluation-mode') + 2
+                command[position:position] = ['--time-mode', 'synchronous']
+        if previous != plan:
             parser.error('resume requires an existing layout-v2 run with identical task, seed, repeat and budget configuration')
     elif run_root.exists():
         parser.error(f'run directory already exists; use a new directory or --resume: {run_root}')

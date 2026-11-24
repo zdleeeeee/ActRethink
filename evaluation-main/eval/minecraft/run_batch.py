@@ -103,6 +103,7 @@ def main(argv=None):
     import yaml
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task-config',type=Path,required=True)
+    parser.add_argument('--time-mode',choices=['realtime','synchronous'],default='realtime')
     parser.add_argument('--evaluation-mode',choices=['mcu','native'],default='mcu')
     parser.add_argument('--repeats',type=int,default=3)
     parser.add_argument('--seeds',type=int,nargs='+',default=[0])
@@ -143,10 +144,13 @@ def main(argv=None):
           'reasoning':args.reasoning,'max_steps':args.max_steps,
           'game_timeout':limits['game_seconds'],'evaluation_mode':args.evaluation_mode}
     meta['action_mapping'] = 'v2'
+    meta['time_mode'] = args.time_mode
     meta['video_timeout'] = args.video_timeout
     if (root/'batch_config.json').exists():
         if not args.resume: parser.error(f'output already contains a batch; use --resume: {root}')
-        if json.loads((root/'batch_config.json').read_text())!=meta:
+        previous_meta = json.loads((root/'batch_config.json').read_text())
+        previous_meta.setdefault('time_mode', 'synchronous')
+        if previous_meta!=meta:
             parser.error('resume configuration differs from the recorded batch')
         if (root/'episodes.jsonl').exists():
             rows=[json.loads(line) for line in (root/'episodes.jsonl').read_text().splitlines() if line.strip()]
@@ -173,6 +177,7 @@ def main(argv=None):
                     print(f'seed={seed} repeat={repeat}: recovered interrupted attempt; reset actor before continuing',flush=True)
                     break
                 command=[sys.executable,str(Path(__file__).with_name('run_eval.py')),
+                         '--time-mode',args.time_mode,
                          '--task-config',str(args.task_config.resolve()),'--seed',str(seed),
                          '--max-steps',str(args.max_steps),'--wall-timeout',str(wall),
                          '--evaluation-mode',args.evaluation_mode,
@@ -202,7 +207,7 @@ def main(argv=None):
                 rows.append(entry)
                 save_rows(root,rows)
                 print(f'seed={seed} repeat={repeat}: {status}, {entry["reason"]}',flush=True)
-                if status in ('error','invalid_initial_state') or watchdog['watchdog_reason'] is not None or entry['reason']=='wall_timeout' or report.get('status')!='completed':
+                if status in ('error','invalid_initial_state') or watchdog['watchdog_reason'] is not None or entry['reason']=='wall_timeout' or report.get('status')!='completed' or not report.get('session_reusable',True):
                     # A timed-out remote request may still compute. Do not launch
                     # another episode into the same server session automatically.
                     aborted=True;break

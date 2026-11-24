@@ -5,19 +5,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'evaluation-main'))
 from env.minecraft.minecraft_env import MinecraftEnvAdapter
 
-class FakeSim:
-    def __init__(self):
-        self.actions = []
-        self.callbacks = []
-    def noop_action(self):
-        return dict.fromkeys(['forward','back','left','right','jump','sneak','sprint','attack','use','inventory','drop','pickItem', *[f'hotbar.{i}' for i in range(1,10)]], 0) | {'camera': np.zeros(2)}
-    def reset(self):
-        return {'image': np.zeros((4, 8, 3), dtype=np.uint8)}, {}
-    def step(self, action):
-        self.actions.append(action)
-        return {'image': np.zeros((4,8,3), dtype=np.uint8)}, 1., False, False, {}
-    def close(self):
-        self.closed = True
+from minecraft_fixtures import FakeSim
 
 class AdapterTests(unittest.TestCase):
     def make(self):

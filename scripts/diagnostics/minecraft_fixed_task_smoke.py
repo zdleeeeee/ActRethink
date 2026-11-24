@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import yaml
 from PIL import Image
-root=Path(__file__).resolve().parents[1]
+root=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(root/'evaluation-main'))
 from env.minecraft.minecraft_env import MinecraftEnvAdapter
 from eval.minecraft.task_evaluation import TaskEvaluator

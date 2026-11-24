@@ -1,5 +1,16 @@
 # ActRethink：项目交接与工作约定
 
+2026-11-24目录整理：删除旧底层minecraft_smoke，保留adapter真实引擎验收；旧原生评分脚本
+移至scripts/diagnostics/minecraft_fixed_task_smoke.py，MCU补丁测试移至tests/upstream/。
+测试共用替身与数据统一在tests/minecraft_fixtures.py，不再从其他test模块导入。测试入口见tests/README.md。
+
+2026-11-23 realtime工程：Minecraft新CLI运行默认--time-mode realtime，环境唯一线程20Hz逐tick推进，
+当前四tick动作与下一次单请求推理重叠；动作耗尽释放按键，相机/滚轮归零，保留快捷栏。
+同步对照显式--time-mode synchronous；旧无字段配置按synchronous，禁止跨模式resume。
+新增ticks.jsonl与realtime报告；未完成HTTP时session_reusable=false，batch停止，suite重启actor后恢复剩余seed。
+不改变旧thought更新策略，不接入stage4/GPT/WM。CPU模拟已验流水线；真实Minecraft/模型/录像及19tick/s待验收。
+操作见scripts/B0_RUNNING.md。下方“只有同步协议”与Stage02的实现前状态为历史描述。
+
 2026-11-23研究定位澄清：核心是让通用反应模型与强大大模型有效协调，实现任务性能与成本的权衡。
 stage4＋GPT是当前实验载体；world model是候选辅助机制，收益待验证。此前已广泛搜集／筛选相关工作，
 当前判断高度贴近该目标的工作较少；PPA等仅有部分机制相关，目标与执行器仍有明显差异，勿默认称为直接近邻。
@@ -196,7 +207,7 @@ DPT-Agent 不纳入主线。DoReMi 仅对约束/detect 有有限参考；REFLECT
 | `qwen3.5-weihao-history_reasoning_1004/` | 用户提供的原优化服务与推理代码；理解原生思考、历史及输出协议的参考 |
 | `evaluation-main/eval/general_game/` | 原 general game client/runtime 流程，接入时复用了其 HTTP client 与解析器 |
 | `tasks/minecraft/` | 平台观察、战斗原型、固定僵尸任务 |
-| `scripts/minecraft_fixed_task_smoke.py` | **静态脚本动作**验证初始化和评分；不调用 stage3，也不生成模拟器视频 |
+| `scripts/diagnostics/minecraft_fixed_task_smoke.py` | **静态脚本动作**验证初始化和评分；不调用 stage3，也不生成模拟器视频 |
 | `tests/` | adapter、任务解析、闭环、评分、批次、BF16 服务和视频导出测试 |
 
 每局开始重置服务端；每轮客户端发送当前 system 和截图，历史由服务端管理。不要因请求包含 system 就假设没有历史，也不要将完整 HTTP prompt 与 KV cache 混为一谈。

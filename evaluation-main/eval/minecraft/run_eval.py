@@ -1,4 +1,4 @@
-"""Synchronous stage3/Minecraft loop. Run through scripts/mcu_python.sh."""
+"""Realtime or synchronous Minecraft loop. Run through scripts/mcu_python.sh."""
 import argparse
 import base64
 from datetime import datetime, timezone
@@ -55,7 +55,7 @@ def call_before_deadline(function, seconds, *args):
 
 
 def run_episode(env, client, args, output_dir, prompt_template, task, *, recorder=None):
-    """Own the environment lifecycle; each reply is executed in this same turn."""
+    """Own setup, the selected control loop, verified recording and teardown."""
     from PIL import Image
     output_dir = Path(output_dir)
     frames = output_dir / 'frames'
@@ -64,13 +64,15 @@ def run_episode(env, client, args, output_dir, prompt_template, task, *, recorde
     mode = 'Adaptive Thinking' if args.reasoning else 'Instant'
     template = prompt_template.replace('<thinking_mode>', mode)
     summary = {'status': 'running', 'steps': 0, 'valid_actions': 0, 'fallback_actions': 0,
-               'stop_reason': 'max_steps', 'time_mode': 'synchronous_tick_driven',
+               'stop_reason': 'max_steps', 'time_mode': ('realtime' if getattr(args, 'time_mode', 'synchronous') == 'realtime'
+                                                       else 'synchronous_tick_driven'),
                'original_instruction': instruction, 'scope': 'integration test; no task success judgement'}
     from eval.minecraft.task_evaluation import TaskEvaluator
     evaluator = None
     consecutive_invalid = 0
     image = None
     record = None
+    realtime_state = None
     try:
         mcu_mode = getattr(args, 'evaluation_mode', 'native') == 'mcu'
         if mcu_mode:
@@ -94,7 +96,16 @@ def run_episode(env, client, args, output_dir, prompt_template, task, *, recorde
                     finally:
                         write_json(output_dir / 'initial_state.json', evaluator.initial_check)
                     write_json(output_dir / 'episode_started.json', {'monotonic': evaluator.started})
-                for index in range(args.max_steps) if args.max_steps else count():
+                if getattr(args, 'time_mode', 'synchronous') == 'realtime':
+                    from eval.minecraft.realtime import run_realtime_loop
+                    realtime_state = {'image': image}
+                    run_realtime_loop(env, client, args, output_dir, template, instruction,
+                                      evaluator, summary, realtime_state, emit, encode_rgb_frame)
+                    image = realtime_state['image']
+                    indices = ()
+                else:
+                    indices = range(args.max_steps) if args.max_steps else count()
+                for index in indices:
                     if evaluator and evaluator.check_wall()['status'] != 'running':
                         summary['stop_reason'] = 'wall_timeout'
                         break
@@ -182,6 +193,8 @@ def run_episode(env, client, args, output_dir, prompt_template, task, *, recorde
                     emit({'event': 'setup_error', 'error': summary['error']})
                 raise
     finally:
+        if realtime_state is not None:
+            image = realtime_state['image']
         control_finished = time.monotonic()
         if evaluator:
             if evaluator.result['status'] == 'running':
@@ -222,6 +235,7 @@ def run_episode(env, client, args, output_dir, prompt_template, task, *, recorde
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task-config', type=Path, required=True)
+    parser.add_argument('--time-mode', choices=['realtime', 'synchronous'], default='realtime')
     parser.add_argument('--evaluation-mode', choices=['mcu', 'native'], default='mcu',
                         help='MCU video rollout (default); native is legacy stat-based scoring')
     parser.add_argument('--instruction')
@@ -282,6 +296,7 @@ def main(argv=None):
               'system_prompt_source': str(prompt_path.resolve()),
               'system_prompt_sha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
               'action_mapping': 'v2',
+              'time_mode': args.time_mode,
               'original_instruction': instruction,
               'initial_system_prompt': prompt.replace('<thinking_mode>', 'Adaptive Thinking' if args.reasoning else 'Instant').replace('<instruction>', instruction),
               'args': {k: str(v) if isinstance(v, Path) else v for k,v in vars(args).items()},

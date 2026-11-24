@@ -39,13 +39,11 @@ git -C MCU apply ../patches/mcu-run-task.patch
 现有环境已具备 Python 3.10、JDK 8、Xvfb、模拟器引擎及相关依赖。
 本次没有重新安装或卸载包。完整已安装版本见 `results/minecraft_smoke/environment.txt`。
 
-## 最小环境验证（无需模型）
+## 早期底层环境验证记录（无需模型）
 
-在 ActRethink 根目录执行：
-
-```bash
-bash scripts/mcu_python.sh scripts/minecraft_smoke.py
-```
+2026-11-24整理：旧底层 smoke 脚本已删除；下述步骤与结果保留作历史证据。
+当前环境与动作验收使用 `bash scripts/mcu_python.sh scripts/minecraft_adapter_smoke.py`，
+它同时覆盖移动、转向、微小鼠标输入与reset；新结果写入独立的adapter smoke目录。
 
 脚本使用独立 Xvfb 显示和 CPU 软件渲染；默认可见 GPU 为 0。
 通过 `MCU_ENV_PREFIX` 可指定其他 Conda 环境路径。
@@ -92,7 +90,7 @@ MCU 后可运行 `git -C MCU apply ../patches/mcu-run-task.patch` 恢复这些�
 解析回归测试：
 
 ```bash
-~/miniconda3/envs/mcu/bin/python tests/test_mcu_task_parser.py
+~/miniconda3/envs/mcu/bin/python tests/upstream/test_mcu_task_parser.py
 ```
 
 ## 非致命启动日志
@@ -186,7 +184,7 @@ thought 更新 instruction 行为。MineStudio RGB 会先显式转换为编码�
 ```bash
 ~/miniconda3/envs/mcu/bin/python tests/test_minecraft_eval.py
 ~/miniconda3/envs/mcu/bin/python tests/test_minecraft_adapter.py
-~/miniconda3/envs/mcu/bin/python tests/test_mcu_task_parser.py
+~/miniconda3/envs/mcu/bin/python tests/upstream/test_mcu_task_parser.py
 ```
 
 ### 原推理服务与本机硬件限制
@@ -387,7 +385,7 @@ bash scripts/mcu_python.sh evaluation-main/eval/minecraft/run_batch.py \
 
 ### 本轮实测范围
 
-1. `scripts/minecraft_fixed_task_smoke.py --repeats 3`：静态脚本攻击，仅验证任务和原生评分；三次初始化通过、三次击杀成功，均为 120 tick（6 秒游戏时间）。结果：`results/minecraft_fixed_task_smoke/20261106_120801_788283/report.json`。
+1. `scripts/diagnostics/minecraft_fixed_task_smoke.py --repeats 3`：静态脚本攻击，仅验证任务和原生评分；三次初始化通过、三次击杀成功，均为 120 tick（6 秒游戏时间）。结果：`results/minecraft_fixed_task_smoke/20261106_120801_788283/report.json`。
 2. 同一 stage3 权重、BF16 服务、Adaptive Thinking：三次相同 seed，各运行 0.4 秒游戏预算（两轮动作），三次初始化通过、六个有效动作、零回退，均正确判为 `game_timeout`。结果：`results/minecraft_fixed_stage3_regression/20261106_120816_000545/report.json`。GPU0–3 当时被占用，实测使用 GPU4 的专用 8002 服务。
 
 3. 清理边界修复后，再用最终代码运行一次 0.2 秒游戏预算：初始化通过、1 个有效动作、0 回退、正常评分超时、0 运行错误；评分结束标记与最终报告一致，录像已逐帧解码。结果：`results/minecraft_fixed_final_regression/20261106_121331_519817/report.json`。

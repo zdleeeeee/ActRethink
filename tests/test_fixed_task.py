@@ -5,14 +5,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'evaluation-main'))
 from eval.minecraft.task_evaluation import TaskEvaluator
 
-RULES={'task_id':'zombie_test','success':{'stat':'kill_entity','key':'zombie','delta':1},
-       'limits':{'game_seconds':1.,'wall_seconds':10.},
-       'initial':{'location':{'xpos':.5,'ypos':100.,'zpos':.5,'yaw':0.,'pitch':0.},
-                  'position_tolerance':.1,'angle_tolerance':1.,'health':20.,
-                  'equipment':{'mainhand':'diamond_sword'}}}
-INFO={'location_stats':dict(xpos=.5,ypos=100.,zpos=.5,yaw=0.,pitch=0.),
-      'health':20.,'equipped_items':{'mainhand':{'type':'diamond_sword','damage':0}},
-      'kill_entity':{'zombie':4},'custom':{}}
+from minecraft_fixtures import RULES, INFO
+
 class Tests(unittest.TestCase):
     def make(self):
         e=TaskEvaluator(RULES); e.begin(copy.deepcopy(INFO),now=100.); return e
