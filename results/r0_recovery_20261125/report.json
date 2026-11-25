@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-25",
+  "cause": "MineStudio reset/_send_mission connection failure, then supervisor AttributeError on video:null",
+  "fixes": [
+    "Accept absent/null video as video_complete=false",
+    "Retry matching zero-tick MineStudio startup connection failure once; archive evidence and bound across resume"
+  ],
+  "tests": "10 passed under WSL",
+  "frozen_plan_verified_unchanged_before_resume": true,
+  "original_31_ledger_rows_unchanged": true,
+  "original_failure_archive": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\010_craft_oak_planks\\seed_1\\repeat_000.setup_failed.1795592032196652887",
+  "original_report_sha256": "6b39be9b4db439a935ad758022aa71a3fda7d9ac37baebfd5c637ebb852f4646",
+  "resumed_supervisor": {
+    "pid": 1922597,
+    "log": "/mnt/d/ActRethink-runtime/runs/r0-simple30-20261125/supervisor_resume_20261125_153248.log",
+    "recovery": "/mnt/d/ActRethink-runtime/runs/r0-simple30-20261125/recovery_20261125_153248"
+  },
+  "recorded_episodes_at_verification": 33,
+  "retry_pair": {
+    "task": "craft_oak_planks",
+    "seed": 1,
+    "repeat": 0,
+    "returncode": 1,
+    "episode_report": "/mnt/d/ActRethink-runtime/runs/r0-simple30-20261125/simple/010_craft_oak_planks/seed_1/repeat_000/report.json",
+    "runtime_status": "failed",
+    "stop_reason": "error",
+    "watchdog_reason": null,
+    "quality_status": "unscored",
+    "video_complete": true,
+    "retryable_setup_failure": false
+  },
+  "subsequent_pair": {
+    "task": "craft_oak_planks",
+    "seed": 2,
+    "repeat": 0,
+    "returncode": 0,
+    "episode_report": "/mnt/d/ActRethink-runtime/runs/r0-simple30-20261125/simple/010_craft_oak_planks/seed_2/repeat_000/report.json",
+    "runtime_status": "completed",
+    "stop_reason": "game_budget",
+    "watchdog_reason": null,
+    "quality_status": "unscored",
+    "video_complete": true,
+    "retryable_setup_failure": false
+  },
+  "additional_issue": "Retried seed1 got past reset, but original FP8 server returned HTTP500 after22 game seconds: AssertionError expected1 image_pad token(s), got2 in KV overflow recovery. Evidence retained, not rated zero; frozen server was not edited.",
+  "batch_continues_in_background": true,
+  "remaining_at_verification": 57
+}

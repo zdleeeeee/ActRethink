@@ -1,5 +1,18 @@
 # ActRethink：项目交接与工作约定
 
+2026-11-25 清理：已移除 scripts 下旧 B0 启动器、调度/存储模块、操作指南及专属测试；
+历史复现请从 Git 历史取回，下文旧 B0 命令仅供历史参考。保留 b0_simple30.json 供 R0 使用。
+当前 R0 已完成 90 局采集，其中 15 局服务 KV 溢出恢复图像错配、5 局连续非法动作退出；
+全部跳过评分，详见 results/r0_errors_audit_20261125/report.json。服务问题尚未修复。
+
+2026-11-25 R0批量入口：scripts/run_r0.sh → run_r0_suite.py，固定使用仓库内
+qwen3.5-weihao-history_reasoning_1004/server.py 原FP8服务；禁止替换成外部
+/home/dministrator/qwen3.5-open或BF16。单GPU --gpu 0串行，沿用b0_simple30.json，
+默认3 seeds×1次=90局；realtime，游戏/控制墙钟均60秒，初始化/录像另计，跳过评分。
+支持STOP、冻结输入、ledger恢复和每局重启自有actor。操作见scripts/R0_BATCH.md。
+指定原服务已完成真实批量采集，但存在上述错误；勿引用此前
+外部SM120分支的128ms结果作为当前原目录版本的性能。旧B0代码见Git历史。
+
 2026-11-24目录整理：删除旧底层minecraft_smoke，保留adapter真实引擎验收；旧原生评分脚本
 移至scripts/diagnostics/minecraft_fixed_task_smoke.py，MCU补丁测试移至tests/upstream/。
 测试共用替身与数据统一在tests/minecraft_fixtures.py，不再从其他test模块导入。测试入口见tests/README.md。

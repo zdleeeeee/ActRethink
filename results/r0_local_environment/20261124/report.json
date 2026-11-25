@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-24",
+  "status": "runtime_and_real_model_pilot_verified",
+  "platform": "Windows with Ubuntu-22.04 WSL2",
+  "gpu": "NVIDIA GeForce RTX 5090 D v2, 24455 MiB",
+  "mcu": {
+    "prefix": "/home/dministrator/actrethink-runtime/mcu-native",
+    "python": "3.11.15",
+    "minestudio": "1.1.6",
+    "torch": "2.10.0+cu128",
+    "numpy": "1.26.4",
+    "scope": "simulator and evaluation client; not full MineStudio training dependencies"
+  },
+  "actor": {
+    "prefix": "/home/dministrator/actrethink-runtime/actor-native",
+    "python": "3.13.12",
+    "torch": "2.12.0+cu130",
+    "transformers": "5.14.1",
+    "flash_linear_attention": "0.5.2",
+    "causal_conv1d": "1.6.2.post1",
+    "gpu_bf16_matmul": "passed",
+    "gpu_causal_conv1d": "passed"
+  },
+  "automated_checks": {
+    "minecraft_realtime": 12,
+    "minecraft_adapter": 10,
+    "minecraft_episode": 14,
+    "bf16_api": 3,
+    "bf16_prefix": 3,
+    "bf16_tiny_model": 1,
+    "bf16_session": 3,
+    "all_passed": true
+  },
+  "real_adapter": {
+    "status": "passed",
+    "evidence": "/home/dministrator/actrethink-runtime/checks/adapter-20261124_163239/report.json",
+    "forward_distance": 6.647888688960645,
+    "yaw_delta": 90.00000999999997,
+    "small_yaw_delta": 2.9998760000000004,
+    "small_pitch_delta": -2.9999983
+  },
+  "real_engine_realtime": {
+    "status": "passed",
+    "client": "synthetic replies delayed 350ms; no model or API",
+    "ticks": 100,
+    "game_seconds": 5.0,
+    "ticks_per_second": 19.99756828369897,
+    "overruns": 0,
+    "action_ticks": 48,
+    "idle_ticks": 52,
+    "video_recorded_frames": 242,
+    "video_decoded_frames": 242,
+    "video_includes_initialization": true,
+    "evidence": "D:/ActRethink-runtime/checks/realtime-probe-20261124_163412/report.json"
+  },
+  "model": {
+    "repo": "ltzheng/Qwen3.5-9B-General-Game-Stage3-Final5-Balanced",
+    "revision": "0ce77d111209d050d2e9dcf5711cb540af410c21",
+    "path": "D:/models/Qwen3.5-9B-General-Game-Stage3-Final5-Balanced",
+    "download_status_at_environment_acceptance": "completed_and_verified_13_files",
+    "real_9b_load_and_inference": "passed; real realtime pilot collected"
+  },
+  "formal_r0": "not_started",
+  "limitations": [
+    "Context and reasoning settings are provisional acceptance settings, not calibrated formal R0 settings.",
+    "Stage4 model latency and model-plus-engine realtime performance remain to be accepted after download.",
+    "C drive host space is low; new downloads, logs and experiment outputs use D drive.",
+    "Existing Linux dependency sources are inherited read-only, not modified; preserve these sources."
+  ],
+  "r0_pilot_report": "results/r0_pilot_20261124/report.json"
+}

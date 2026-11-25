@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-24",
+  "scope": "180-second real-model realtime collect-only test using user-updated prompt",
+  "task": "collect_dirt",
+  "seed": 0,
+  "model_revision": "0ce77d111209d050d2e9dcf5711cb540af410c21",
+  "real_model_execution_confirmed": true,
+  "server_generation_count": 258,
+  "server_output_tokens": 4227,
+  "executed_replies_matched_server_logs": true,
+  "executed_decisions": 257,
+  "nonempty_action_blocks": 188,
+  "thought_records": 1,
+  "prompt_source": "D:\\ActRethink-runtime\\runs\\r0-long-20261124_172025\\minecraft_system_prompt.txt",
+  "prompt_runtime_sha256": "b36480c24f336e2306f0ca9f49bbd1522af1fbd264b06d4d3d9e75723c57555a",
+  "prompt_file_sha256": "3c71ad663e75be4f79b85e7fda9abc9137bb43958c0bca59cf57541bc6c21242",
+  "runtime_prompt_matches_frozen_snapshot": true,
+  "episode_report": {
+    "status": "completed",
+    "steps": 257,
+    "valid_actions": 256,
+    "fallback_actions": 1,
+    "stop_reason": "game_budget",
+    "time_mode": "realtime",
+    "original_instruction": "Collect dirt blocks from the ground.",
+    "scope": "MCU video evaluation; quality scored after rollout",
+    "session_reusable": false,
+    "realtime": {
+      "ticks": 3600,
+      "game_seconds": 180.0,
+      "control_wall_seconds": 180.00827836990356,
+      "ticks_per_second": 19.99908022342322,
+      "game_wall_ratio": 0.999954011171161,
+      "model_ticks": 1028,
+      "idle_ticks": 2572,
+      "action_coverage": 0.28555555555555556,
+      "inference_overlap_ticks": 1028,
+      "inference_overlap_seconds": 51.4,
+      "tick_overruns": 1,
+      "idle_policy": "release",
+      "inference_seconds": {
+        "p50": 0.6595296920277178,
+        "p95": 0.8283410225529223
+      },
+      "observation_to_execution_seconds": {
+        "p50": 0.6998370019719005,
+        "p95": 0.8499759213067591
+      }
+    },
+    "task_outcome": {
+      "status": "unscored",
+      "reason": "game_budget",
+      "evaluation_mode": "mcu_video",
+      "game_ticks": 3600,
+      "game_seconds": 180.0,
+      "wall_seconds": 179.98171256110072
+    },
+    "video": {
+      "status": "complete",
+      "path": "/mnt/d/ActRethink-runtime/runs/r0-long-20261124_172025/collect_dirt/seed_0/repeat_000/video/episode_1.mp4",
+      "recorded_frames": 3662,
+      "decoded_frames": 3662,
+      "fps": 20,
+      "duration_seconds": 183.1,
+      "codec": "h264",
+      "pixel_format": "yuv420p",
+      "preset": "veryfast",
+      "crf": 23,
+      "encoding_threads": 2
+    }
+  },
+  "parse_errors": [
+    {
+      "step": 67,
+      "error": "expected one complete action block",
+      "raw_output": "<|action_start|>0 0 0眼前的草方块已打掉，我发现落脚点变窄了，于是按下A键向左移动，调整站位，再继续攻击草方块，打算将这里的草方块全部打掉，然后收集生成的泥土方块。<|thought_end|><|action_start|>0 0 0<|action_sep|> A<|action_sep|> A<|action_sep|> A<|action_sep|> A<|action_sep|><|action_sep|><|action_end|>"
+    }
+  ],
+  "raw_video": "D:\\ActRethink-runtime\\runs\\r0-long-20261124_172025\\collect_dirt\\seed_0\\repeat_000\\video\\episode_1.mp4",
+  "annotated_video": "D:\\ActRethink-runtime\\runs\\r0-long-20261124_172025\\collect_dirt\\seed_0\\repeat_000\\annotated\\execution.mp4",
+  "annotated_decoded_frames": 540,
+  "execution_log": "D:\\ActRethink-runtime\\runs\\r0-long-20261124_172025\\collect_dirt\\seed_0\\repeat_000\\execution.jsonl",
+  "server_generation_log": "D:\\ActRethink-runtime\\runs\\r0-long-20261124_172025\\actor-generation.jsonl",
+  "manual_observation": "Final screenshot still shows the initially supplied stack of 64 dirt; new collection is not confirmed.",
+  "rating": "skipped at user request; unscored is not zero or a binary success/failure rating",
+  "batch_exit_note": "Episode completed full game budget. Batch exit code 1 reflects session_reusable=false at stop; actor was closed before further reuse.",
+  "actor_closed": true
+}

@@ -1,5 +1,7 @@
 /MCU/
 
+.tmp
+
 /Async Evaluation Guideline.md
 /local_running_guideline.md
 
@@ -15,6 +17,7 @@ venv/
 .env
 .env.*
 !.env.example
+!.env.r0.example
 
 # Minecraft/runtime logs.
 /logs/

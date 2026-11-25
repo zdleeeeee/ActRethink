@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-24",
+  "phase": "R0 realtime pilot; not calibrated final baseline",
+  "run_root": "D:\\ActRethink-runtime\\runs\\r0-20261124_165454",
+  "task": "collect_dirt",
+  "seed": 0,
+  "model_revision": "0ce77d111209d050d2e9dcf5711cb540af410c21",
+  "report": {
+    "status": "completed",
+    "steps": 79,
+    "valid_actions": 79,
+    "fallback_actions": 0,
+    "stop_reason": "game_budget",
+    "time_mode": "realtime",
+    "original_instruction": "Collect dirt blocks from the ground.",
+    "scope": "MCU video evaluation; quality scored after rollout",
+    "session_reusable": false,
+    "realtime": {
+      "ticks": 1200,
+      "game_seconds": 60.0,
+      "control_wall_seconds": 60.040025491965935,
+      "ticks_per_second": 19.986667063633647,
+      "game_wall_ratio": 0.9993333531816823,
+      "model_ticks": 316,
+      "idle_ticks": 884,
+      "action_coverage": 0.2633333333333333,
+      "inference_overlap_ticks": 316,
+      "inference_overlap_seconds": 15.8,
+      "tick_overruns": 2,
+      "idle_policy": "release",
+      "inference_seconds": {
+        "p50": 0.6333933249115944,
+        "p95": 1.0865196486236504
+      },
+      "observation_to_execution_seconds": {
+        "p50": 0.6499084818642586,
+        "p95": 1.094829459022728
+      }
+    },
+    "task_outcome": {
+      "status": "unscored",
+      "reason": "game_budget",
+      "evaluation_mode": "mcu_video",
+      "game_ticks": 1200,
+      "game_seconds": 60.0,
+      "wall_seconds": 60.01419367501512
+    },
+    "video": {
+      "status": "complete",
+      "path": "/mnt/d/ActRethink-runtime/runs/r0-20261124_165454/r0/collect_dirt/seed_0/repeat_000/video/episode_1.mp4",
+      "recorded_frames": 1262,
+      "decoded_frames": 1262,
+      "fps": 20,
+      "duration_seconds": 63.1,
+      "codec": "h264",
+      "pixel_format": "yuv420p",
+      "preset": "veryfast",
+      "crf": 23,
+      "encoding_threads": 2
+    }
+  },
+  "nonempty_action_blocks": 41,
+  "empty_action_blocks": 38,
+  "first_nonempty_step": 25,
+  "thought_count": 3,
+  "manual_observation": "Final screenshot shows dirt stack 64, same as initial allocation; no confirmed new collection. Not an MCU rating.",
+  "mcu_quality_score": null,
+  "mcu_quality_score_reason": "Independent MCU judge not configured",
+  "limitations": [
+    "Frozen prompt says environment pauses during inference, inconsistent with realtime mode.",
+    "Existing thought-to-instruction replacement was preserved; not the planned new collaboration input protocol.",
+    "Model backend, context and forced-thought settings remain local pilot configuration.",
+    "One exploratory seed is not a success-rate estimate."
+  ],
+  "actor_closed": true,
+  "next_step": "Align realtime prompt and verify stage4 input/history settings in a separate frozen configuration before expanding seeds."
+}

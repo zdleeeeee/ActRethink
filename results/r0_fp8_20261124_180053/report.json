@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-24",
+  "scope": "Original SM120 FP8 R0 realtime 180-second collect-only test",
+  "run_root": "D:\\ActRethink-runtime\\runs\\r0-fp8-20261124_180053",
+  "manifest": {
+    "task": "collect_dirt",
+    "seed": 0,
+    "model_revision": "0ce77d111209d050d2e9dcf5711cb540af410c21",
+    "backend": "original SM120 FP8",
+    "time_mode": "realtime",
+    "game_seconds": 180,
+    "wall_timeout": 300,
+    "scoring": "skipped by user request",
+    "source_commit": "1438757f81dea91c7f9b720a1ee39e4d67db2831",
+    "prompt_runtime_sha256": "b36480c24f336e2306f0ca9f49bbd1522af1fbd264b06d4d3d9e75723c57555a"
+  },
+  "episode_report": {
+    "status": "completed",
+    "steps": 874,
+    "valid_actions": 874,
+    "fallback_actions": 0,
+    "stop_reason": "game_budget",
+    "time_mode": "realtime",
+    "original_instruction": "Collect dirt blocks from the ground.",
+    "scope": "MCU video evaluation; quality scored after rollout",
+    "session_reusable": false,
+    "realtime": {
+      "ticks": 3600,
+      "game_seconds": 180.0,
+      "control_wall_seconds": 180.17550206417218,
+      "ticks_per_second": 19.98051876507499,
+      "game_wall_ratio": 0.9990259382537495,
+      "model_ticks": 3495,
+      "idle_ticks": 105,
+      "action_coverage": 0.9708333333333333,
+      "inference_overlap_ticks": 2817,
+      "inference_overlap_seconds": 140.85,
+      "tick_overruns": 9,
+      "idle_policy": "release",
+      "inference_seconds": {
+        "p50": 0.1278210721211508,
+        "p95": 0.208887972892262
+      },
+      "observation_to_execution_seconds": {
+        "p50": 0.19998600496910512,
+        "p95": 0.2497913932078518
+      }
+    },
+    "task_outcome": {
+      "status": "unscored",
+      "reason": "game_budget",
+      "evaluation_mode": "mcu_video",
+      "game_ticks": 3600,
+      "game_seconds": 180.0,
+      "wall_seconds": 180.1580078920815
+    },
+    "video": {
+      "status": "complete",
+      "path": "/mnt/d/ActRethink-runtime/runs/r0-fp8-20261124_180053/collect_dirt/seed_0/repeat_000/video/episode_1.mp4",
+      "recorded_frames": 3662,
+      "decoded_frames": 3662,
+      "fps": 20,
+      "duration_seconds": 183.1,
+      "codec": "h264",
+      "pixel_format": "yuv420p",
+      "preset": "veryfast",
+      "crf": 23,
+      "encoding_threads": 2
+    }
+  },
+  "backend": {
+    "arch_name": "sm120",
+    "kv_backend": "paged_fp8",
+    "context_scheme": "reasoning_reprefill",
+    "max_context_images": 8,
+    "action_grammar": true,
+    "grammar_sparse_head": true,
+    "mtp_action_grammar": true,
+    "reasoning_temperature": 1.0,
+    "action_temperature": 1.0
+  },
+  "server_request_records": 875,
+  "executed_or_partial_decisions": 874,
+  "nonempty_action_blocks": 677,
+  "thought_records": 5,
+  "prompt_matches_frozen_snapshot": true,
+  "raw_video": "D:\\ActRethink-runtime\\runs\\r0-fp8-20261124_180053\\collect_dirt\\seed_0\\repeat_000\\video\\episode_1.mp4",
+  "annotated_video": "D:\\ActRethink-runtime\\runs\\r0-fp8-20261124_180053\\collect_dirt\\seed_0\\repeat_000\\annotated\\execution.mp4",
+  "execution_log": "D:\\ActRethink-runtime\\runs\\r0-fp8-20261124_180053\\collect_dirt\\seed_0\\repeat_000\\execution.jsonl",
+  "actor_log": "D:\\ActRethink-runtime\\runs\\r0-fp8-20261124_180053\\actor-generation.jsonl",
+  "manual_observation": "Final screenshot shows changed viewpoint and a dirt block selected; visible dirt stack is64 as initially allocated, so new collection is not confirmed.",
+  "rating": "skipped by user request; unscored is not zero",
+  "comparison_note": "Separate condition from BF16 run: original FP8/MTP/graphs, grammar and native phase settings. Not a pure numerical precision ablation.",
+  "batch_exit_note": "Exit1 after full episode is due to non-reusable in-flight session; own actor was closed.",
+  "actor_closed": true
+}

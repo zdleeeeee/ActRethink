@@ -1,5 +1,7 @@
 # 测试入口
 
+`test_r0_suite.py`：新R0单卡批量采集的dry-run、STOP、恢复、冻结输入和actor清理。
+
 从仓库根目录执行。主项目测试保留现有文件名，避免破坏单模块运行命令；
 共用的 `FakeSim`、`Env`、`Client`、`ScoredEnv` 与任务数据位于 `minecraft_fixtures.py`，
 测试模块之间不互相导入。
@@ -28,3 +30,5 @@ bash scripts/mcu_python.sh -m unittest discover -s tests/upstream
 旧固定僵尸脚本移至 `scripts/diagnostics/minecraft_fixed_task_smoke.py`，仅验证原生评分，
 从根目录用 `bash scripts/mcu_python.sh scripts/diagnostics/minecraft_fixed_task_smoke.py --repeats 3`
 运行；不调用模型，不作为MCU质量评分或模型能力结果。
+
+旧 B0 调度器专属测试已随旧入口删除；当前批量调度回归使用 `test_r0_suite.py`。

@@ -1,0 +1,389 @@
+{
+  "run": "D:/ActRethink-runtime/runs/r0-simple30-20261125",
+  "recorded_episodes": 90,
+  "error_episodes": 20,
+  "categories": {
+    "server_kv_overflow_image_mismatch": 15,
+    "consecutive_invalid_actions": 5
+  },
+  "all_error_episode_videos_complete": true,
+  "watchdog_errors": 0,
+  "episodes": [
+    {
+      "pair": "collect_wool/0/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 273,
+      "ticks": 1181,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\002_collect_wool\\seed_0\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "mine_iron_ore/0/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 14,
+      "ticks": 106,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\003_mine_iron_ore\\seed_0\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "mine_iron_ore/1/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 99,
+      "ticks": 445,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\003_mine_iron_ore\\seed_1\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "mine_horizontally/1/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 27,
+      "ticks": 151,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\005_mine_horizontally\\seed_1\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "dig_three_down_and_fill_one_up/1/0",
+      "runtime": "failed",
+      "reason": "consecutive_invalid_outputs",
+      "watchdog": null,
+      "steps": 15,
+      "ticks": 108,
+      "error": null,
+      "http": [],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\006_dig_three_down_and_fill_one_up\\seed_1\\repeat_000\\report.json",
+      "category": "consecutive_invalid_actions",
+      "last_three_actions": [
+        {
+          "step": 13,
+          "error": "unsupported Minecraft keys: ['tab']",
+          "raw_output": "<|action_start|>0 0 0<|action_sep|> Shift Tab<|action_sep|> Shift Tab<|action_sep|> Shift Tab<|action_sep|> Shift Tab<|action_sep|> Shift Tab<|action_sep|> Shift Tab<|action_end|>"
+        },
+        {
+          "step": 14,
+          "error": "unsupported Minecraft keys: ['tab']",
+          "raw_output": "<|action_start|>-35 -5 0<|action_sep|> Shift Tab<|action_sep|> Tab<|action_sep|> Tab<|action_sep|> Tab<|action_sep|> Tab<|action_sep|> Tab<|action_end|>"
+        },
+        {
+          "step": 15,
+          "error": "unsupported Minecraft keys: ['tab']",
+          "raw_output": "<|action_start|>0 0 0<|action_sep|> Tab<|action_sep|> Tab<|action_sep|> LB Tab<|action_sep|> LB Tab<|action_sep|> LB Tab<|action_sep|> Tab<|action_end|>"
+        }
+      ]
+    },
+    {
+      "pair": "craft_oak_planks/0/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 204,
+      "ticks": 932,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\010_craft_oak_planks\\seed_0\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "craft_oak_planks/1/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 92,
+      "ticks": 440,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\010_craft_oak_planks\\seed_1\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "craft_smelting/2/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 184,
+      "ticks": 804,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\012_craft_smelting\\seed_2\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "build_a_wall/2/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 105,
+      "ticks": 470,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\014_build_a_wall\\seed_2\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "build_nether_portal/0/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 64,
+      "ticks": 320,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\015_build_nether_portal\\seed_0\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "drop_an_item/2/0",
+      "runtime": "failed",
+      "reason": "consecutive_invalid_outputs",
+      "watchdog": null,
+      "steps": 185,
+      "ticks": 801,
+      "error": null,
+      "http": [],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\017_drop_an_item\\seed_2\\repeat_000\\report.json",
+      "category": "consecutive_invalid_actions",
+      "last_three_actions": [
+        {
+          "step": 183,
+          "error": "expected dx dy wheel and six key slices",
+          "raw_output": "<|action_start|>0 0  Alt<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_end|>"
+        },
+        {
+          "step": 184,
+          "error": "unsupported Minecraft keys: ['alt']",
+          "raw_output": "<|action_start|>0 0 0<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_end|>"
+        },
+        {
+          "step": 185,
+          "error": "unsupported Minecraft keys: ['alt']",
+          "raw_output": "<|action_start|>0 0 0<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_sep|> Alt<|action_end|>"
+        }
+      ]
+    },
+    {
+      "pair": "light_up_the_surroundings_at_night/2/0",
+      "runtime": "failed",
+      "reason": "consecutive_invalid_outputs",
+      "watchdog": null,
+      "steps": 261,
+      "ticks": 1115,
+      "error": null,
+      "http": [],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\019_light_up_the_surroundings_at_night\\seed_2\\repeat_000\\report.json",
+      "category": "consecutive_invalid_actions",
+      "last_three_actions": [
+        {
+          "step": 259,
+          "error": "unsupported Minecraft keys: ['x']",
+          "raw_output": "<|action_start|>-30 0 0<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_end|>"
+        },
+        {
+          "step": 260,
+          "error": "unsupported Minecraft keys: ['x']",
+          "raw_output": "<|action_start|>-55 0 0<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_end|>"
+        },
+        {
+          "step": 261,
+          "error": "unsupported Minecraft keys: ['x']",
+          "raw_output": "<|action_start|>-55 0 0<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_sep|> X<|action_end|>"
+        }
+      ]
+    },
+    {
+      "pair": "plant_wheats/1/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 167,
+      "ticks": 740,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\020_plant_wheats\\seed_1\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "plant_wheats/2/0",
+      "runtime": "failed",
+      "reason": "consecutive_invalid_outputs",
+      "watchdog": null,
+      "steps": 90,
+      "ticks": 406,
+      "error": null,
+      "http": [],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\020_plant_wheats\\seed_2\\repeat_000\\report.json",
+      "category": "consecutive_invalid_actions",
+      "last_three_actions": [
+        {
+          "step": 88,
+          "error": "unsupported Minecraft keys: ['f12']",
+          "raw_output": "<|action_start|>0 0 0<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_end|>"
+        },
+        {
+          "step": 89,
+          "error": "unsupported Minecraft keys: ['f12']",
+          "raw_output": "<|action_start|>0 0 0<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_end|>"
+        },
+        {
+          "step": 90,
+          "error": "unsupported Minecraft keys: ['f12']",
+          "raw_output": "<|action_start|>0 0 0<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_sep|> F12<|action_end|>"
+        }
+      ]
+    },
+    {
+      "pair": "hook_a_chicken_using_fishing_rod/2/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 225,
+      "ticks": 960,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\022_hook_a_chicken_using_fishing_rod\\seed_2\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "trap_a_spider_with_a_boat/0/0",
+      "runtime": "failed",
+      "reason": "consecutive_invalid_outputs",
+      "watchdog": null,
+      "steps": 102,
+      "ticks": 461,
+      "error": null,
+      "http": [],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\023_trap_a_spider_with_a_boat\\seed_0\\repeat_000\\report.json",
+      "category": "consecutive_invalid_actions",
+      "last_three_actions": [
+        {
+          "step": 100,
+          "error": "unsupported Minecraft keys: ['f']",
+          "raw_output": "<|action_start|>0 0 0<|action_sep|> F<|action_sep|> F<|action_sep|> F<|action_sep|> F<|action_sep|> F<|action_sep|><|action_end|>"
+        },
+        {
+          "step": 101,
+          "error": "unsupported Minecraft keys: ['f']",
+          "raw_output": "<|action_start|>-20 10 0<|action_sep|><|action_sep|><|action_sep|><|action_sep|> F<|action_sep|> F<|action_sep|> F<|action_end|>"
+        },
+        {
+          "step": 102,
+          "error": "unsupported Minecraft keys: ['f']",
+          "raw_output": "<|action_start|>-155 185 0<|action_sep|> F<|action_sep|> F<|action_sep|><|action_sep|><|action_sep|><|action_sep|><|action_end|>"
+        }
+      ]
+    },
+    {
+      "pair": "trap_a_spider_with_a_boat/1/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 104,
+      "ticks": 465,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\023_trap_a_spider_with_a_boat\\seed_1\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "explore_climb/0/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 253,
+      "ticks": 1095,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\024_explore_climb\\seed_0\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "look_at_the_sky/0/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 36,
+      "ticks": 205,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\026_look_at_the_sky\\seed_0\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    },
+    {
+      "pair": "make_fire_with_flint_and_steel/0/0",
+      "runtime": "failed",
+      "reason": "error",
+      "watchdog": null,
+      "steps": 159,
+      "ticks": 689,
+      "error": "realtime model request failed; inspect execution.jsonl",
+      "http": [
+        "Model API HTTP 500: {\"detail\":\"AssertionError: expected 1 image_pad token(s), got 2\"}"
+      ],
+      "video": "complete",
+      "path": "D:\\ActRethink-runtime\\runs\\r0-simple30-20261125\\simple\\029_make_fire_with_flint_and_steel\\seed_0\\repeat_000\\report.json",
+      "category": "server_kv_overflow_image_mismatch"
+    }
+  ],
+  "note": "Read-only audit. Original run and source code unchanged. No scoring or rerun performed."
+}

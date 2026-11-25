@@ -12,8 +12,9 @@ from eval.minecraft.actions import parse_minecraft_output
 from minestudio.simulator.callbacks import RecordCallback
 import minestudio
 parser = argparse.ArgumentParser(description=__doc__)
-parser.parse_args()
-out = root / 'results/minecraft_adapter_smoke_v2'
+parser.add_argument('--output-dir', type=Path, default=root / 'results/minecraft_adapter_smoke_v2')
+args = parser.parse_args()
+out = args.output_dir
 out.mkdir(parents=True, exist_ok=True)
 (out/'report.json').unlink(missing_ok=True)
 config = {'text':'Move forward and turn right.', 'custom_init_commands':[
