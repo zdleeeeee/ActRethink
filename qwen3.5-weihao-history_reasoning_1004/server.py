@@ -327,8 +327,9 @@ def _parse_user_content(content) -> tuple[str, tuple[bytes, bool] | None]:
     for part in content:
         if part.get("type") == "text":
             text = part.get("text", "")
-        elif part.get("type") == "image_url":
-            raw = part.get("image_url", "")
+        elif part.get("type") in ("image_url", "image"):
+            raw = (part.get("image_url", "") if part["type"] == "image_url"
+                   else part.get("url", part.get("image", "")))
             url = raw.get("url", "") if isinstance(raw, dict) else raw
             if url:
                 image = _decode_image(url)
@@ -388,7 +389,9 @@ def _tokenise(messages: list[dict], images: list[tuple[bytes, bool]]) -> tuple[t
     # the training and the inference side -- send it and <|action_start|> drops from
     # p=0.9998 to rank 2159+ and the model answers in prose.  Nothing downstream
     # forces the first token; it does not need to be forced.
-    text = _processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=False) \
+    # Transformers normalizes image_url blocks in-place. The same messages are
+    # reused after KV overflow, so templating must not mutate our retry input.
+    text = _processor.apply_chat_template(copy.deepcopy(messages), tokenize=False, add_generation_prompt=False) \
            + "<|im_start|>assistant\n"
     ids  = _processor.tokenizer(text, return_tensors="pt", add_special_tokens=False).input_ids
     if not images:
