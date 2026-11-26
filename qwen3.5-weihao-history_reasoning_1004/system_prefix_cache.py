@@ -1,4 +1,4 @@
-"""Single-entry system-prefix snapshot for the original FP8 executor.
+"""System and current-segment text-prefix snapshots for the original FP8 executor.
 
 Restores authoritative recurrent/attention state in-place so captured
 CUDA graph addresses stay valid. A suffix prefill always follows restoration.
@@ -8,6 +8,7 @@ CUDA graph addresses stay valid. A suffix prefill always follows restoration.
 class SystemPrefixCache:
     def __init__(self):
         self.key = self.snapshot = None
+        self.control_key = self.control_snapshot = None
         self.last = {}
 
     def capture(self, ex, req):
@@ -27,9 +28,9 @@ class SystemPrefixCache:
             },
         }
 
-    def restore(self, ex, req):
+    def restore(self, ex, req, snapshot=None):
         ex.stream_copy.synchronize()
-        s = self.snapshot
+        s = self.snapshot if snapshot is None else snapshot
         for i, pair in s["kv"].items():
             for dest, source in zip(ex.kv[i], pair):
                 dest[:, : s["pos"]].copy_(source)
@@ -45,7 +46,7 @@ class SystemPrefixCache:
         req.pos, req.rope_pos = s["pos"], s["rope_pos"]
         ex.tail_unbacked = False
 
-    def prefill(self, ex, req, ids, *, system_tokens, pixel_values=None, grid_thw=None):
+    def prefill(self, ex, req, ids, *, system_tokens, control_tokens=0, pixel_values=None, grid_thw=None):
         self.last = {"hit": False, "saved_tokens": 0}
         if req.pos or not 0 < system_tokens < ids.shape[1]:
             return ex.prefill(req, ids, pixel_values=pixel_values, grid_thw=grid_thw)
@@ -68,6 +69,46 @@ class SystemPrefixCache:
             ex.prefill(req, prefix)
             self.snapshot = self.capture(ex, req)
             self.key = key
-        suffix = ids[:, system_tokens:]
-        suffix._cpu_token_ids = cpu[system_tokens:]
+        boundary = system_tokens
+        if system_tokens < control_tokens < ids.shape[1]:
+            control_key = (id(ex), str(ids.device), tuple(cpu[:control_tokens]))
+            if self.control_key == control_key:
+                self.restore(ex, req, self.control_snapshot)
+                self.last.update(hit=True, saved_tokens=control_tokens, control_hit=True,
+                                 saved_control_tokens=control_tokens-system_tokens)
+            else:
+                control = ids[:, system_tokens:control_tokens]
+                control._cpu_token_ids = cpu[system_tokens:control_tokens]
+                ex.prefill(req, control)
+                self.control_snapshot = self.capture(ex, req)
+                self.control_key = control_key
+                self.last.update(control_hit=False, saved_control_tokens=0)
+            boundary = control_tokens
+        suffix = ids[:, boundary:]
+        suffix._cpu_token_ids = cpu[boundary:]
         return ex.prefill(req, suffix, pixel_values=pixel_values, grid_thw=grid_thw)
+
+
+def control_prefix_tokens(messages, ids, anchor, vision_start_id):
+    """Cache only the segment anchor before the first image envelope.
+
+    Require it at the beginning of the first user turn. No image, assistant
+    reply or retained thought may enter this prefix, even on cold rebuilds.
+    """
+    if anchor is None:
+        return 0
+    first = next((m for m in messages if m["role"] == "user"), None)
+    if first is None or not isinstance(first.get("content"), list):
+        return 0
+    parts = first["content"]
+    if not parts or parts[0].get("type") != "text" or parts[0].get("text") != anchor:
+        return 0
+    if len(parts) < 2 or parts[1].get("type") not in ("image_url", "image"):
+        return 0
+    cpu = getattr(ids, "_cpu_token_ids", None)
+    if cpu is None:
+        cpu = ids[0].tolist()
+    try:
+        return cpu.index(vision_start_id)
+    except ValueError:
+        return 0

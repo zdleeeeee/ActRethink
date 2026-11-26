@@ -479,6 +479,7 @@ def main(argv=None):
             name: digest(ROOT / "evaluation-main/eval/minecraft" / name)
             for name in ("coordination.py", "realtime.py", "run_eval.py")
         }
+        plan["coordination_client_sha256"] = digest(ROOT / "evaluation-main/eval/genshin/model_client.py")
         if not a.dry_run:
             from eval.minecraft.coordination import ChatGuidanceClient
 

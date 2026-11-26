@@ -75,6 +75,42 @@ class Tests(unittest.TestCase):
         cache.prefill(ex, req, torch.tensor([[5, 6, 7]]), system_tokens=2)
         self.assertFalse(cache.last["hit"])
 
+    def test_control_boundary_excludes_images_and_missing_or_late_anchor(self):
+        ids = torch.tensor([[1, 2, 3, 90, 99, 99, 91]])
+        anchor = '{"segment_guidance": null}'
+        user = {"role": "user", "content": [{"type": "text", "text": anchor},
+                                                {"type": "image_url", "image_url": "frame"}]}
+        self.assertEqual(module.control_prefix_tokens([user], ids, anchor, 90), 3)
+        self.assertEqual(module.control_prefix_tokens([user], ids, None, 90), 0)
+        earlier = {"role": "user", "content": [{"type": "image_url", "image_url": "old"}]}
+        self.assertEqual(module.control_prefix_tokens([earlier, user], ids, anchor, 90), 0)
+
+    def test_guidance_snapshot_reuses_only_matching_text_prefix(self):
+        cache = module.SystemPrefixCache()
+        req = SimpleNamespace(pos=0, rope_pos=0)
+        ex = SimpleNamespace(prefill=None, stream_copy=SimpleNamespace(synchronize=lambda:None),
+            kv={0:[torch.zeros(1,32,1),torch.zeros(1,32,1)]},
+            dn={0:[torch.zeros(1),torch.zeros(1)]}, mtp_kc=torch.zeros(1,32,1),
+            mtp_vc=torch.zeros(1,32,1), kv_seq=torch.tensor(0), mtp_seq=torch.tensor(0))
+        calls=[]
+        def prefill(req, ids, **kwargs):
+            calls.append(ids.tolist()[0])
+            ex.dn[0][0].add_(ids.sum())
+            req.pos += ids.shape[1]; req.rope_pos=req.pos;ex.kv_seq.fill_(req.pos)
+            return ex.dn[0][0].clone(), None
+        ex.prefill=prefill
+        def run(tokens):
+            req.pos=req.rope_pos=0;ex.kv_seq.zero_();ex.mtp_seq.zero_()
+            return cache.prefill(ex,req,torch.tensor([tokens]),system_tokens=2,control_tokens=4)[0]
+        first=run([1,2,3,4,9,10]); calls.clear()
+        second=run([1,2,3,4,9,10])
+        torch.testing.assert_close(first,second)
+        self.assertEqual(calls,[[9,10]])
+        self.assertTrue(cache.last['control_hit']);self.assertEqual(cache.last['saved_tokens'],4)
+        calls.clear();run([1,2,5,6,9,10])
+        self.assertEqual(calls,[[5,6],[9,10]])
+        self.assertFalse(cache.last['control_hit']);self.assertEqual(cache.last['saved_tokens'],2)
+
 
 if __name__ == "__main__":
     unittest.main()

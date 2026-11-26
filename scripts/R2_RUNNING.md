@@ -54,3 +54,31 @@ bash scripts/run_r0.sh --config configs/r2/simple30.json \
 恢复采用原位复制，保持CUDA Graph缓冲区地址稳定；缓存仅一条，额外GPU显存尚未单独量化。建立新快照前清零MTP图输入，避免继承上一会话内容。请求日志的system_prefix_cache记录命中和saved_tokens；recomputed_prefill_tokens表示实际重算长度，n_prefill_tok仍为逻辑输入长度。
 
 GPU固定轨迹对照、两组数值恢复及CPU回归证据见results/prefix_segments_20261126。该结果不代表端到端游戏收益或任意输入都已验收。旧启用开关与专用profile已删除，历史结果不重写。
+
+
+## 段指导文本前缀缓存（2026-11-26）
+
+在原 system 单条快照之外，当前再保存一条“system＋当前段首指导文本＋消息头”的快照。仅当首个 user 内容以当前指导锚点开头、紧接图像时启用，边界取第一枚 vision_start 之前，不缓存任何图像、assistant 回复或 thought。
+
+同段 thought／容量触发冷重建时，匹配的完整文本前缀可恢复，省去 system 和指导的重复 prefill；保留的思考轮和图像仍重算。指导改变后完整文本键不匹配，只复用 system，计算新指导并替换段快照。缓存按真实 token 前缀与 executor 身份匹配，恢复沿用 KV/GDN/MTP 原位复制；不改变旧段清理、历史裁剪和动作策略。非流式默认路径生效，无新增配置开关。
+
+日志沿用 system_prefix_cache 字段，saved_tokens 表示总复用长度；control_hit 表示段文本快照命中，saved_control_tokens 表示额外省下的段首文本长度（包括 user 消息头）。recomputed_prefill_tokens 继续记录实际重算长度。热请求直接沿用状态，不依赖快照命中。
+
+57项相关CPU测试及真实原FP8四请求HTTP/MTP验收通过，证据 results/control_prefix_20261126。测试中 system 为34 token，同指导完整前缀为75/76 token；换指导仅复用34，同指导重建额外省41/42。此为短诊断输入，不能当作正式Minecraft prompt长度、端到端加速或与旧未拆分计算数值完全一致的证明。新增快照的显存与复制成本未单独测量。旧批次结果不改，后续运行使用新目录。
+
+
+## 通用上下文协议与职责边界（2026-11-26）
+
+当前客户端／原FP8服务使用 `persistent_user_prefix_v1`。`/health.context_protocol` 声明能力。该协议替代服务端识别 `segment_guidance` 的旧实现；非流式段首请求在原 Chat Completions body 中增加：
+
+```json
+{"context": {"reset": true, "persistent_user_prefix": "与当前user首个text块完全一致的稳定文本"}}
+```
+
+协调层（SegmentContext）决定指导内容是否变化、是否开始新段；realtime负责组装消息和传输声明；model_client负责能力检查和HTTP序列化；context_protocol负责通用声明校验；服务端负责会话状态、冷重建时恢复声明文本、token边界验证及KV/GDN/MTP快照。服务端不解析指导JSON，也不认识任务、指导版本或S2。稳定前缀可用于其他应用。
+
+声明必须同时提供reset=true与非空文本，并与当前user首个text块一致；非法声明在重置会话前返回400，流式请求暂不支持声明。合法请求在同一次服务端处理内清理旧会话、登记新前缀、重建历史并推理，段首不再分两次HTTP调用reset和complete。首段同样显式声明；段内普通请求省略context，原R0／普通API调用保持原样。未声明时服务端不再从消息内容猜测持久前缀。旧客户端需要更新，新的R2客户端对未声明能力的旧服务明确报错。
+
+会话完整reset清理声明；原生thought／容量缓存重建保留声明并按需补回文本。缓存仍以真实token前缀匹配，不信任客户端段编号，不缓存截图或思考历史。指导改变清旧段、同段复用前缀的行为保持不变，模型prompt内容未因此修改。为恢复一致性，批次还冻结model_client源码哈希，旧run不可混入本次协议改动。
+
+93项相关CPU回归以及真实原FP8四请求HTTP/MTP验收通过；任意文本前缀可命中、换前缀只复用system，错误声明返回400。证据results/context_contract_20261126。未调用S2或启动Minecraft，不据此宣称游戏收益或端到端提速。

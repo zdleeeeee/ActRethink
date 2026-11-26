@@ -154,7 +154,8 @@ class Tests(unittest.TestCase):
         action="<|thought_start|>private thought<|thought_end|><|action_start|>0 0 0"+"<|action_sep|> W"*6+"<|action_end|>"
         class S1:
             def reset(self): events.append(("reset",None))
-            def complete(self,messages):
+            def complete(self,messages, **kwargs):
+                events.append(("context",kwargs.get("context")))
                 events.append(("complete",messages))
                 return action
         args=SimpleNamespace(time_mode="realtime",max_steps=5,reasoning=True,evaluation_mode="mcu",
@@ -166,7 +167,10 @@ class Tests(unittest.TestCase):
                 report=run_episode(env,S1(),args,Path(directory),"<instruction>",{"text":"goal"})
         messages=[m for kind,m in events if kind=="complete"]
         self.assertEqual(len(messages),5)
-        self.assertEqual(sum(kind=="reset" for kind,_ in events),2) # episode + one distinct guidance
+        self.assertEqual(sum(kind=="reset" for kind,_ in events),1) # episode only; segment reset is atomic
+        contexts=[value for kind,value in events if kind=="context" and value is not None]
+        self.assertEqual(len(contexts),2)
+        self.assertTrue(all(c["reset"] is True for c in contexts))
         texts=[p["text"] for m in messages for p in m[1]["content"] if p["type"]=="text"]
         self.assertEqual(len(texts),2) # no guidance initially, then G1 exactly once
         self.assertTrue(all("s1_thought" not in text and "guidance_version" not in text for text in texts))
@@ -189,7 +193,7 @@ class Tests(unittest.TestCase):
             def reset(self):
                 pass
 
-            def complete(self, messages):
+            def complete(self, messages, **kwargs):
                 s1_requests.append(messages)
                 return action
 

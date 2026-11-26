@@ -1,5 +1,14 @@
 # ActRethink：项目交接与工作约定
 
+2026-11-26 职责解耦：R2段首用persistent_user_prefix_v1元数据原子reset＋complete；
+服务端不再识别segment_guidance，仅处理通用持久文本前缀与缓存。health协商能力，
+无元数据普通请求保持兼容。93项CPU及原FP8四请求HTTP/MTP验收通过；
+证据results/context_contract_20261126，未因此验收完整游戏。
+
+2026-11-26 段指导缓存：原FP8非流式默认增加当前段文本快照（system＋指导，首图之前），
+同段thought/容量冷重建可复用，换指导仅复用system，不保留旧图或thought。
+57项CPU及四请求真实HTTP/MTP验收通过；证据results/control_prefix_20261126。
+
 2026-11-26 当前R2分段协议：指导仅在段首发送，改变指导时清理旧段与thought；
 原FP8非流式服务默认跨段复用system快照，无启用开关或额外profile。
 55项相关CPU回归与三段六请求真实HTTP＋MTP验收通过（S命中且旧段历史清空）。

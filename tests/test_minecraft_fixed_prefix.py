@@ -18,9 +18,9 @@ class Tests(unittest.TestCase):
         node=next(n for n in tree.body if getattr(n,'name',None)=='SessionState')
         ns={'Req':lambda:SimpleNamespace(pos=0,rope_pos=0)}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'server.py','exec'),ns)
-        state=ns['SessionState']();state.segment_control='old guidance'
+        state=ns['SessionState']();state.persistent_user_prefix='old guidance'
         state.reset()
-        self.assertIsNone(state.segment_control)
+        self.assertIsNone(state.persistent_user_prefix)
         self.assertEqual(state.history,[])
 
     def test_segment_three_requests_and_unchanged_control_deduplication(self):
@@ -62,15 +62,15 @@ class Tests(unittest.TestCase):
         self.assertTrue(cold);self.assertEqual(rebuilt,messages);self.assertEqual(len(images),2)
         self.assertEqual(messages,before)
         self.assertIn('version 2',rebuilt[-1]['content'][0]['text'])
-        state.segment_control=json.dumps({'segment_guidance':{'strategy':'mine'}})
+        state.persistent_user_prefix=json.dumps({'segment_guidance':{'strategy':'mine'}})
         rebuilt,_,_,_,_=ns['_prepare_chat'](messages)
-        anchor_parts=[p for m in rebuilt if m['role']=='user' for p in m['content'] if p.get('text')==state.segment_control]
+        anchor_parts=[p for m in rebuilt if m['role']=='user' for p in m['content'] if p.get('text')==state.persistent_user_prefix]
         self.assertEqual(len(anchor_parts),1)
         self.assertEqual(messages,before)
         state.context_initialized=True;state.turn_kv_counts=[100]
         warm,_,_,_,_=ns['_prepare_chat'](messages)
         self.assertEqual(warm,[current])
-        state.context_initialized=False;state.turn_kv_counts=[];state.segment_control=None
+        state.context_initialized=False;state.turn_kv_counts=[];state.persistent_user_prefix=None
         rebuilt,_,_,_,_=ns['_prepare_chat'](messages)
         self.assertEqual(rebuilt,messages)
 

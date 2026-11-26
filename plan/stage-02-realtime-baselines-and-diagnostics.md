@@ -352,3 +352,7 @@ R2 首版验收：5 项协调／替身闭环、12 项既有 realtime、14 项共
 按用户要求取消SYSTEM_PREFIX_CACHE开关，原非流式FP8前向默认使用SystemPrefixCache，删除有／无缓存的条件分支和smoke3.system-prefix专属配置。仍保存命中／节省token／实际重算token的观测字段，health报告single_entry策略，不再报告enabled开关。沿用普通R2配置启动新run。
 
 相关55项CPU回归通过。新增真实原FP8 HTTP＋MTP验收：同一system三段，每段两请求，共6次200响应；段2／3首次请求均命中system快照（每次复用56个system token），每段首轮历史计数均0，确认复用S且清理旧段历史。一次诊断因原请求日志未输出命中字段无法完成断言（6次推理已成功），补齐日志后重跑通过；两次数据均保留。新增证据results/prefix_default_20261126/verification.json。服务已清理，不调用付费S2、未运行新的Minecraft整局，因此不把接口验收称为游戏收益或覆盖所有输入。
+
+2026-11-26 段内指导缓存：原FP8非流式默认扩展一条system＋段首指导文本快照，截止首枚vision_start之前；同段冷重建命中，换指导仅复用system。不缓存截图或thought，不改变历史策略。57项CPU回归、四请求真实HTTP/MTP验收通过（额外节省41/42诊断token），见results/control_prefix_20261126；完整游戏性能、额外显存和旧计算数值等价仍未验收。
+
+2026-11-26 职责解耦：引入通用persistent_user_prefix_v1请求元数据，段生命周期仍在协调层，runtime组装原子切段请求，服务端不再解析segment_guidance。缓存与冷重建保持通用前缀状态，能力通过health协商；普通无元数据请求不变。93项CPU＋四请求真实FP8 HTTP/MTP及错误声明400验收通过，见results/context_contract_20261126，非完整游戏验收。操作和接口见scripts/R2_RUNNING.md。

@@ -165,7 +165,8 @@ print(f"Loading weights from {MODEL_PATH} ...", flush=True)
 _weights   = infer.load_weights(MODEL_PATH)
 _executor  = GraphExecutor(_weights)
 _processor = AutoProcessor.from_pretrained(MODEL_PATH)
-from system_prefix_cache import SystemPrefixCache
+from system_prefix_cache import SystemPrefixCache, control_prefix_tokens
+from context_protocol import parse_context, PROTOCOL as CONTEXT_PROTOCOL
 _system_prefix_cache = SystemPrefixCache()
 
 _ip  = _processor.image_processor
@@ -186,7 +187,7 @@ class SessionState:
         self.req              = Req()
         self.system_prefix: int       = 0
         self.system_prompt: str | None = None
-        self.segment_control: str | None = None
+        self.persistent_user_prefix: str | None = None
         self.turn_kv_counts: list[int] = []
         # Same turns, measured in M-RoPE positions instead of KV slots.  An image turn
         # spans 840 fewer positions than tokens, and eviction's spin-back needs the
@@ -225,7 +226,7 @@ class SessionState:
         self.req             = Req()
         self.system_prefix   = 0
         self.system_prompt   = None
-        self.segment_control = None
+        self.persistent_user_prefix = None
         self.turn_kv_counts  = []
         self.turn_rope_counts = []
         self.turn_mtp_counts = []
@@ -670,6 +671,9 @@ def _prefill_and_decode(
     else:
         logits, draft = _system_prefix_cache.prefill(
             _executor, _state.req, ids, system_tokens=_state.system_prefix,
+            control_tokens=control_prefix_tokens(
+                messages, ids, getattr(_state, "persistent_user_prefix", None),
+                _processor.tokenizer.convert_tokens_to_ids("<|vision_start|>")),
             pixel_values=pv, grid_thw=thw)
     _state.context_initialized = True
     _state.pending_close = False   # now actually in KV
@@ -792,19 +796,6 @@ def _prepare_chat(messages: list[dict], streaming: bool = False) -> tuple:
         raise HTTPException(status_code=400, detail="history must be complete user/assistant pairs")
     n_history_turns = len(history_pairs) // 2
 
-    # A segmented client sends its anchor only once. Preserve it across native
-    # cache-only compaction; API/session reset clears it with SessionState.
-    content = new_user_msg["content"]
-    if isinstance(content, list):
-        for part in content:
-            if part.get("type") == "text":
-                try:
-                    control = json.loads(part.get("text", ""))
-                except (ValueError, TypeError):
-                    continue
-                if isinstance(control, dict) and "segment_guidance" in control:
-                    _state.segment_control = part["text"]
-
     _, cur_image = _parse_user_content(new_user_msg["content"])
     if cur_image is not None:
         raw_bytes, _ = cur_image
@@ -856,7 +847,7 @@ def _prepare_chat(messages: list[dict], streaming: bool = False) -> tuple:
                     history_images.append(img)
         images = history_images + ([cur_image] if cur_image else [])
         rebuilt = sys_msgs + history_pairs + [new_user_msg]
-        anchor = getattr(_state, "segment_control", None)
+        anchor = getattr(_state, "persistent_user_prefix", None)
         if anchor is not None:
             # Reintroduce only when rebuilding retained history that lost the
             # segment's first pair. Never mutate stored history or append on warm turns.
@@ -1374,6 +1365,13 @@ async def chat_completions(request: Request):
     body       = await request.json()
     parse_ms   = (time.perf_counter() - t_parse) * 1000
     client_msgs = body.get("messages", [])
+    try:
+        prefix = parse_context(body.get("context"), client_msgs, stream=bool(body.get("stream", False)))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if prefix is not None:
+        _do_reset(source="client_context")
+        _state.persistent_user_prefix = prefix
     sys_end     = 1 if (client_msgs and client_msgs[0]["role"] == "system") else 0
     sys_msgs    = client_msgs[:sys_end]
     cur_user    = client_msgs[-1] if client_msgs else {}
@@ -1507,6 +1505,7 @@ async def health():
         "reasoning_top_p": _executor.reasoning_top_p,
         "action_top_p": 1.0,
         "action_temperature": _executor.action_temperature,
+        "context_protocol": CONTEXT_PROTOCOL,
         "system_prefix_cache": "single_entry",
         "kv_seq":        _executor.kv_seq.item(),
         "req_pos":       _state.req.pos,

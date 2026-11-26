@@ -20,7 +20,7 @@ _SPEC.loader.exec_module(_MODULE)
 ReasoningSlidingHistory = _MODULE.ReasoningSlidingHistory
 
 _SERVER_TREE = ast.parse(Path(__file__).with_name("server.py").read_text())
-_SERVER_NS = {"copy": copy, "io": io, "json": json,
+_SERVER_NS = {"copy": copy, "io": io, "CONTEXT_PROTOCOL": "persistent_user_prefix_v1", "json": json,
               "ReasoningSlidingHistory": ReasoningSlidingHistory}
 for _NAME in ("SessionState", "_do_reset", "_check_idle_reset", "_slide_reasoning_turns", "_record_history",
               "_advance_context_window", "_prepare_chat", "_reasoning_messages",

@@ -75,9 +75,6 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
 
         def infer():
             try:
-                if reset_segment:
-                    # Serialized with the next complete(), off the environment thread.
-                    client.reset()
                 encoded = encode_frame(frame)
                 (output_dir / record['frame']).write_bytes(base64.b64decode(encoded))
                 record['request_started_monotonic'] = time.monotonic()
@@ -86,7 +83,11 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                                 {'type': 'image_url', 'image_url': f'data:image/jpeg;base64,{encoded}'}]}]
                 if user_context is not None:
                     messages[1]['content'].insert(0, {'type': 'text', 'text': user_context})
-                record['raw_output'] = client.complete(messages)
+                if segment_messages and user_context is not None:
+                    record['raw_output'] = client.complete(messages, context={
+                        'reset': True, 'persistent_user_prefix': user_context})
+                else:
+                    record['raw_output'] = client.complete(messages)
             except BaseException as exc:
                 record.update(error=str(exc) or type(exc).__name__, error_phase='http')
             finally:

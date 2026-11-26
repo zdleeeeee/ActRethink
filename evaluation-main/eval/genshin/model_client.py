@@ -103,7 +103,7 @@ class GenshinModelClient:
         except requests.RequestException as exc:
             raise RuntimeError(f"Server reset failed: {exc}") from exc
 
-    def complete(self, messages: list, model=None) -> str:
+    def complete(self, messages: list, model=None, *, context=None) -> str:
         payload = {
             "model": model or self.model,
             "messages": messages,
@@ -117,6 +117,10 @@ class GenshinModelClient:
             # must stay disabled.
             "chat_template_kwargs": {"enable_thinking": False},
         }
+        if context is not None:
+            if getattr(self, "server_health", {}).get("context_protocol") != "persistent_user_prefix_v1":
+                raise RuntimeError("Server does not support persistent_user_prefix_v1")
+            payload["context"] = context
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
