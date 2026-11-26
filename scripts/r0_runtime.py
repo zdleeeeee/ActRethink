@@ -50,4 +50,5 @@ def episode_command(settings, project_root, task_path, seed, output_dir):
             "--coordination-config",
             str(settings.run_dir / "r2/coordination.json"),
         ]
+    command += ["--idle-hold-ticks", str(getattr(settings, "idle_hold_ticks", 0))]
     return command

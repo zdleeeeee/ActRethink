@@ -239,6 +239,7 @@ def parse_args(argv=None):
     parser.add_argument('--evaluation-mode', choices=['mcu', 'native'], default='mcu',
                         help='MCU video rollout (default); native is legacy stat-based scoring')
     parser.add_argument('--instruction')
+    parser.add_argument('--idle-hold-ticks', type=int, choices=(0, 1), default=0)
     parser.add_argument('--coordination-config', type=Path)
     parser.add_argument('--max-steps', type=int, default=0, help='0 uses game/wall budgets in MCU mode')
     parser.add_argument('--reasoning', action=argparse.BooleanOptionalAction, default=True)

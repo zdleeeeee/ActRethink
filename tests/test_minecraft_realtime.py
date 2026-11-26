@@ -53,7 +53,7 @@ class Client:
 
 
 class Tests(unittest.TestCase):
-    def run_case(self, client, *, max_steps=2, game=2., wall=3., slow_tick=0.):
+    def run_case(self, client, *, max_steps=2, game=2., wall=3., slow_tick=0., idle_hold_ticks=0):
         sim = FakeSim()
         original = sim.step
 
@@ -67,7 +67,7 @@ class Tests(unittest.TestCase):
         sim.step = step
         env = MinecraftEnvAdapter(simulator=sim, settle_ticks=0, action_mapping='v2')
         args = SimpleNamespace(time_mode='realtime', max_steps=max_steps, reasoning=True,
-                               evaluation_mode='mcu', game_timeout=game, wall_timeout=wall)
+                               evaluation_mode='mcu', game_timeout=game, wall_timeout=wall, idle_hold_ticks=idle_hold_ticks)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             try:
@@ -81,6 +81,23 @@ class Tests(unittest.TestCase):
                 if client.blocked:
                     client.blocked.set()
                     client.finished.wait(2)
+
+    def test_bounded_hold_preserves_attack_but_never_camera_or_wheel(self):
+        for delay in (.21, .36):
+            report, records, ticks, sim = self.run_case(
+                Client(delays=(.01, delay)), idle_hold_ticks=1)
+            held = [t for t in ticks if t['source'] == 'hold']
+            self.assertEqual(len(held), 1)
+            self.assertEqual(held[0]['action']['attack'], 1)
+            self.assertEqual(held[0]['action']['forward'], 1)
+            self.assertEqual(held[0]['action']['camera'], [0., 0.])
+            # Wheel chooses slot 9 once; the held tick preserves that slot.
+            self.assertEqual(held[0]['action']['hotbar.9'], 1)
+            self.assertEqual(report['realtime']['held_ticks'], 1)
+            if delay == .36:
+                after = [t for t in ticks if t['source'] == 'idle' and t['tick'] > held[0]['tick']]
+                self.assertTrue(after)
+                self.assertTrue(all(t['action']['attack'] == 0 for t in after))
 
     def test_fast_equal_and_slow_inference_overlap_without_request_backlog(self):
         for delay in (.01, .2, .35):

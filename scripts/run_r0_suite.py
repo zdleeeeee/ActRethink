@@ -459,6 +459,8 @@ class Runner:
 def main(argv=None):
     a = parse_args(argv)
     plan = make_plan(a)
+    plan["control_source_sha256"] = {name: digest(ROOT / "evaluation-main/eval/minecraft" / name)
+                                     for name in ("realtime.py", "run_eval.py")}
     coordination = None
     if getattr(a, "coordination_config", None):
         import sys

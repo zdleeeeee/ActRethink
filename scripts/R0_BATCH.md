@@ -91,3 +91,12 @@ run锁与GPU锁在子进程退出后才释放；SIGINT/STOP会清理本轮自己
 现通过`patches/mcu-build-wall-init.patch`将相同尺寸区域移到脚下（相对Y为-4至-1）。
 材料和目标不变。旧批次的冻结任务、ledger和视频不修改；旧版本该任务应标记为
 初始化配置缺陷，后续补测使用新run，不与原版无标记混合汇总。
+
+
+### 挖掘补测：有界按键延续（2026-11-25）
+
+配置 `configs/r0/mining6.hold1.json` 使用原 simple30 中的 6 个方块采集／挖掘任务，3 seeds，共 18 局。`idle_hold_ticks=1`：只有下一次 S1 推理仍在途时，在四 tick 动作耗尽后最多延续上一有效动作的持续按键 1 tick（50ms）；相机、滚轮、背包切换等一次性输入不重放，快捷栏保持当前选择。继续等待则释放；非法动作回退不触发延续。默认配置仍为 0，不改旧 R0 协议。
+
+`ticks.jsonl` 的 source 分为 model / hold / idle；report 单列 held_ticks、idle_hold_ticks 和 effective_action_coverage。原 action_coverage 仍只统计模型动作 tick，避免悄悄改变旧指标含义。延续也可能多走／多挖 50ms，故作为独立实验配置；不据此保证任务完成。
+
+后台补测新目录：`D:/ActRethink-runtime/runs/r0-mining6-hold1-20261125_235225`；原 90 局目录与 ledger 不变。本批仍使用仓库原 FP8 服务（包含上下文图像恢复修复），60秒游戏／控制墙钟，跳过评分。因此与旧批次相比同时包含服务修复，分析时需明确，不能将全部差异归因于按键延续。

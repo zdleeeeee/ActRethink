@@ -1,5 +1,6 @@
 """Single-owner, wall-clock-paced Minecraft control with pipelined inference."""
 import base64
+import copy
 from collections import deque
 from datetime import datetime, timezone
 import json
@@ -22,6 +23,10 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
     origin = deadline = time.monotonic()
     ticks = covered = overlap = overruns = invalid = 0
     pending = None
+    last_prepared = None
+    last_observation_index = None
+    hold_used = held_ticks = 0
+    hold_limit = getattr(args, "idle_hold_ticks", 0)
     active = None
     actions = deque()
     latencies, ages = [], []
@@ -160,7 +165,28 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
 
                 model_action = bool(actions)
                 # Empty-action conversion preserves the currently selected slot.
-                prepared = actions.popleft() if model_action else env.prepare_actions([EMPTY_ACTION] * NUM_CHUNK)[0]
+                held = False
+                if model_action:
+                    prepared = actions.popleft()
+                    hold_used = 0
+                    if active.get('fallback') != 'empty_action':
+                        last_prepared = copy.deepcopy(prepared)
+                        last_observation_index = active['observation_index']
+                    else:
+                        last_prepared = None
+                else:
+                    prepared = env.prepare_actions([EMPTY_ACTION] * NUM_CHUNK)[0]
+                    if pending is not None and last_prepared is not None and hold_used < hold_limit:
+                        # Start from a fresh noop: never replay camera, wheel,
+                        # inventory toggles or other one-shot inputs.
+                        action, slot = prepared
+                        previous, _ = last_prepared
+                        for key in ('attack', 'use', 'forward', 'back', 'left', 'right', 'jump', 'sneak', 'sprint'):
+                            if key in previous:
+                                action[key] = copy.deepcopy(previous[key])
+                        held = True
+                        hold_used += 1
+                        held_ticks += 1
                 tick_started = time.monotonic()
                 if pending is not None and pending[1].empty() and model_action:
                     overlap += 1
@@ -177,8 +203,8 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                 evaluation = (evaluator.update(info, 1, terminated=terminated, truncated=truncated)
                               if evaluator else None)
                 tick_record = {'tick': ticks, 'monotonic': tick_started,
-                               'observation_index': active['observation_index'] if model_action else None,
-                               'source': 'model' if model_action else 'idle',
+                               'observation_index': active['observation_index'] if model_action else last_observation_index if held else None,
+                               'source': 'model' if model_action else 'hold' if held else 'idle',
                                'action': info['adapter']['tick_actions'][0],
                                'reward': float(reward), 'terminated': bool(terminated), 'truncated': bool(truncated)}
                 if coordinator:
@@ -229,9 +255,11 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                 'ticks': ticks, 'game_seconds': ticks / 20., 'control_wall_seconds': elapsed,
                 'ticks_per_second': ticks / elapsed if elapsed else 0.,
                 'game_wall_ratio': ticks / 20. / elapsed if elapsed else 0.,
-                'model_ticks': covered, 'idle_ticks': ticks - covered,
+                'model_ticks': covered, 'idle_ticks': ticks - covered - held_ticks, 'held_ticks': held_ticks,
                 'action_coverage': covered / ticks if ticks else 0.,
                 'inference_overlap_ticks': overlap, 'inference_overlap_seconds': overlap / 20.,
-                'tick_overruns': overruns, 'idle_policy': 'release',
+                'tick_overruns': overruns, 'idle_policy': 'bounded_hold' if hold_limit else 'release',
+                'idle_hold_ticks': hold_limit,
+                'effective_action_coverage': (covered + held_ticks) / ticks if ticks else 0.,
                 'inference_seconds': {f'p{p}': float(np.percentile(latencies, p)) for p in (50, 95)} if latencies else {},
                 'observation_to_execution_seconds': {f'p{p}': float(np.percentile(ages, p)) for p in (50, 95)} if ages else {}}

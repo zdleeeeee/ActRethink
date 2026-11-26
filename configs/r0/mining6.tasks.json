@@ -1,0 +1,36 @@
+{
+  "description": "Mining/breaking subset of b0_simple30; bounded idle hold experiment",
+  "selection_rule": "Include block breaking/collection and excavation; exclude animal shearing, crafting, combat and building",
+  "tasks": [
+    {
+      "task": "collect_dirt",
+      "category": "resource_collection",
+      "reason": "Basic ground targeting and digging"
+    },
+    {
+      "task": "collect_wood",
+      "category": "resource_collection",
+      "reason": "Tree targeting and sustained breaking"
+    },
+    {
+      "task": "mine_iron_ore",
+      "category": "resource_collection",
+      "reason": "Ore identification and pickaxe use"
+    },
+    {
+      "task": "mine_obsidian",
+      "category": "resource_collection",
+      "reason": "Long sustained mining and tool requirement"
+    },
+    {
+      "task": "mine_horizontally",
+      "category": "excavation",
+      "reason": "Directional excavation while moving"
+    },
+    {
+      "task": "dig_three_down_and_fill_one_up",
+      "category": "excavation",
+      "reason": "Ordered break/place sequence"
+    }
+  ]
+}
