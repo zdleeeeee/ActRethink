@@ -279,3 +279,76 @@ stage4服务参数、上下文长度、显式思考与采样设置先独立校�
 实现及操作见 [R2_RUNNING.md](../scripts/R2_RUNNING.md)。当前仅验证替身闭环和 CPU 回归；真实 GPT、FP8、Minecraft 联合验收及费用核对仍待执行，不自动启动付费批量。无 world model、知识检索或事件触发实现。
 
 R2 首版验收：5 项协调／替身闭环、12 项既有 realtime、14 项共享调度回归通过（共 31 项）。覆盖固定周期、忙时跳过、调用上限、多图采样、超时降级、非法建议、跨局隔离、目标与 thought 分离及 R2 profile 复用。此计数为 CPU 验证，不是实际任务或 GPT 成功率。
+
+2026-11-25 挖掘诊断：新增可选 `idle_hold_ticks=1`（50ms）短空档延续，默认仍释放；仅延续上一有效动作持续按键，不重放相机、滚轮或背包切换。13 项 realtime＋14 项 suite 回归通过。原 simple30 筛出 6 项×3 seeds，新目录后台补测已启动，尚无完成结论；路径及配置见 scripts/R0_BATCH.md。本批包含原 FP8 上下文恢复修复，比较时注明条件差异。
+
+2026-11-26 R2真实小批次验收：按用户配置使用 deepseek-flash（不是GPT），原FP8＋Minecraft，采泥／采木／打僵尸各seed1、60秒、hold1，共3局正常完成、录像完整、运行错误0。每局4次S2提交，3条指导均在后续实际动作请求中使用；总9条指导返回耗时9.59–15.04秒，期间环境持续推进，约19.98–19.99tick/s。每局结束另有1条在途请求弃用，远端可能仍计费；已收到响应合计411205 token，实际费用未知。此为接口／协作闭环验收，跳过评分，不能宣称任务成功或协作增益。证据 results/r2_smoke3_20261126/verification.json；原结果位于 D:/ActRethink-runtime/runs/r2-smoke3-20261126_181534。
+
+
+### 2026-11-26：R2 固定 system 前缀与动态控制消息
+
+问题证据：首个真实三任务批次有 13 次 `system_prompt_changed`，S2 指导与 S1 thought 拼在 system 内，使更新时同时丢弃 KV/MTP/GDN 和显式历史。缓存失效不是单纯多算几个 token，还会改变可见历史。
+
+计划与落实：
+1. 已实现 `fixed_system_v2`：system 固定操作规则、最终目标与指导解释协议，单局内不随指导或 thought 改变。每轮 user 的 text 控制字段包含完整最新指导、版本与 S1 thought，与截图一起发送；最终目标仅在 system 中固定。
+2. 最新指导明确替代旧版本，不修改已有历史或 KV；每轮重发完整当前指导，避免稀疏历史压缩后失去指导。原 FP8 server 已完整保留 user text，热路径只 prefill 当前 user 消息，无需改后端缓存实现。
+3. 新配置 `s1_context_protocol` 已加入 R2 配置并随批次冻结。当前配置选 v2；旧文件缺字段仍按 `dynamic_system_v1` 解释。R0 不变；不得在旧 run 中切协议 resume，也不覆盖已有三局结果。
+4. CPU 验收：针对固定 system、策略替换、warm→cold 后最新控制文本、真实 realtime 消息组成的测试通过；相关 realtime/suite/原服务回归合计 85 项通过。未执行新付费 API 或 GPU 性能测试。
+5. 后续 GPU 对照：固定相同截图／动作／指导文本及其到达轮次，对比 v1/v2 的 system_prompt_changed 次数、保留历史、cold_start、重算 token、prefill 延迟及 p50/p95。v2 在单局 system 不变时，该原因的 reset 应为 0；容量和 thought 边界触发的 reasoning_reprefill 单列，不宣称缓存永不重建。两协议看到的历史不同，不能把闭环表现差异全部解释成缓存速度。
+6. 再进行少量真实任务复验，确认指导理解、任务进展、tick/s 和费用。每轮重复指导会增加输入 token；需要用实际测量评估收益，再考虑增量指导或更换窗口策略，不一次改变所有因素。
+
+源码：`eval/minecraft/coordination.py::s1_context` 与 realtime 消息构造。详细运行协议见 `scripts/R2_RUNNING.md`。
+
+
+### 2026-11-26：v1/v2 原 FP8 GPU 固定轨迹对照
+
+已完成：RTX5090 D v2 / GPU0，仓库原服务与执行器、同一权重、8192上下文；回放首批采泥轨迹每4轮抽样共67轮，采用v1→v2→v2→v1，每协议134轮。截图、指导／thought更新和历史动作回复完全相同。为固定回复，诊断器用真实GPU prefill将已录制assistant token写入缓存，替代自由采样；没有运行自回归/MTP decode，因此结果仅说明prefill／缓存行为，不是端到端时延、实时游戏成绩或正式服务吞吐。没有新增S2 API调用。
+
+| 指标 | dynamic_system_v1 | fixed_system_v2 |
+| --- | ---: | ---: |
+| system_prompt_changed重置 | 8 | 0 |
+| 容量／思考边界reasoning_reprefill重置 | 28 | 54 |
+| cold turn | 36 | 56 |
+| prefill token总数 | 179510 | 290832 |
+| prefill p50 / p95（ms） | 83.68 / 294.55 | 129.32 / 356.48 |
+
+总token计全部轮；延迟剔除每遍首个冷启动轮，三轮内核预热不计。结论：v2消除指导更新清空历史，但本轨迹prefill token增加约62%，p50增加约55%。两协议历史保留不同，v2每轮重复控制文本也增加输入，不能将结果称为缓存加速。需要进一步区分动态文本长度和保留历史的贡献；先测有界历史／同历史对照，再决定是否引入按版本增量指导（后者必须处理容量重建后指导仍可见），不要直接改默认窗口来追求数字。
+
+证据：`results/prefix_ab_20261126/`；完整原始输入与四遍逐轮记录在 `D:/ActRethink-runtime/runs/prefix-ab-20261126-v1v2-attempt2`。首个诊断尝试在GPU加载前因冻结prompt路径错误退出，目录保留；修正读取路径后本次成功，不改旧游戏结果。
+
+
+### 2026-11-26：按用户修订为分段控制上下文
+
+当前协议改为 `segmented_control_v3`：首轮 S→[C1+I1]→A1；指导未变时 S→[C1+I1]→A1→I2→A2；新指导到来后重置旧段，S→[C2+I3]→A3。当前S1输入不含指导版本，也不额外重复最新thought；本段内模型原生thought仍可作为历史保留，切段丢弃旧段thought。内容相同但请求编号不同的指导不会切段。
+
+实现：SegmentContext对完整指导做稳定序列化比较，只在段首输出控制文本；新段在下一次S1 HTTP前串行/reset，在推理线程执行，不阻塞20Hz环境。为保证原服务reasoning_reprefill清理历史后指导仍可见，服务端单独保存当前段控制锚点，只在冷重建且保留历史已失去锚点时补一次；API/session reset同时清除锚点。原R0与旧v1/v2协议不变。
+
+缓存语义：段内复用；切段暂时完整重置KV/MTP/GDN并重算S，不声称跨段保留S的计算状态。要只保留S的KV，还必须正确恢复相应GDN/MTP/位置状态，需独立实现与验收。本次先保证用户指定的逻辑上下文，不复用含旧指导因果信息的状态。
+
+指导版本仅保留为日志关联编号，不输入S1，用来关联请求、指导采纳和执行动作，不承担模型推理功能。协议改变新建run，旧结果保留。CPU三轮消息、指导去重、冷重建锚点、会话清理、异步切段与原回归验证通过；真实GPU与付费S2复验尚未执行。
+
+2026-11-26 清理：按用户要求删除 fixed_system_v2 的消息构造、配置选项、专属测试及 fp8_prefix_replay 诊断器；保留 segmented_control_v3 和历史 v1。旧对照结果与 results/prefix_ab_20261126/driver_used.py 作为证据保留，不作为运行入口。清理后36项相关CPU回归通过。
+
+
+### 2026-11-26：v1／分段／分段system快照三组GPU对照
+
+同一首批采泥轨迹，每4轮取样67轮，三组按A/B/C/C/B/A各两遍134轮。原FP8执行器、相同截图／历史回复／指导到达轮；无付费S2调用或真实游戏。本次为GPU prefill-only诊断，不是端到端生成时延。
+
+| 指标 | v1动态system | 分段v3 | 分段＋system快照 |
+| --- | ---: | ---: | ---: |
+| 重算prefill token | 179510 | 178160 | 130280 |
+| prefill p50 ms | 84.72 | 84.52 | 83.66 |
+| prefill p95 ms | 295.89 | 303.32 | 119.59 |
+
+分段本身与v1基本持平；system快照减少约26.9%重算token，相比分段p95下降约60.6%，p50变化很小。延迟不计每遍首轮，计入split prefill和快照复制；固定回复的teacher prefill不计。容量／thought重建30次在分段两组一致，快照也可复用在这些冷重建上，收益不能全部归因于指导切段。
+
+实现为独立system_prefix_cache.py，原FP8服务通过SYSTEM_PREFIX_CACHE=1显式启用，默认关闭。完整保存和原位恢复KV、GDN、MTP及游标，不通过仅截短KV假装复用。快照仅一条且匹配实际system token；进程重启丢失。第一次数值验证发现遗漏MTP图输入缓冲区，补齐后重新测量。两组GPU输入下，恢复与独立重算split-system路径的logits、实际MTP生成token及权威KV/GDN/MTP状态逐位一致（eager prefill提案控制为确定性，decode保留原路径）；不宣称与原unsplit路径逐位一致。新增快照CPU回归及51项原服务回归通过。尚未验收新开关下真实S2＋Minecraft整局，显存快照开销未单独量化。
+
+证据：results/prefix_segments_20261126；完整逐轮记录在D:/ActRethink-runtime/runs/prefix-segments-20261126-compare-attempt3。操作及显式开启配置见scripts/R2_RUNNING.md。
+
+
+### 2026-11-26：system跨段复用设为默认
+
+按用户要求取消SYSTEM_PREFIX_CACHE开关，原非流式FP8前向默认使用SystemPrefixCache，删除有／无缓存的条件分支和smoke3.system-prefix专属配置。仍保存命中／节省token／实际重算token的观测字段，health报告single_entry策略，不再报告enabled开关。沿用普通R2配置启动新run。
+
+相关55项CPU回归通过。新增真实原FP8 HTTP＋MTP验收：同一system三段，每段两请求，共6次200响应；段2／3首次请求均命中system快照（每次复用56个system token），每段首轮历史计数均0，确认复用S且清理旧段历史。一次诊断因原请求日志未输出命中字段无法完成断言（6次推理已成功），补齐日志后重跑通过；两次数据均保留。新增证据results/prefix_default_20261126/verification.json。服务已清理，不调用付费S2、未运行新的Minecraft整局，因此不把接口验收称为游戏收益或覆盖所有输入。

@@ -1,5 +1,10 @@
 # ActRethink：项目交接与工作约定
 
+2026-11-26 当前R2分段协议：指导仅在段首发送，改变指导时清理旧段与thought；
+原FP8非流式服务默认跨段复用system快照，无启用开关或额外profile。
+55项相关CPU回归与三段六请求真实HTTP＋MTP验收通过（S命中且旧段历史清空）。
+证据results/prefix_default_20261126；完整游戏收益未因此验收，旧结果不改。
+
 2026-11-25 R2首版：新增可选异步协调模块和 configs/r2，复用单GPU supervisor，
 每5秒环境进展调用一次GPT，忙则跳过；目标、指导、thought分离。31项CPU回归通过，
 真实GPT＋原FP8＋Minecraft尚待验收；模型与凭据需配置。操作见scripts/R2_RUNNING.md。
