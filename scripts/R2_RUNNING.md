@@ -4,8 +4,8 @@ R2 复用单 GPU supervisor 和原目录 FP8 服务，无 world model。`run_r0.
 
 ## 配置与运行
 
-1. 在 `configs/r2/coordination.json` 将 `model` 换成实际固定版本的 GPT 模型名。服务须支持多图 Chat Completions、JSON object 输出及 `max_completion_tokens`；不自动降级模型或协议。
-2. 在运行环境设置 `R2_BASE_URL`（含 `/v1`）和 `R2_API_KEY`。密钥不写入 JSON 或日志；也可配置在已忽略的 `.env.r0.local`。机器的 GPU、模型路径、Python 环境仍用现有 R0 配置。
+1. 在 `model_env` 指定的环境变量（默认 `R2_MODEL`）中设置实际模型名。服务须支持多图 Chat Completions、JSON object 输出及 `max_completion_tokens`；不自动降级模型或协议。
+2. 在运行环境设置 `R2_BASE_URL`（可为根地址或含 `/v1` 的地址；根地址自动补 `/v1`）、`R2_API_KEY` 和 `R2_MODEL`。密钥不写入 JSON 或日志；也可配置在已忽略的 `.env.r0.local`。机器的 GPU、模型路径、Python 环境仍用现有 R0 配置。
 3. 先检查计划，再用新的输出目录启动：
 
 ```bash
@@ -34,3 +34,12 @@ bash scripts/run_r0.sh --config configs/r2/simple30.json \
 `s2_applied` 表示策略被控制器接纳，`s2_used_by_s1` 表示已放入 S1 请求，均不代表模型理解或任务完成。对照实验使用相同知识与协议；旧 R0 保留 thought 替换 instruction 的历史语义，新 R2 的目标保持也是实验差异，不能把差异全部归因于 GPT 在线指导。需要时补相同目标保持协议的无 S2 对照。
 
 目前验证为 CPU 替身协作闭环及调度回归；尚未验收真实 GPT＋FP8＋Minecraft，不代表能力提升或性能达标。
+
+2026-11-26 API实测：当前网关的 deepseek-flash 能正确识别双图颜色、形状、位置；此前 Pro 测试不代表 Flash。模型通过 R2_MODEL 配置。双图小请求耗时25.6秒，正式多图／长历史请求的延迟和完整游戏协作仍待验收，不把HTTP成功作为视觉验收依据。临时诊断入口及smoke配置已清理，识别证据保留于results/r2_smoke_20261126/flash_vision_probe.json。
+
+
+## 当前默认：分段指导 segmented_control_v3
+
+按用户修订，指导只在本段第一条user消息发送一次，后续只有截图。新指导内容不同才在下次S1推理前/reset，丢弃旧图像、回复与thought；模型输入不再包含guidance_version或逐轮重复的s1_thought。指导相同不会因内部关联编号递增而重置。编号仅在日志中用于关联。
+
+服务端在容量／思考边界冷重建时补回当前段指导一次，热请求不重复；会话/reset清除旧锚点。切段目前连同S一起重新prefill，不是跨段保留S缓存。v1仍保留；旧v2实现与专属诊断器已删除，历史对照结果和driver快照保留于results/prefix_ab_20261126。修改协议需新run，不在已有批次resume。真实GPU/S2验收待执行。

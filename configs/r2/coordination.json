@@ -9,5 +9,6 @@
     "timeout_seconds": 30,
     "max_calls": 12,
     "max_completion_tokens": 512,
-    "prompt_file": "guidance_prompt.txt"
+    "prompt_file": "guidance_prompt.txt",
+    "s1_context_protocol": "segmented_control_v3"
 }

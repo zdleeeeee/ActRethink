@@ -34,3 +34,5 @@ bash scripts/mcu_python.sh -m unittest discover -s tests/upstream
 旧 B0 调度器专属测试已随旧入口删除；当前批量调度回归使用 `test_r0_suite.py`。
 
 R2 CPU 协调与实时闭环：`python -m unittest discover -s tests -p test_minecraft_coordination.py`；使用替身 S2，无外部 API 调用。
+
+固定 system 前缀／原 FP8 warm/cold 消息准备：`python -m unittest discover -s tests -p test_minecraft_fixed_prefix.py`。无 GPU 或外部 API。

@@ -184,6 +184,7 @@ class SessionState:
         self.req              = Req()
         self.system_prefix: int       = 0
         self.system_prompt: str | None = None
+        self.segment_control: str | None = None
         self.turn_kv_counts: list[int] = []
         # Same turns, measured in M-RoPE positions instead of KV slots.  An image turn
         # spans 840 fewer positions than tokens, and eviction's spin-back needs the
@@ -222,6 +223,7 @@ class SessionState:
         self.req             = Req()
         self.system_prefix   = 0
         self.system_prompt   = None
+        self.segment_control = None
         self.turn_kv_counts  = []
         self.turn_rope_counts = []
         self.turn_mtp_counts = []
@@ -784,6 +786,19 @@ def _prepare_chat(messages: list[dict], streaming: bool = False) -> tuple:
         raise HTTPException(status_code=400, detail="history must be complete user/assistant pairs")
     n_history_turns = len(history_pairs) // 2
 
+    # A segmented client sends its anchor only once. Preserve it across native
+    # cache-only compaction; API/session reset clears it with SessionState.
+    content = new_user_msg["content"]
+    if isinstance(content, list):
+        for part in content:
+            if part.get("type") == "text":
+                try:
+                    control = json.loads(part.get("text", ""))
+                except (ValueError, TypeError):
+                    continue
+                if isinstance(control, dict) and "segment_guidance" in control:
+                    _state.segment_control = part["text"]
+
     _, cur_image = _parse_user_content(new_user_msg["content"])
     if cur_image is not None:
         raw_bytes, _ = cur_image
@@ -834,7 +849,21 @@ def _prepare_chat(messages: list[dict], streaming: bool = False) -> tuple:
                 if img is not None:
                     history_images.append(img)
         images = history_images + ([cur_image] if cur_image else [])
-        return sys_msgs + history_pairs + [new_user_msg], images, image_wh, n_evicted, True
+        rebuilt = sys_msgs + history_pairs + [new_user_msg]
+        anchor = getattr(_state, "segment_control", None)
+        if anchor is not None:
+            # Reintroduce only when rebuilding retained history that lost the
+            # segment's first pair. Never mutate stored history or append on warm turns.
+            present = any(isinstance(m.get("content"), list) and any(
+                p.get("type") == "text" and p.get("text") == anchor for p in m["content"])
+                for m in rebuilt if m["role"] == "user")
+            if not present:
+                rebuilt = copy.deepcopy(rebuilt)
+                first_user = next(m for m in rebuilt if m["role"] == "user")
+                if isinstance(first_user["content"], str):
+                    first_user["content"] = [{"type": "text", "text": first_user["content"]}]
+                first_user["content"].insert(0, {"type": "text", "text": anchor})
+        return rebuilt, images, image_wh, n_evicted, True
 
     if _context_scheme in ("reasoning_sliding", "reasoning_reprefill", "reasoning_reprefill_action_sliding"):
         # Segment boundaries either compact or flush caches; a warm segment

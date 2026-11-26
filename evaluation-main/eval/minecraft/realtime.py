@@ -34,6 +34,7 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
     summary.update(time_mode='realtime', session_reusable=True)
     coordinator = None
     s1_thought = ''
+    segment = None
     if getattr(args, 'coordination_config', None):
         from eval.minecraft.coordination import Coordinator
         config = args.coordination_settings
@@ -43,12 +44,20 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
         coordinator = Coordinator(config, instruction, coordination_emit, encode_frame,
                                   archive_dir=output_dir / "s2_requests")
         coordinator.observe(0, state['image'])
+        if config.get('s1_context_protocol') == 'segmented_control_v3':
+            from eval.minecraft.coordination import SegmentContext
+            segment = SegmentContext(template, instruction)
 
     def submit():
+        nonlocal s1_thought
         if coordinator:
             coordinator.poll()
             coordination_emit({'event': 's2_used_by_s1', 'version': coordinator.version,
                                'monotonic': time.monotonic(), 'observation_tick': ticks})
+        segment_messages = segment.prepare(coordinator.guidance) if segment else None
+        reset_segment = bool(segment_messages and segment_messages[2])
+        if reset_segment:
+            s1_thought = ''
         current_instruction = coordinator.instruction(s1_thought) if coordinator else instruction
         frame = state['image'].copy()
         index = summary['steps']
@@ -58,17 +67,25 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                   'instruction': current_instruction, 'guidance_version': coordinator.version if coordinator else None, 'raw_output': None, 'thought': '',
                   'parsed_action': None, 'executed_action': None,
                   'frame': f'frames/{index:06d}.jpg', 'time_mode': 'realtime'}
+        user_context = None
         messages_system = template.replace('<instruction>', current_instruction)
+        if segment_messages:
+            messages_system, user_context, _ = segment_messages
         result = queue.Queue(maxsize=1)
 
         def infer():
             try:
+                if reset_segment:
+                    # Serialized with the next complete(), off the environment thread.
+                    client.reset()
                 encoded = encode_frame(frame)
                 (output_dir / record['frame']).write_bytes(base64.b64decode(encoded))
                 record['request_started_monotonic'] = time.monotonic()
                 messages = [{'role': 'system', 'content': messages_system},
                             {'role': 'user', 'content': [
                                 {'type': 'image_url', 'image_url': f'data:image/jpeg;base64,{encoded}'}]}]
+                if user_context is not None:
+                    messages[1]['content'].insert(0, {'type': 'text', 'text': user_context})
                 record['raw_output'] = client.complete(messages)
             except BaseException as exc:
                 record.update(error=str(exc) or type(exc).__name__, error_phase='http')
@@ -82,7 +99,8 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
         worker.start()
         emit({'event': 'inference_submitted', 'observation_index': index,
               'observation_tick': ticks, 'observation_monotonic': record['observation_monotonic'],
-              'instruction': current_instruction, 'system': messages_system,
+              'instruction': current_instruction, 'system': messages_system, 'user_context': user_context,
+              'segment_reset': reset_segment,
               'guidance_version': coordinator.version if coordinator else None})
         return worker, result, index
 

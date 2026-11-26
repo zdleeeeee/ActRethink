@@ -32,6 +32,8 @@ def load_config(path):
         "max_completion_tokens",
         "prompt_file",
     }
+    if "s1_context_protocol" in data:
+        expected.add("s1_context_protocol")
     if set(data) != expected:
         raise ValueError("invalid R2 configuration fields")
     for key in (
@@ -52,6 +54,9 @@ def load_config(path):
     for key in ("model_env", "base_url_env", "api_key_env", "prompt_file"):
         if not isinstance(data[key], str) or not data[key].strip():
             raise ValueError(f"invalid {key}")
+    protocol = data.get("s1_context_protocol", "dynamic_system_v1")
+    if protocol not in ("dynamic_system_v1", "segmented_control_v3"):
+        raise ValueError("invalid s1_context_protocol")
     prompt = (Path(path).resolve().parent / data["prompt_file"]).read_text(
         encoding="utf-8"
     )
@@ -60,6 +65,24 @@ def load_config(path):
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
     }
+
+class SegmentContext:
+    """One control anchor per segment; counters are metadata, never model input."""
+    def __init__(self, template, goal):
+        self.system = template.replace("<instruction>", goal) + (
+            "\n协作协议：本段首条user消息提供segment_guidance，后续截图沿用该指导。"
+            "在其适用条件下执行，始终保留最终目标；仍按规定格式输出动作。")
+        self.control = None
+        self.started = False
+
+    def prepare(self, guidance):
+        control = json.dumps({"segment_guidance": guidance}, ensure_ascii=False, sort_keys=True)
+        changed = not self.started or control != self.control
+        reset = self.started and changed
+        self.started = True
+        self.control = control
+        return self.system, control if changed else None, reset
+
 
 class ChatGuidanceClient:
     """OpenAI-compatible multimodal Chat Completions transport, without retries."""

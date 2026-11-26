@@ -144,9 +144,39 @@ class Tests(unittest.TestCase):
         self.assertEqual(events[-1]["event"], "s2_rejected")
         c.close()
 
+    def test_segmented_guidance_resets_only_between_requests_and_omits_thought(self):
+        config = load_config(ROOT / "configs/r2/coordination.json")
+        config.update(period_seconds=.3, sample_seconds=.05, s1_context_protocol="segmented_control_v3")
+        class S2:
+            def complete(self, body):
+                return {"choices":[{"message":{"content":json.dumps(GUIDANCE)}}]}
+        events=[]
+        action="<|thought_start|>private thought<|thought_end|><|action_start|>0 0 0"+"<|action_sep|> W"*6+"<|action_end|>"
+        class S1:
+            def reset(self): events.append(("reset",None))
+            def complete(self,messages):
+                events.append(("complete",messages))
+                return action
+        args=SimpleNamespace(time_mode="realtime",max_steps=5,reasoning=True,evaluation_mode="mcu",
+                             game_timeout=2.,wall_timeout=3.,coordination_config=True,coordination_settings=config)
+        env=MinecraftEnvAdapter(simulator=FakeSim(),settle_ticks=0,action_mapping="v2")
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("eval.minecraft.coordination.ChatGuidanceClient",return_value=S2()), patch(
+                "eval.minecraft.run_eval.encode_rgb_frame",return_value=base64.b64encode(b"image").decode()):
+                report=run_episode(env,S1(),args,Path(directory),"<instruction>",{"text":"goal"})
+        messages=[m for kind,m in events if kind=="complete"]
+        self.assertEqual(len(messages),5)
+        self.assertEqual(sum(kind=="reset" for kind,_ in events),2) # episode + one distinct guidance
+        texts=[p["text"] for m in messages for p in m[1]["content"] if p["type"]=="text"]
+        self.assertEqual(len(texts),2) # no guidance initially, then G1 exactly once
+        self.assertTrue(all("s1_thought" not in text and "guidance_version" not in text for text in texts))
+        self.assertTrue(any(len(m[1]["content"])==1 for m in messages))
+        self.assertEqual(len({m[0]["content"] for m in messages}),1)
+        self.assertEqual(report["steps"],5)
+
     def test_realtime_keeps_ticking_while_s2_blocked_and_goal_survives_thought(self):
         config = load_config(ROOT / "configs/r2/coordination.json")
-        config.update(period_seconds=0.1, sample_seconds=0.05)
+        config.update(period_seconds=0.1, sample_seconds=0.05, s1_context_protocol="segmented_control_v3")
         s2 = SlowClient()
         action = (
             "<|thought_start|>local thought<|thought_end|><|action_start|>0 0 0"
@@ -154,11 +184,13 @@ class Tests(unittest.TestCase):
             + "<|action_end|>"
         )
 
+        s1_requests = []
         class S1:
             def reset(self):
                 pass
 
             def complete(self, messages):
+                s1_requests.append(messages)
                 return action
 
         env = MinecraftEnvAdapter(
@@ -191,6 +223,10 @@ class Tests(unittest.TestCase):
                         "<instruction>",
                         {"text": "original goal"},
                     )
+                self.assertEqual(len({m[0]["content"] for m in s1_requests}), 1)
+                self.assertIn("original goal", s1_requests[0][0]["content"])
+                self.assertTrue(all("local thought" not in str(m[1]["content"]) for m in s1_requests))
+                self.assertTrue(all(m[1]["content"][-1]["type"] == "image_url" for m in s1_requests))
                 self.assertGreaterEqual(report["realtime"]["ticks"], 12)
                 self.assertEqual(report["coordination"]["calls"], 1)
                 self.assertTrue(report["coordination"]["pending_on_stop"])
