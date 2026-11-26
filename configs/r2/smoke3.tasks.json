@@ -1,0 +1,21 @@
+{
+  "description": "R2 three-task real integration smoke",
+  "selection_rule": "Block collection and combat from simple30",
+  "tasks": [
+    {
+      "task": "collect_dirt",
+      "category": "resource_collection",
+      "reason": "Basic ground targeting and digging"
+    },
+    {
+      "task": "collect_wood",
+      "category": "resource_collection",
+      "reason": "Tree targeting and sustained breaking"
+    },
+    {
+      "task": "combat_zombies",
+      "category": "combat",
+      "reason": "Basic melee tracking"
+    }
+  ]
+}

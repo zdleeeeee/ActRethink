@@ -10,9 +10,7 @@
   "gpu": 0,
   "port": 18002,
   "seeds": [
-    0,
-    1,
-    2
+    1
   ],
   "repeats": 1,
   "game_timeout": 60.0,

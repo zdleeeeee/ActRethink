@@ -310,6 +310,7 @@ def main(argv=None):
         args.coordination_settings = load_config(args.coordination_config)
         ChatGuidanceClient(args.coordination_settings)  # Fail before simulator startup if credentials are missing.
         config['coordination'] = args.coordination_settings
+        config['coordination_model'] = os.environ[args.coordination_settings['model_env']]
         config['coordination_endpoint_sha256'] = hashlib.sha256(
             os.environ[args.coordination_settings['base_url_env']].encode()).hexdigest()
         write_json(output / 'coordination.config.json', args.coordination_settings)

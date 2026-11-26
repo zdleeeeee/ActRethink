@@ -470,6 +470,7 @@ def main(argv=None):
 
         coordination = load_config(a.coordination_config)
         plan["coordination"] = coordination
+        plan["coordination_model"] = os.environ.get(coordination["model_env"])
         endpoint = os.environ.get(coordination["base_url_env"])
         plan["coordination_endpoint_sha256"] = (
             hashlib.sha256(endpoint.encode()).hexdigest() if endpoint else None

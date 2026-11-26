@@ -20,7 +20,7 @@ FIELDS = ("focus", "strategy", "expected_progress", "applicability")
 def load_config(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     expected = {
-        "model",
+        "model_env",
         "base_url_env",
         "api_key_env",
         "period_seconds",
@@ -49,7 +49,7 @@ def load_config(path):
     for key in ("max_images", "max_calls", "max_completion_tokens"):
         if type(data[key]) is not int or data[key] < 1:
             raise ValueError(f"invalid {key}")
-    for key in ("model", "base_url_env", "api_key_env", "prompt_file"):
+    for key in ("model_env", "base_url_env", "api_key_env", "prompt_file"):
         if not isinstance(data[key], str) or not data[key].strip():
             raise ValueError(f"invalid {key}")
     prompt = (Path(path).resolve().parent / data["prompt_file"]).read_text(
@@ -61,14 +61,17 @@ def load_config(path):
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
     }
 
-
 class ChatGuidanceClient:
     """OpenAI-compatible multimodal Chat Completions transport, without retries."""
 
     def __init__(self, config):
         self.config = config
-        self.url = os.environ[config["base_url_env"]].rstrip("/") + "/chat/completions"
+        base = os.environ[config["base_url_env"]].rstrip("/")
+        if not urlsplit(base).path:
+            base += "/v1"
+        self.url = base + "/chat/completions"
         self.key = os.environ[config["api_key_env"]]
+        self.model = os.environ[config["model_env"]]
         parsed = urlsplit(self.url)
         if (
             parsed.scheme not in ("http", "https")
@@ -81,7 +84,7 @@ class ChatGuidanceClient:
             raise ValueError(
                 "S2 base URL must be an HTTP(S) endpoint without credentials or query"
             )
-        if not self.key.strip() or config["model"].startswith("REPLACE_"):
+        if not self.key.strip() or not self.model.strip():
             raise ValueError(
                 "configure a pinned S2 model and nonempty API key before running"
             )
@@ -115,6 +118,7 @@ class Coordinator:
     ):
         self.config, self.goal, self.emit, self.encode = config, goal, emit, encode
         self.client = client if client is not None else ChatGuidanceClient(config)
+        self.model = os.environ.get(config["model_env"], getattr(self.client, "model", ""))
         self.archive_dir = Path(archive_dir) if archive_dir else None
         if self.archive_dir:
             self.archive_dir.mkdir(exist_ok=True)
@@ -261,7 +265,7 @@ class Coordinator:
                     for f in frames
                 ]
                 body = {
-                    "model": self.config["model"],
+                    "model": self.model,
                     "max_completion_tokens": self.config["max_completion_tokens"],
                     "response_format": {"type": "json_object"},
                     "messages": [
