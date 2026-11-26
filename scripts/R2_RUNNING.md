@@ -43,3 +43,14 @@ bash scripts/run_r0.sh --config configs/r2/simple30.json \
 按用户修订，指导只在本段第一条user消息发送一次，后续只有截图。新指导内容不同才在下次S1推理前/reset，丢弃旧图像、回复与thought；模型输入不再包含guidance_version或逐轮重复的s1_thought。指导相同不会因内部关联编号递增而重置。编号仅在日志中用于关联。
 
 服务端在容量／思考边界冷重建时补回当前段指导一次，热请求不重复；会话/reset清除旧锚点。切段目前连同S一起重新prefill，不是跨段保留S缓存。v1仍保留；旧v2实现与专属诊断器已删除，历史对照结果和driver快照保留于results/prefix_ab_20261126。修改协议需新run，不在已有批次resume。真实GPU/S2验收待执行。
+
+
+## 默认跨段复用 system 状态（2026-11-26）
+
+当前非流式推理路径默认使用单条system快照，无启用开关或额外profile。沿用 `configs/r2/smoke3.json` 或 `simple30.json`，修改代码后必须新建run。
+
+仅缓存system，不包含指导和截图。按实际system token前缀与executor身份匹配；前缀不同时替换快照。第一次将system与后续消息分开prefill，保存KV、GDN卷积／递归状态、MTP KV、MTP图输入缓冲区及游标。切段/reset清除旧段历史，下次冷prefill恢复匹配的system快照，再计算新指导与截图；进程重启后需重新建立快照。
+
+恢复采用原位复制，保持CUDA Graph缓冲区地址稳定；缓存仅一条，额外GPU显存尚未单独量化。建立新快照前清零MTP图输入，避免继承上一会话内容。请求日志的system_prefix_cache记录命中和saved_tokens；recomputed_prefill_tokens表示实际重算长度，n_prefill_tok仍为逻辑输入长度。
+
+GPU固定轨迹对照、两组数值恢复及CPU回归证据见results/prefix_segments_20261126。该结果不代表端到端游戏收益或任意输入都已验收。旧启用开关与专用profile已删除，历史结果不重写。

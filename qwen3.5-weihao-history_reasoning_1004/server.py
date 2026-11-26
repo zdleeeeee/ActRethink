@@ -165,6 +165,8 @@ print(f"Loading weights from {MODEL_PATH} ...", flush=True)
 _weights   = infer.load_weights(MODEL_PATH)
 _executor  = GraphExecutor(_weights)
 _processor = AutoProcessor.from_pretrained(MODEL_PATH)
+from system_prefix_cache import SystemPrefixCache
+_system_prefix_cache = SystemPrefixCache()
 
 _ip  = _processor.image_processor
 _ps  = _ip.patch_size
@@ -666,7 +668,9 @@ def _prefill_and_decode(
     elif _context_scheme == "reasoning_sliding":
         logits, draft = _prefill_reasoning_sliding(messages, ids, pv, thw)
     else:
-        logits, draft = _executor.prefill(_state.req, ids, pixel_values=pv, grid_thw=thw)
+        logits, draft = _system_prefix_cache.prefill(
+            _executor, _state.req, ids, system_tokens=_state.system_prefix,
+            pixel_values=pv, grid_thw=thw)
     _state.context_initialized = True
     _state.pending_close = False   # now actually in KV
     _state.pending_tail  = None
@@ -705,6 +709,8 @@ def _prefill_and_decode(
         decode_ms     = round(decode_ms,   1),
         close_ms      = round(close_ms,    1),
         n_prefill_tok = n_prefill_tok,
+        system_prefix_cache = dict(_system_prefix_cache.last),
+        recomputed_prefill_tokens = n_prefill_tok - _system_prefix_cache.last.get("saved_tokens", 0),
         n_image_tok   = n_image_tok,
         n_generated   = len(tokens),
         accept_rate        = round(accept_rate, 3),
@@ -1426,6 +1432,8 @@ async def chat_completions(request: Request):
         "n_history":      n_history,
         "n_cached":       n_cached,
         "n_prefill_tok":  extras["n_prefill_tok"],
+        "system_prefix_cache": extras["system_prefix_cache"],
+        "recomputed_prefill_tokens": extras["recomputed_prefill_tokens"],
         "n_image_tok":    extras["n_image_tok"],
         "n_generated":    extras["n_generated"],
         # kv_after - kv_before must equal n_prefill_tok + n_generated - tail_unbacked.
@@ -1499,6 +1507,7 @@ async def health():
         "reasoning_top_p": _executor.reasoning_top_p,
         "action_top_p": 1.0,
         "action_temperature": _executor.action_temperature,
+        "system_prefix_cache": "single_entry",
         "kv_seq":        _executor.kv_seq.item(),
         "req_pos":       _state.req.pos,
         "mtp_seq":       _executor.mtp_seq.item(),
