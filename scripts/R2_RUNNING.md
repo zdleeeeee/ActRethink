@@ -1,0 +1,36 @@
+# R2 固定周期在线指导
+
+R2 复用单 GPU supervisor 和原目录 FP8 服务，无 world model。`run_r0.sh` 是共享入口；通过配置选择 R0/R2，不按任务新增脚本。游戏与控制墙钟均为 60 秒，初始化和录像另计，跳过评分。
+
+## 配置与运行
+
+1. 在 `configs/r2/coordination.json` 将 `model` 换成实际固定版本的 GPT 模型名。服务须支持多图 Chat Completions、JSON object 输出及 `max_completion_tokens`；不自动降级模型或协议。
+2. 在运行环境设置 `R2_BASE_URL`（含 `/v1`）和 `R2_API_KEY`。密钥不写入 JSON 或日志；也可配置在已忽略的 `.env.r0.local`。机器的 GPU、模型路径、Python 环境仍用现有 R0 配置。
+3. 先检查计划，再用新的输出目录启动：
+
+```bash
+bash scripts/run_r0.sh --config configs/r2/simple30.json \
+  --run-dir /mnt/d/ActRethink-runtime/runs/r2-simple30-NEW --gpu 0 --dry-run
+
+bash scripts/run_r0.sh --config configs/r2/simple30.json \
+  --run-dir /mnt/d/ActRethink-runtime/runs/r2-simple30-NEW --gpu 0
+```
+
+续跑原命令追加 `--resume`；STOP、资源锁及每局 actor 重启沿用 R0。R0 与 R2 不可跨配置恢复。单局调试也可直接给 `run_eval.py` 传 `--coordination-config configs/r2/coordination.json --time-mode realtime`。
+
+## 调度与通信
+
+- 首次 S2 请求在 100 tick（5 秒环境进展）发出，以后每 5 秒检查；最多一个在途请求，忙则跳过，不排队、不补发。每局最多 12 次，无自动 HTTP 重试。
+- 最近 10 秒每秒缓存一张截图，均匀选择最多 8 张；同时提供这段时间内实际已执行的逐 tick 输入、当前 thought、目标与策略。不提供评测遥测或未来动作。
+- 等待 GPT 时环境继续 20Hz 推进。编码和网络均在后台；主线程只接收结果、维护策略和日志。
+- 返回 JSON 的四个字段为 `focus / strategy / expected_progress / applicability`。非法回复和网络错误保留当前策略，等待下个周期。最终目标、S2 策略、S1 thought 分别保留。
+- 不打断已执行中的四 tick 动作或在途 S1 请求。新策略用于下一次 S1 请求，版本随请求和实际动作记录。R2 不做预测或额外的过时过滤；观测年龄和适用条件供事后分析。
+- 结束后不等待 S2、也不应用晚到指导；每局独立实例与队列，晚到结果不会进入下一局。远端 HTTP 可能继续计算，不能宣称取消或免计费。
+
+## 证据与边界
+
+批次冻结 R2 配置、完整提示词、源码哈希；每局有 `coordination.config.json`、`coordination.jsonl`、`s2_requests/*.request.json`。请求包含图像数据，日志不可当作不含画面的摘要公开。完整响应保存原始 usage（包括服务提供的推理 token 明细）；report 汇总已收到的 token 用量，实际费用未知记 null。结束时仍在途的请求用量可能缺失，须结合提供商账单，不能按零费用计算。
+
+`s2_applied` 表示策略被控制器接纳，`s2_used_by_s1` 表示已放入 S1 请求，均不代表模型理解或任务完成。对照实验使用相同知识与协议；旧 R0 保留 thought 替换 instruction 的历史语义，新 R2 的目标保持也是实验差异，不能把差异全部归因于 GPT 在线指导。需要时补相同目标保持协议的无 S2 对照。
+
+目前验证为 CPU 替身协作闭环及调度回归；尚未验收真实 GPT＋FP8＋Minecraft，不代表能力提升或性能达标。

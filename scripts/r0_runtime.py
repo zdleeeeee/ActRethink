@@ -21,7 +21,7 @@ def actor_environment(settings, plan, run_dir, server_root):
 
 
 def episode_command(settings, project_root, task_path, seed, output_dir):
-    return [
+    command = [
         "bash",
         str(project_root / "scripts/mcu_python.sh"),
         str(project_root / "evaluation-main/eval/minecraft/run_eval.py"),
@@ -44,3 +44,10 @@ def episode_command(settings, project_root, task_path, seed, output_dir):
         str(output_dir),
         "--direct-output",
     ]
+
+    if getattr(settings, "coordination_config", None):
+        command += [
+            "--coordination-config",
+            str(settings.run_dir / "r2/coordination.json"),
+        ]
+    return command

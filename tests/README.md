@@ -32,3 +32,5 @@ bash scripts/mcu_python.sh -m unittest discover -s tests/upstream
 运行；不调用模型，不作为MCU质量评分或模型能力结果。
 
 旧 B0 调度器专属测试已随旧入口删除；当前批量调度回归使用 `test_r0_suite.py`。
+
+R2 CPU 协调与实时闭环：`python -m unittest discover -s tests -p test_minecraft_coordination.py`；使用替身 S2，无外部 API 调用。

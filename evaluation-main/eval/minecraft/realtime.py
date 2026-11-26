@@ -27,17 +27,33 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
     latencies, ages = [], []
     mcu = getattr(args, 'evaluation_mode', 'native') == 'mcu'
     summary.update(time_mode='realtime', session_reusable=True)
+    coordinator = None
+    s1_thought = ''
+    if getattr(args, 'coordination_config', None):
+        from eval.minecraft.coordination import Coordinator
+        config = args.coordination_settings
+        coordination_log = (output_dir / 'coordination.jsonl').open('w', encoding='utf-8', buffering=1)
+        def coordination_emit(row):
+            coordination_log.write(json.dumps(row, ensure_ascii=False) + '\n')
+        coordinator = Coordinator(config, instruction, coordination_emit, encode_frame,
+                                  archive_dir=output_dir / "s2_requests")
+        coordinator.observe(0, state['image'])
 
     def submit():
+        if coordinator:
+            coordinator.poll()
+            coordination_emit({'event': 's2_used_by_s1', 'version': coordinator.version,
+                               'monotonic': time.monotonic(), 'observation_tick': ticks})
+        current_instruction = coordinator.instruction(s1_thought) if coordinator else instruction
         frame = state['image'].copy()
         index = summary['steps']
         record = {'step': index + 1, 'observation_index': index,
                   'observation_tick': ticks, 'observation_monotonic': time.monotonic(),
                   'timestamp': datetime.now(timezone.utc).isoformat(),
-                  'instruction': instruction, 'raw_output': None, 'thought': '',
+                  'instruction': current_instruction, 'guidance_version': coordinator.version if coordinator else None, 'raw_output': None, 'thought': '',
                   'parsed_action': None, 'executed_action': None,
                   'frame': f'frames/{index:06d}.jpg', 'time_mode': 'realtime'}
-        messages_system = template.replace('<instruction>', instruction)
+        messages_system = template.replace('<instruction>', current_instruction)
         result = queue.Queue(maxsize=1)
 
         def infer():
@@ -61,7 +77,8 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
         worker.start()
         emit({'event': 'inference_submitted', 'observation_index': index,
               'observation_tick': ticks, 'observation_monotonic': record['observation_monotonic'],
-              'instruction': instruction, 'system': messages_system})
+              'instruction': current_instruction, 'system': messages_system,
+              'guidance_version': coordinator.version if coordinator else None})
         return worker, result, index
 
     def finish_active():
@@ -88,6 +105,8 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                 if evaluator and evaluator.check_wall()['status'] != 'running':
                     summary['stop_reason'] = 'wall_timeout'
                     break
+                if coordinator:
+                    coordinator.advance(ticks, s1_thought)
                 if not actions:
                     finish_active()
                     if args.max_steps and summary['steps'] >= args.max_steps:
@@ -131,7 +150,10 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                         latencies.append(active['inference_seconds'])
                         ages.append(time.monotonic() - active['observation_monotonic'])
                         if args.reasoning and thought:
-                            instruction = thought
+                            if coordinator:
+                                s1_thought = thought
+                            else:
+                                instruction = thought
                         # Pipeline the next request BEFORE executing this chunk.
                         if invalid < 3 and (not args.max_steps or summary['steps'] < args.max_steps):
                             pending = submit()
@@ -159,6 +181,8 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                                'source': 'model' if model_action else 'idle',
                                'action': info['adapter']['tick_actions'][0],
                                'reward': float(reward), 'terminated': bool(terminated), 'truncated': bool(truncated)}
+                if coordinator:
+                    coordinator.observe(ticks, state['image'], tick_record['action'])
                 tick_log.write(json.dumps(tick_record, ensure_ascii=False) + '\n')
                 if active is not None:
                     active.update(reward=active['reward'] + float(reward), terminated=bool(terminated), truncated=bool(truncated))
@@ -182,6 +206,9 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                     summary['stop_reason'] = 'environment_terminated' if terminated else 'environment_truncated'
                     break
         finally:
+            if coordinator:
+                summary['coordination'] = coordinator.close()
+                coordination_log.close()
             finish_active()
             if pending is not None:
                 # HTTP abandonment is NOT server cancellation. The batch must

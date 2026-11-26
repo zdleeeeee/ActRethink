@@ -33,6 +33,25 @@ class Tests(unittest.TestCase):
             sys.executable,
         ]
 
+    def test_r2_profile_reuses_suite_and_freezes_coordination_in_plan(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            r0.main(
+                self.args
+                + ["--config", str(ROOT / "configs/r2/simple30.json"), "--dry-run"]
+            )
+        plan = json.loads(output.getvalue())
+        self.assertEqual(plan["baseline"], "R2")
+        self.assertEqual(plan["coordination"]["period_seconds"], 5)
+        self.assertIn("coordination.py", plan["coordination_source_sha256"])
+        a = r0.parse_args(
+            self.args + ["--config", str(ROOT / "configs/r2/simple30.json")]
+        )
+        from r0_runtime import episode_command
+
+        command = episode_command(a, ROOT, ROOT / "task.yaml", 0, self.root / "episode")
+        self.assertIn("--coordination-config", command)
+        self.assertFalse(a.run_dir.exists())
+
     def test_dry_run_original_server_90_pairs_and_no_writes(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):

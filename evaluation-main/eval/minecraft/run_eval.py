@@ -239,6 +239,7 @@ def parse_args(argv=None):
     parser.add_argument('--evaluation-mode', choices=['mcu', 'native'], default='mcu',
                         help='MCU video rollout (default); native is legacy stat-based scoring')
     parser.add_argument('--instruction')
+    parser.add_argument('--coordination-config', type=Path)
     parser.add_argument('--max-steps', type=int, default=0, help='0 uses game/wall budgets in MCU mode')
     parser.add_argument('--reasoning', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--seed', type=int, default=0)
@@ -259,6 +260,8 @@ def parse_args(argv=None):
         parser.error('instruction must be nonempty')
     if not args.task_config.is_file():
         parser.error('task-config must be an existing YAML file')
+    if args.coordination_config and args.time_mode != 'realtime':
+        parser.error('coordination requires realtime')
     return args
 
 
@@ -301,6 +304,14 @@ def main(argv=None):
               'initial_system_prompt': prompt.replace('<thinking_mode>', 'Adaptive Thinking' if args.reasoning else 'Instant').replace('<instruction>', instruction),
               'args': {k: str(v) if isinstance(v, Path) else v for k,v in vars(args).items()},
               'runtime_versions': {p: importlib.metadata.version(p) for p in ['minestudio','numpy','Pillow']}}
+    if args.coordination_config:
+        from eval.minecraft.coordination import load_config, ChatGuidanceClient
+        args.coordination_settings = load_config(args.coordination_config)
+        ChatGuidanceClient(args.coordination_settings)  # Fail before simulator startup if credentials are missing.
+        config['coordination'] = args.coordination_settings
+        config['coordination_endpoint_sha256'] = hashlib.sha256(
+            os.environ[args.coordination_settings['base_url_env']].encode()).hexdigest()
+        write_json(output / 'coordination.config.json', args.coordination_settings)
     write_json(output/'config.json', config)
     print(f'Results: {output}', flush=True)
     try:

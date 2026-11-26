@@ -13,6 +13,7 @@ DEFAULT_CONFIG = ROOT / "configs/r0/simple30.json"
 def read_config(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     expected = set(json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8")))
+    expected |= {"coordination_config"} if "coordination_config" in data else set()
     if set(data) != expected:
         raise ValueError(f"configuration fields differ: {sorted(set(data)^expected)}")
     if (
@@ -58,6 +59,10 @@ def read_config(path):
         or any(type(x) is not int for x in data["seeds"])
     ):
         raise ValueError("seeds must be a nonempty integer list")
+    if data["baseline"] not in ("R0", "R2"):
+        raise ValueError("unsupported baseline")
+    if (data["baseline"] == "R2") != bool(data.get("coordination_config")):
+        raise ValueError("R2 requires coordination_config; R0 must not enable it")
     return data
 
 
@@ -125,6 +130,9 @@ def parse_args(argv=None):
     for key in ("tasks_file", "task_directory", "actor_launcher"):
         path = Path(getattr(a, key))
         setattr(a, key, path if path.is_absolute() else ROOT / path)
+    if getattr(a, "coordination_config", None):
+        path = Path(a.coordination_config)
+        a.coordination_config = path if path.is_absolute() else ROOT / path
     a.model_path = Path(a.model_path or os.environ.get("MODEL_PATH", ""))
     a.actor_python = a.actor_python or os.environ.get("FP8_PYTHON")
     a.resolved_config = {

@@ -459,6 +459,27 @@ class Runner:
 def main(argv=None):
     a = parse_args(argv)
     plan = make_plan(a)
+    coordination = None
+    if getattr(a, "coordination_config", None):
+        import sys
+
+        sys.path.insert(0, str(ROOT / "evaluation-main"))
+        from eval.minecraft.coordination import load_config
+
+        coordination = load_config(a.coordination_config)
+        plan["coordination"] = coordination
+        endpoint = os.environ.get(coordination["base_url_env"])
+        plan["coordination_endpoint_sha256"] = (
+            hashlib.sha256(endpoint.encode()).hexdigest() if endpoint else None
+        )
+        plan["coordination_source_sha256"] = {
+            name: digest(ROOT / "evaluation-main/eval/minecraft" / name)
+            for name in ("coordination.py", "realtime.py", "run_eval.py")
+        }
+        if not a.dry_run:
+            from eval.minecraft.coordination import ChatGuidanceClient
+
+            ChatGuidanceClient(coordination)
     if not (
         a.resume
         and (a.run_dir / "manifest.json").exists()
@@ -503,6 +524,21 @@ def main(argv=None):
                         raise ValueError(f"frozen input changed: {rel}")
             else:
                 frozen = {}
+                if coordination:
+                    directory = a.run_dir / "r2"
+                    directory.mkdir()
+                    payload = {
+                        k: v
+                        for k, v in coordination.items()
+                        if k not in ("prompt", "prompt_sha256")
+                    }
+                    payload["prompt_file"] = "guidance_prompt.txt"
+                    save(directory / "coordination.json", payload)
+                    (directory / "guidance_prompt.txt").write_text(
+                        coordination["prompt"], encoding="utf-8"
+                    )
+                    for name in ("coordination.json", "guidance_prompt.txt"):
+                        frozen["r2/" + name] = digest(directory / name)
                 for task in plan["tasks"]:
                     dest = a.run_dir / task["relative_dir"]
                     dest.mkdir(parents=True)

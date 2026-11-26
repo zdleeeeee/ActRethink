@@ -1,5 +1,9 @@
 # ActRethink：项目交接与工作约定
 
+2026-11-25 R2首版：新增可选异步协调模块和 configs/r2，复用单GPU supervisor，
+每5秒环境进展调用一次GPT，忙则跳过；目标、指导、thought分离。31项CPU回归通过，
+真实GPT＋原FP8＋Minecraft尚待验收；模型与凭据需配置。操作见scripts/R2_RUNNING.md。
+
 2026-11-25 清理：已移除 scripts 下旧 B0 启动器、调度/存储模块、操作指南及专属测试；
 历史复现请从 Git 历史取回，下文旧 B0 命令仅供历史参考。保留 b0_simple30.json 供 R0 使用。
 当前 R0 已完成 90 局采集，其中 15 局服务 KV 溢出恢复图像错配、5 局连续非法动作退出；

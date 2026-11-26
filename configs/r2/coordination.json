@@ -1,0 +1,1 @@
+{"model":"REPLACE_WITH_PINNED_GPT_MODEL","base_url_env":"R2_BASE_URL","api_key_env":"R2_API_KEY","period_seconds":5,"history_seconds":10,"sample_seconds":1,"max_images":8,"timeout_seconds":30,"max_calls":12,"max_completion_tokens":512,"prompt_file":"guidance_prompt.txt"}

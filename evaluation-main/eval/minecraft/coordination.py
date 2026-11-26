@@ -1,0 +1,324 @@
+"""Episode-scoped asynchronous visual guidance; no environment access in workers."""
+
+import copy
+from collections import deque
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import queue
+import threading
+import time
+import urllib.request
+import uuid
+from urllib.parse import urlsplit
+
+FIELDS = ("focus", "strategy", "expected_progress", "applicability")
+
+
+def load_config(path):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    expected = {
+        "model",
+        "base_url_env",
+        "api_key_env",
+        "period_seconds",
+        "history_seconds",
+        "sample_seconds",
+        "max_images",
+        "timeout_seconds",
+        "max_calls",
+        "max_completion_tokens",
+        "prompt_file",
+    }
+    if set(data) != expected:
+        raise ValueError("invalid R2 configuration fields")
+    for key in (
+        "period_seconds",
+        "history_seconds",
+        "sample_seconds",
+        "timeout_seconds",
+    ):
+        if (
+            type(data[key]) not in (int, float)
+            or not math.isfinite(data[key])
+            or data[key] <= 0
+        ):
+            raise ValueError(f"invalid {key}")
+    for key in ("max_images", "max_calls", "max_completion_tokens"):
+        if type(data[key]) is not int or data[key] < 1:
+            raise ValueError(f"invalid {key}")
+    for key in ("model", "base_url_env", "api_key_env", "prompt_file"):
+        if not isinstance(data[key], str) or not data[key].strip():
+            raise ValueError(f"invalid {key}")
+    prompt = (Path(path).resolve().parent / data["prompt_file"]).read_text(
+        encoding="utf-8"
+    )
+    return {
+        **data,
+        "prompt": prompt,
+        "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+    }
+
+
+class ChatGuidanceClient:
+    """OpenAI-compatible multimodal Chat Completions transport, without retries."""
+
+    def __init__(self, config):
+        self.config = config
+        self.url = os.environ[config["base_url_env"]].rstrip("/") + "/chat/completions"
+        self.key = os.environ[config["api_key_env"]]
+        parsed = urlsplit(self.url)
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.netloc
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError(
+                "S2 base URL must be an HTTP(S) endpoint without credentials or query"
+            )
+        if not self.key.strip() or config["model"].startswith("REPLACE_"):
+            raise ValueError(
+                "configure a pinned S2 model and nonempty API key before running"
+            )
+
+    def complete(self, body):
+        request = urllib.request.Request(
+            self.url,
+            data=json.dumps(body).encode(),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + self.key,
+            },
+        )
+        with urllib.request.urlopen(
+            request, timeout=self.config["timeout_seconds"]
+        ) as response:
+            return json.load(response)
+
+
+class Coordinator:
+    def __init__(
+        self,
+        config,
+        goal,
+        emit,
+        encode,
+        *,
+        client=None,
+        clock=time.monotonic,
+        archive_dir=None,
+    ):
+        self.config, self.goal, self.emit, self.encode = config, goal, emit, encode
+        self.client = client if client is not None else ChatGuidanceClient(config)
+        self.archive_dir = Path(archive_dir) if archive_dir else None
+        if self.archive_dir:
+            self.archive_dir.mkdir(exist_ok=True)
+        self.clock = clock
+        self.episode_id = uuid.uuid4().hex
+        self.frames, self.actions = deque(), deque()
+        self.next_due = config["period_seconds"]
+        self.last_sample = -math.inf
+        self.pending = None
+        self.closed = False
+        self.calls = self.version = 0
+        self.completed = self.failures = self.skipped = 0
+        self.usage = {}
+        self.guidance = None
+
+    def instruction(self, thought):
+        return json.dumps(
+            {
+                "final_goal": self.goal,
+                "guidance_version": self.version,
+                "s2_guidance": self.guidance,
+                "s1_thought": thought,
+            },
+            ensure_ascii=False,
+        )
+
+    def observe(self, tick, image, action=None):
+        seconds = tick / 20.0
+        if seconds - self.last_sample >= self.config["sample_seconds"]:
+            self.frames.append((seconds, self.clock(), image.copy()))
+            self.last_sample = seconds
+        if action is not None:
+            self.actions.append({"tick": tick, "action": copy.deepcopy(action)})
+        cutoff = seconds - self.config["history_seconds"]
+        while self.frames and self.frames[0][0] < cutoff:
+            self.frames.popleft()
+        while self.actions and self.actions[0]["tick"] / 20.0 < cutoff:
+            self.actions.popleft()
+
+    def poll(self):
+        if self.closed or self.pending is None or self.pending["queue"].empty():
+            return
+        pending, self.pending = self.pending, None
+        result = pending["queue"].get_nowait()
+        self.completed += 1
+        usage = result.get("response", {}).get("usage") or {}
+        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+            if type(usage.get(key)) is int:
+                self.usage[key] = self.usage.get(key, 0) + usage[key]
+        self.emit({"event": "s2_completed", **result})
+        if "error" in result:
+            self.failures += 1
+            return
+        try:
+            content = result["response"]["choices"][0]["message"]["content"]
+            guidance = json.loads(content)
+            if set(guidance) != set(FIELDS) or any(
+                not isinstance(guidance[k], str) or not guidance[k].strip()
+                for k in FIELDS
+            ):
+                raise ValueError("guidance must contain four nonempty text fields")
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            self.emit(
+                {
+                    "event": "s2_rejected",
+                    "request_id": pending["request_id"],
+                    "error": str(exc),
+                }
+            )
+            return
+        self.version += 1
+        self.guidance = guidance
+        self.emit(
+            {
+                "event": "s2_applied",
+                "request_id": pending["request_id"],
+                "version": self.version,
+                "monotonic": self.clock(),
+                "observation_age_seconds": self.clock() - pending["snapshot_time"],
+                "guidance": guidance,
+            }
+        )
+
+    def advance(self, tick, thought):
+        self.poll()
+        seconds = tick / 20.0
+        if self.closed or seconds < self.next_due:
+            return
+        due = self.next_due
+        self.next_due = (
+            math.floor(seconds / self.config["period_seconds"]) + 1
+        ) * self.config["period_seconds"]
+        reason = (
+            "busy"
+            if self.pending
+            else "budget" if self.calls >= self.config["max_calls"] else None
+        )
+        if reason:
+            self.skipped += 1
+            self.emit(
+                {"event": "s2_skipped", "reason": reason, "tick": tick, "due": due}
+            )
+            return
+        frames = list(self.frames)
+        count = min(len(frames), self.config["max_images"])
+        if not count:
+            return
+        frames = (
+            [frames[round(i * (len(frames) - 1) / (count - 1))] for i in range(count)]
+            if count > 1
+            else frames[-1:]
+        )
+        request_id = f"{self.episode_id}:{self.calls + 1}"
+        request_number = self.calls + 1
+        snapshot = {
+            "final_goal": self.goal,
+            "s1_thought": thought,
+            "guidance": self.guidance,
+            "guidance_version": self.version,
+            "cutoff_tick": tick,
+            "frames_game_seconds": [f[0] for f in frames],
+            "executed_ticks": list(self.actions),
+        }
+        result = queue.Queue(maxsize=1)
+
+        def work():
+            record = {
+                "episode_id": self.episode_id,
+                "request_id": request_id,
+                "started_monotonic": self.clock(),
+                "snapshot": snapshot,
+            }
+            try:
+                content = [
+                    {"type": "text", "text": json.dumps(snapshot, ensure_ascii=False)}
+                ]
+                content += [
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": "data:image/jpeg;base64," + self.encode(f[2])
+                        },
+                    }
+                    for f in frames
+                ]
+                body = {
+                    "model": self.config["model"],
+                    "max_completion_tokens": self.config["max_completion_tokens"],
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {"role": "system", "content": self.config["prompt"]},
+                        {"role": "user", "content": content},
+                    ],
+                }
+                record["request"] = body
+                if self.archive_dir:
+                    (self.archive_dir / f"{request_number}.request.json").write_text(
+                        json.dumps(body, ensure_ascii=False), encoding="utf-8"
+                    )
+                record["response"] = self.client.complete(body)
+            except Exception as exc:
+                # HTTP errors may include sensitive proxy details; do not log headers/keys.
+                record["error"] = type(exc).__name__
+            record["returned_monotonic"] = self.clock()
+            result.put(record)
+
+        self.calls += 1
+        self.pending = {
+            "queue": result,
+            "request_id": request_id,
+            "snapshot_time": frames[-1][1],
+        }
+        threading.Thread(target=work, daemon=True, name="minecraft-s2").start()
+        self.emit(
+            {
+                "event": "s2_submitted",
+                "episode_id": self.episode_id,
+                "request_id": request_id,
+                "tick": tick,
+            }
+        )
+
+    def close(self):
+        if self.pending and not self.pending["queue"].empty():
+            self.emit(
+                {"event": "s2_discarded_on_stop", **self.pending["queue"].get_nowait()}
+            )
+            self.pending = None
+        self.closed = True
+        if self.pending:
+            self.emit(
+                {
+                    "event": "s2_abandoned",
+                    "request_id": self.pending["request_id"],
+                    "remote_request_may_continue": True,
+                }
+            )
+        return {
+            "calls": self.calls,
+            "completed": self.completed,
+            "transport_errors": self.failures,
+            "skipped": self.skipped,
+            "reported_usage": self.usage,
+            "actual_api_cost": None,
+            "guidance_versions": self.version,
+            "pending_on_stop": self.pending is not None,
+        }
