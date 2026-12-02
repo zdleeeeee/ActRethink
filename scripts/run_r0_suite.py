@@ -153,6 +153,22 @@ def stop_owned(proc, *, timeout, interrupt=False):
             proc.wait()
 
 
+def archive_directory(source, target, *, timeout, poll_seconds, check_stop):
+    """Wait briefly for Windows/DrvFS handles, preserving both paths on failure."""
+    deadline = time.monotonic() + timeout
+    while True:
+        check_stop()
+        if target.exists():
+            raise FileExistsError(f"archive already exists: {target}")
+        try:
+            source.rename(target)
+            return
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(min(poll_seconds, max(0., deadline-time.monotonic())))
+
+
 class Runner:
     def __init__(self, args, plan):
         self.a, self.plan, self.root = args, plan, args.run_dir.resolve()
@@ -262,10 +278,15 @@ class Runner:
         finally:
             http.close()
 
+    def episode_directory(self, task, seed, repeat):
+        if getattr(self.a, "flat_episode", False):
+            if self.plan["planned_episodes"] != 1:
+                raise ValueError("flat_episode requires exactly one episode per suite")
+            return self.root / "episode"
+        return self.root / task["relative_dir"] / f"seed_{seed}" / f"repeat_{repeat:03d}"
+
     def collect_pair(self, task, seed, repeat, env):
-        dest = (
-            self.root / task["relative_dir"] / f"seed_{seed}" / f"repeat_{repeat:03d}"
-        )
+        dest = self.episode_directory(task, seed, repeat)
         if (dest / "report.json").is_file():
             report = json.loads((dest / "report.json").read_text(encoding="utf-8"))
             return dict(
@@ -274,8 +295,10 @@ class Runner:
             )
         if dest.exists():
             # Interrupted attempts are retained, never overwritten.
-            dest.rename(
-                dest.with_name(dest.name + ".interrupted." + str(time.time_ns()))
+            archive_directory(
+                dest, dest.with_name(dest.name + ".interrupted." + str(time.time_ns())),
+                timeout=self.a.cleanup_timeout, poll_seconds=self.a.process_poll_seconds,
+                check_stop=self.check_stop,
             )
         dest.mkdir(parents=True)
         command = episode_command(
@@ -375,9 +398,7 @@ class Runner:
         }
 
     def archive_setup_failure(self, task, seed, repeat):
-        dest = (
-            self.root / task["relative_dir"] / f"seed_{seed}" / f"repeat_{repeat:03d}"
-        )
+        dest = self.episode_directory(task, seed, repeat)
         # Count durable archives across resume, so repeated simulator faults cannot retry forever.
         if (
             len(list(dest.parent.glob(dest.name + ".setup_failed.*")))
@@ -385,7 +406,14 @@ class Runner:
         ):
             return False
         archive = dest.with_name(dest.name + ".setup_failed." + str(time.time_ns()))
-        dest.rename(archive)
+        try:
+            archive_directory(dest, archive, timeout=self.a.cleanup_timeout,
+                              poll_seconds=self.a.process_poll_seconds,
+                              check_stop=self.check_stop)
+        except PermissionError as exc:
+            self.update("setup_archive_blocked", task=task["task"], seed=seed,
+                        repeat=repeat, archive_error=str(exc), failed_evidence=str(dest))
+            return False
         self.update(
             "retrying_setup",
             task=task["task"],
@@ -431,12 +459,33 @@ class Runner:
                                 "retryable_setup_failure"
                             ) or not self.archive_setup_failure(task, seed, repeat):
                                 break
+                        if (
+                            getattr(self.a, "annotate_video", False)
+                            and row.get("video_complete")
+                            and row.get("episode_report")
+                        ):
+                            self.update(
+                                "annotating",
+                                task=task["task"],
+                                seed=seed,
+                                repeat=repeat,
+                            )
+                            try:
+                                sys.path.insert(0, str(ROOT / "evaluation-main"))
+                                from eval.minecraft.review_video import export_episode
+
+                                row["annotation"] = export_episode(
+                                    Path(row["episode_report"]).parent
+                                )
+                            except Exception as exc:
+                                row["annotation_error"] = str(exc) or type(exc).__name__
                         self.ledger[key] = row
                         save(ledger_path, self.ledger)
             errors = sum(
                 r["runtime_status"] != "completed"
                 or not r["video_complete"]
                 or bool(r.get("watchdog_reason"))
+                or bool(r.get("annotation_error"))
                 for r in self.ledger.values()
             )
             self.update(
@@ -459,8 +508,21 @@ class Runner:
 def main(argv=None):
     a = parse_args(argv)
     plan = make_plan(a)
-    plan["control_source_sha256"] = {name: digest(ROOT / "evaluation-main/eval/minecraft" / name)
-                                     for name in ("realtime.py", "run_eval.py")}
+    plan["control_source_sha256"] = {
+        name: digest(ROOT / "evaluation-main/eval/minecraft" / name)
+        for name in ("realtime.py", "run_eval.py")
+    }
+    if getattr(a, "annotate_video", False):
+        plan["annotation_source_sha256"] = {
+            name: digest(ROOT / "evaluation-main/eval" / name)
+            for name in ("minecraft/review_video.py", "visualize_evaluation_jsonl.py")
+        }
+    if getattr(a, "annotate_video", False):
+        plan["annotation_input_formatter_sha256"] = digest(ROOT / "evaluation-main/env/minecraft/input_format.py")
+    plan["input_source_sha256"] = {
+        name: digest(ROOT / "evaluation-main" / name)
+        for name in ("eval/input_events.py", "env/minecraft/minecraft_env.py")
+    }
     coordination = None
     if getattr(a, "coordination_config", None):
         import sys
@@ -477,10 +539,12 @@ def main(argv=None):
         )
         plan["coordination_source_sha256"] = {
             name: digest(ROOT / "evaluation-main/eval/minecraft" / name)
-            for name in ("coordination.py", "realtime.py", "run_eval.py")
+            for name in ("coordination.py", "event_coordination.py", "failure_monitor.py", "evidence.py", "realtime.py", "run_eval.py")
         }
-        plan["coordination_client_sha256"] = digest(ROOT / "evaluation-main/eval/genshin/model_client.py")
-        if not a.dry_run:
+        plan["coordination_client_sha256"] = digest(
+            ROOT / "evaluation-main/eval/genshin/model_client.py"
+        )
+        if not a.dry_run and coordination.get("mode") != "off":
             from eval.minecraft.coordination import ChatGuidanceClient
 
             ChatGuidanceClient(coordination)

@@ -1,0 +1,10 @@
+{
+  "description": "One fresh R2 collect_dirt episode for portable-key annotated review",
+  "tasks": [
+    {
+      "task": "collect_dirt",
+      "category": "resource_collection",
+      "reason": "Basic ground targeting and digging"
+    }
+  ]
+}

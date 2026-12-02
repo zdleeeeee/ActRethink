@@ -100,3 +100,5 @@ run锁与GPU锁在子进程退出后才释放；SIGINT/STOP会清理本轮自己
 `ticks.jsonl` 的 source 分为 model / hold / idle；report 单列 held_ticks、idle_hold_ticks 和 effective_action_coverage。原 action_coverage 仍只统计模型动作 tick，避免悄悄改变旧指标含义。延续也可能多走／多挖 50ms，故作为独立实验配置；不据此保证任务完成。
 
 后台补测新目录：`D:/ActRethink-runtime/runs/r0-mining6-hold1-20261125_235225`；原 90 局目录与 ledger 不变。本批仍使用仓库原 FP8 服务（包含上下文图像恢复修复），60秒游戏／控制墙钟，跳过评分。因此与旧批次相比同时包含服务修复，分析时需明确，不能将全部差异归因于按键延续。
+
+2026-11-27：新增annotate_video配置，采集后释放actor再额外导出annotated/review.mp4，原视频保留；布局与离线命令见scripts/R2_RUNNING.md的“带侧栏的逐tick标注视频”。

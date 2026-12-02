@@ -1,6 +1,7 @@
 """Episode-scoped asynchronous visual guidance; no environment access in workers."""
 
 import copy
+from eval.input_events import input_event
 from collections import deque
 import hashlib
 import json
@@ -12,9 +13,22 @@ import threading
 import time
 import urllib.request
 import uuid
+import socket
 from urllib.parse import urlsplit
 
-FIELDS = ("focus", "strategy", "expected_progress", "applicability")
+
+def transport_error(exc):
+    """Keep actionable error classes/errno without URLs, credentials or response bodies."""
+    reason = getattr(exc, "reason", exc)
+    record = {"error": type(exc).__name__, "cause_type": type(reason).__name__}
+    if isinstance(getattr(exc, "code", None), int):
+        record["http_status"] = exc.code
+    if isinstance(getattr(reason, "errno", None), int):
+        record["errno"] = reason.errno
+    record["error_category"] = ("timeout" if isinstance(reason, (TimeoutError, socket.timeout)) else
+                                "dns" if isinstance(reason, socket.gaierror) else
+                                "http" if "http_status" in record else "connection")
+    return record
 
 
 def load_config(path):
@@ -34,6 +48,37 @@ def load_config(path):
     }
     if "s1_context_protocol" in data:
         expected.add("s1_context_protocol")
+    if "mode" in data:
+        expected |= {"mode", "monitor", "evidence", "cooldown_seconds", "max_observation_age_seconds"}
+        for key in ("initialize_s2", "max_event_attempts"):
+            if key in data:
+                expected.add(key)
+        if type(data.get("initialize_s2", False)) is not bool:
+            raise ValueError("initialize_s2 must be boolean")
+        if type(data.get("max_event_attempts", 3)) is not int or data.get("max_event_attempts", 3) < 1:
+            raise ValueError("max_event_attempts must be positive integer")
+        if data["mode"] not in ("off", "periodic", "event"):
+            raise ValueError("invalid coordination mode")
+        groups = {
+            "monitor": {"window_seconds", "check_seconds", "max_visual_change", "min_repeated_attempts", "persistence_checks", "max_hold_duty_cycle"},
+            "evidence": {"history_seconds", "max_bytes", "queue_frames", "short_seconds", "long_seconds", "short_max_images", "long_max_images"},
+        }
+        for name, fields in groups.items():
+            if name == "evidence":
+                fields = fields | (set(data[name]) & {"dense_tail_seconds", "dense_fps"})
+            if not isinstance(data[name], dict) or set(data[name]) != fields:
+                raise ValueError(f"invalid {name} fields")
+            for key, value in data[name].items():
+                if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                    raise ValueError(f"invalid {name}.{key}")
+            for key in fields & {"max_bytes", "queue_frames", "short_max_images", "long_max_images", "min_repeated_attempts", "persistence_checks"}:
+                if type(data[name][key]) is not int:
+                    raise ValueError(f"{name}.{key} must be integer")
+        for key in ("cooldown_seconds", "max_observation_age_seconds"):
+            if type(data[key]) not in (int, float) or not math.isfinite(data[key]) or data[key] <= 0:
+                raise ValueError(f"invalid {key}")
+        if data["monitor"]["max_hold_duty_cycle"] > 1:
+            raise ValueError("max_hold_duty_cycle must be at most one")
     if set(data) != expected:
         raise ValueError("invalid R2 configuration fields")
     for key in (
@@ -66,17 +111,20 @@ def load_config(path):
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
     }
 
+
 class SegmentContext:
     """One control anchor per segment; counters are metadata, never model input."""
+
     def __init__(self, template, goal):
         self.system = template.replace("<instruction>", goal) + (
-            "\n协作协议：本段首条user消息提供segment_guidance，后续截图沿用该指导。"
-            "在其适用条件下执行，始终保留最终目标；仍按规定格式输出动作。")
+            "\n协作协议：本段首条用户消息提供本段指导，后续截图沿用该指导。"
+            "在其适用条件下执行，始终保留最终目标；仍按规定格式输出动作。"
+        )
         self.control = None
         self.started = False
 
     def prepare(self, guidance):
-        control = json.dumps({"segment_guidance": guidance}, ensure_ascii=False, sort_keys=True)
+        control = json.dumps({"本段指导": guidance}, ensure_ascii=False, sort_keys=True)
         changed = not self.started or control != self.control
         reset = self.started and changed
         self.started = True
@@ -141,7 +189,9 @@ class Coordinator:
     ):
         self.config, self.goal, self.emit, self.encode = config, goal, emit, encode
         self.client = client if client is not None else ChatGuidanceClient(config)
-        self.model = os.environ.get(config["model_env"], getattr(self.client, "model", ""))
+        self.model = os.environ.get(
+            config["model_env"], getattr(self.client, "model", "")
+        )
         self.archive_dir = Path(archive_dir) if archive_dir else None
         if self.archive_dir:
             self.archive_dir.mkdir(exist_ok=True)
@@ -169,12 +219,13 @@ class Coordinator:
         )
 
     def observe(self, tick, image, action=None):
+        """Record portable keys/mouse input; backend state is separate metadata."""
         seconds = tick / 20.0
         if seconds - self.last_sample >= self.config["sample_seconds"]:
             self.frames.append((seconds, self.clock(), image.copy()))
             self.last_sample = seconds
         if action is not None:
-            self.actions.append({"tick": tick, "action": copy.deepcopy(action)})
+            self.actions.append({"tick": tick, "action": input_event(action)})
         cutoff = seconds - self.config["history_seconds"]
         while self.frames and self.frames[0][0] < cutoff:
             self.frames.popleft()
@@ -197,12 +248,14 @@ class Coordinator:
             return
         try:
             content = result["response"]["choices"][0]["message"]["content"]
-            guidance = json.loads(content)
-            if set(guidance) != set(FIELDS) or any(
-                not isinstance(guidance[k], str) or not guidance[k].strip()
-                for k in FIELDS
-            ):
-                raise ValueError("guidance must contain four nonempty text fields")
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("S2 returned empty guidance")
+            # Field names are application prompt choices, not transport schema.
+            try:
+                decoded = json.loads(content)
+            except ValueError:
+                decoded = None
+            guidance = decoded if isinstance(decoded, dict) else content.strip()
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             self.emit(
                 {
@@ -265,6 +318,23 @@ class Coordinator:
             "frames_game_seconds": [f[0] for f in frames],
             "executed_ticks": list(self.actions),
         }
+        prompt_snapshot = {
+            "最终目标": self.goal,
+            "执行模型当前思考": thought,
+            "当前指导": self.guidance,
+            "指导版本": self.version,
+            "观察截止刻": tick,
+            "截图游戏秒数": snapshot["frames_game_seconds"],
+            "已执行输入": [
+                {
+                    "刻": row["tick"],
+                    "按键": row["action"].get("keys", []),
+                    "鼠标位移": row["action"].get("mouse", [0, 0]),
+                    "滚轮": row["action"].get("wheel", 0),
+                }
+                for row in self.actions
+            ],
+        }
         result = queue.Queue(maxsize=1)
 
         def work():
@@ -276,7 +346,10 @@ class Coordinator:
             }
             try:
                 content = [
-                    {"type": "text", "text": json.dumps(snapshot, ensure_ascii=False)}
+                    {
+                        "type": "text",
+                        "text": json.dumps(prompt_snapshot, ensure_ascii=False),
+                    }
                 ]
                 content += [
                     {
@@ -290,7 +363,6 @@ class Coordinator:
                 body = {
                     "model": self.model,
                     "max_completion_tokens": self.config["max_completion_tokens"],
-                    "response_format": {"type": "json_object"},
                     "messages": [
                         {"role": "system", "content": self.config["prompt"]},
                         {"role": "user", "content": content},
@@ -305,6 +377,8 @@ class Coordinator:
             except Exception as exc:
                 # HTTP errors may include sensitive proxy details; do not log headers/keys.
                 record["error"] = type(exc).__name__
+                if isinstance(getattr(exc, "code", None), int):
+                    record["http_status"] = exc.code
             record["returned_monotonic"] = self.clock()
             result.put(record)
 

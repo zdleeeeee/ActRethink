@@ -1,5 +1,7 @@
 # 测试入口
 
+按需R2：`test_failure_coordination.py` 覆盖困难信号、长按保护、证据因果性、求助和分段实机替身闭环；`test_experiment_matrix.py` 覆盖配对轮换、有界恢复、守护心跳和人工标签保留。守护进程测试需Linux，CPU替身测试不调用API或GPU。
+
 `test_r0_suite.py`：新R0单卡批量采集的dry-run、STOP、恢复、冻结输入和actor清理。
 
 从仓库根目录执行。主项目测试保留现有文件名，避免破坏单模块运行命令；
@@ -36,3 +38,5 @@ bash scripts/mcu_python.sh -m unittest discover -s tests/upstream
 R2 CPU 协调与实时闭环：`python -m unittest discover -s tests -p test_minecraft_coordination.py`；使用替身 S2，无外部 API 调用。
 
 固定 system 前缀／原 FP8 warm/cold 消息准备：`python -m unittest discover -s tests -p test_minecraft_fixed_prefix.py`。无 GPU 或外部 API。
+
+逐tick标注视频：`python -m unittest discover -s tests -p test_review_video.py`，覆盖时序隔离、动作表示和主区域缩放。

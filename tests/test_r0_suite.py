@@ -31,6 +31,8 @@ class Tests(unittest.TestCase):
             str(self.model),
             "--actor-python",
             sys.executable,
+            "--gpu",
+            "99999",
         ]
 
     def test_r2_profile_reuses_suite_and_freezes_coordination_in_plan(self):
@@ -55,7 +57,7 @@ class Tests(unittest.TestCase):
     def test_dry_run_original_server_90_pairs_and_no_writes(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            self.assertEqual(r0.main(self.args + ["--dry-run"]), 0)
+            self.assertEqual(r0.main(self.args + ["--gpu", "0", "--dry-run"]), 0)
         p = json.loads(output.getvalue())
         self.assertEqual(p["planned_episodes"], 90)
         self.assertEqual(p["wall_seconds"], 60)
@@ -219,6 +221,54 @@ class Tests(unittest.TestCase):
                 {"task": "craft_oak_planks"}, 1, 0, dest, report, 1, None
             )["retryable_setup_failure"]
         )
+
+    def test_archive_retries_transient_permission_error(self):
+        source = self.root / "failed"
+        source.mkdir()
+        (source / "report.json").write_text("original")
+        target = self.root / "archived"
+        rename = Path.rename
+        calls = []
+        def flaky(path, dest):
+            calls.append(1)
+            if len(calls) == 1:
+                raise PermissionError("busy")
+            return rename(path, dest)
+        with patch.object(Path, "rename", flaky):
+            r0.archive_directory(source, target, timeout=1, poll_seconds=.001, check_stop=lambda:None)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual((target / "report.json").read_text(), "original")
+
+    def test_archive_permission_wait_is_bounded_without_deleting_evidence(self):
+        source = self.root / "failed"
+        source.mkdir()
+        target = self.root / "archived"
+        with patch.object(Path, "rename", side_effect=PermissionError("busy")), patch.object(
+            r0.time, "monotonic", side_effect=[0, 31]
+        ):
+            with self.assertRaises(PermissionError):
+                r0.archive_directory(source, target, timeout=30, poll_seconds=.1, check_stop=lambda:None)
+        self.assertTrue(source.exists())
+        self.assertFalse(target.exists())
+
+    def test_blocked_setup_archive_is_preserved_without_aborting_suite(self):
+        a = r0.parse_args(self.args + ["--seeds", "0"])
+        runner = r0.Runner(a, r0.make_plan(a))
+        runner.plan["tasks"] = runner.plan["tasks"][:2]
+        task = runner.plan["tasks"][0]
+        dest = a.run_dir / task["relative_dir"] / "seed_0/repeat_000"
+        dest.mkdir(parents=True)
+        (dest / "report.json").write_text("original")
+        with patch.object(r0, "archive_directory", side_effect=PermissionError("busy")):
+            self.assertFalse(runner.archive_setup_failure(task, 0, 0))
+        self.assertEqual((dest / "report.json").read_text(), "original")
+        self.assertEqual(runner.state["status"], "setup_archive_blocked")
+
+        failed = {"runtime_status":"failed", "video_complete":False, "retryable_setup_failure":True}
+        completed = {"runtime_status":"completed", "video_complete":True}
+        with patch.object(runner,"start_actor"), patch.object(runner,"collect_pair",side_effect=[failed,completed]), patch.object(r0,"stop_owned"), patch.object(r0,"archive_directory",side_effect=PermissionError("busy")):
+            self.assertEqual(runner.run(),1)
+        self.assertEqual(len(runner.ledger),2)
 
     def test_setup_retry_is_bounded_and_preserves_failed_report(self):
         a = r0.parse_args(self.args + ["--seeds", "0"])

@@ -1,0 +1,20 @@
+{
+  "tests": 81,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": true,
+  "patterns": [
+    "test_failure_coordination.py",
+    "test_experiment_matrix.py",
+    "test_minecraft_coordination.py",
+    "test_minecraft_realtime.py",
+    "test_minecraft_fixed_prefix.py",
+    "test_review_video.py",
+    "test_r0_suite.py",
+    "test_input_events.py",
+    "test_minecraft_adapter.py",
+    "test_composite_tasks.py",
+    "test_fp8_capacity_recovery.py"
+  ]
+}

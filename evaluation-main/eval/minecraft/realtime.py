@@ -41,8 +41,14 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
         coordination_log = (output_dir / 'coordination.jsonl').open('w', encoding='utf-8', buffering=1)
         def coordination_emit(row):
             coordination_log.write(json.dumps(row, ensure_ascii=False) + '\n')
+        if "mode" in config:
+            from eval.minecraft.event_coordination import EventCoordinator
+            from eval.minecraft.failure_monitor import HELP_PROTOCOL
+            template += HELP_PROTOCOL
+            Coordinator = EventCoordinator
         coordinator = Coordinator(config, instruction, coordination_emit, encode_frame,
-                                  archive_dir=output_dir / "s2_requests")
+                                  archive_dir=output_dir / "s2_requests",
+                                  **({"client": object()} if config.get("mode") == "off" else {}))
         coordinator.observe(0, state['image'])
         if config.get('s1_context_protocol') == 'segmented_control_v3':
             from eval.minecraft.coordination import SegmentContext
@@ -167,7 +173,7 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                                       execution_start_tick=ticks + 1, execution_start_monotonic=time.monotonic(),
                                       reward=0., adapter={'executed_ticks': 0, 'time_mode': 'realtime',
                                                           'action_mapping': getattr(env, 'action_mapping', 'v2'),
-                                                          'simulated_seconds': 0., 'tick_actions': []})
+                                                          'simulated_seconds': 0., 'tick_actions': [], 'tick_inputs': []})
                         summary['steps'] += 1
                         summary['fallback_actions' if fallback else 'valid_actions'] += 1
                         print(f"Step {summary['steps']}: realtime, thought={thought!r}, fallback={fallback}", flush=True)
@@ -203,10 +209,17 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                         for key in ('attack', 'use', 'forward', 'back', 'left', 'right', 'jump', 'sneak', 'sprint'):
                             if key in previous:
                                 action[key] = copy.deepcopy(previous[key])
+                        prepared.inputs = {
+                            'keys':[k for k in last_prepared.inputs['keys'] if k in
+                                    ('LB','RB','W','A','S','D','Space','Shift','RShift','Ctrl','RCtrl')],
+                            'mouse':[0.,0.], 'wheel':0}
                         held = True
                         hold_used += 1
                         held_ticks += 1
                 tick_started = time.monotonic()
+                if coordinator and hasattr(coordinator, 'begin_execution'):
+                    coordinator.begin_execution(ticks, 'model' if model_action else 'hold' if held else 'idle',
+                                                active['observation_index'] if model_action else None)
                 if pending is not None and pending[1].empty() and model_action:
                     overlap += 1
                 try:
@@ -225,15 +238,17 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                                'observation_index': active['observation_index'] if model_action else last_observation_index if held else None,
                                'source': 'model' if model_action else 'hold' if held else 'idle',
                                'action': info['adapter']['tick_actions'][0],
+                               'input': info['adapter']['tick_inputs'][0],
                                'reward': float(reward), 'terminated': bool(terminated), 'truncated': bool(truncated)}
                 if coordinator:
-                    coordinator.observe(ticks, state['image'], tick_record['action'])
+                    coordinator.observe(ticks, state['image'], tick_record['input'], **({'source': tick_record['source']} if 'mode' in coordinator.config else {}))
                 tick_log.write(json.dumps(tick_record, ensure_ascii=False) + '\n')
                 if active is not None:
                     active.update(reward=active['reward'] + float(reward), terminated=bool(terminated), truncated=bool(truncated))
                     active['adapter']['executed_ticks'] += 1
                     active['adapter']['simulated_seconds'] = active['adapter']['executed_ticks'] / 20.
                     active['adapter']['tick_actions'].extend(info['adapter']['tick_actions'])
+                    active['adapter']['tick_inputs'].extend(info['adapter']['tick_inputs'])
                     if evaluation:
                         active['rollout' if mcu else 'evaluation'] = evaluation
                 # A completed tick occupies its 50ms slot, including the last tick.

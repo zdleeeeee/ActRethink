@@ -1,5 +1,7 @@
 # R2 固定周期在线指导
 
+2026-11-30：新增按需协调及三条件配对入口，见 [failure_v1 操作说明](../configs/r2/failure_v1/README.md)。下文为旧周期 R2 的运行和协议记录；旧配置保持兼容。新实验的游戏／控制墙钟均为180秒，独立验收通过后运行36局，含外层心跳守护与有界恢复。
+
 R2 复用单 GPU supervisor 和原目录 FP8 服务，无 world model。`run_r0.sh` 是共享入口；通过配置选择 R0/R2，不按任务新增脚本。游戏与控制墙钟均为 60 秒，初始化和录像另计，跳过评分。
 
 ## 配置与运行
@@ -82,3 +84,56 @@ GPU固定轨迹对照、两组数值恢复及CPU回归证据见results/prefix_se
 会话完整reset清理声明；原生thought／容量缓存重建保留声明并按需补回文本。缓存仍以真实token前缀匹配，不信任客户端段编号，不缓存截图或思考历史。指导改变清旧段、同段复用前缀的行为保持不变，模型prompt内容未因此修改。为恢复一致性，批次还冻结model_client源码哈希，旧run不可混入本次协议改动。
 
 93项相关CPU回归以及真实原FP8四请求HTTP/MTP验收通过；任意文本前缀可命中、换前缀只复用system，错误声明返回400。证据results/context_contract_20261126。未调用S2或启动Minecraft，不据此宣称游戏收益或端到端提速。
+
+
+## 带侧栏的逐tick标注视频（2026-11-27）
+
+新批次配置 `annotate_video: true` 会在每局采集完成并释放自有actor后，额外生成 `annotated/review.mp4`（1920×1080，H.264/yuv420p），原始 `video/episode_1.mp4` 保留。设置false可只采集原视频。标注错误记入ledger.annotation_error，不改原始采集报告；编码和解码验证不计入游戏／控制60秒预算。
+
+左侧显示S2最新已返回的指导（若API提供可见reasoning_content也显示）与S1最新thought；新段清thought。长文本分页轮换。右上等比放大游戏画面；右下并列展示原始六组按键及总鼠标量、实际四个执行tick，并高亮当前tick。初始化、等待推理、hold延续单列；额外hold不伪装成原四tick。不存在的第四tick显示未执行。
+
+采用原录像完整帧序列，末N帧映射ticks.jsonl中的N个控制tick，前面的帧显示初始化。以tick日志monotonic选择当时已返回的S2/S1文本，不提前展示未来指导。四个实际动作是整块离线回看，并非模型当时预知的结果。视频按20fps游戏tick顺序播放，不强行冒充精确墙钟视频；初始化帧不具有逐帧墙钟证据。导出检查报告／tick／录像帧数一致，编码后逐帧解码验证，拒绝覆盖已有视频。
+
+可离线为已有局额外生成，无需模型、GPU或API：
+
+```bash
+bash scripts/mcu_python.sh evaluation-main/eval/minecraft/review_video.py \
+  --episode /path/to/seed_1/repeat_000
+```
+
+可用 `--output /new/path/review.mp4` 指定新文件，`--font /path/to/CJK-font.ttc` 指定字体。本机WSL可自动发现Windows微软雅黑。原决策截图分页导出器仍保留，与此次逐tick回放不同。
+
+已用真实采泥旧录像生成样例 `D:/ActRethink-runtime/runs/r2-smoke3-20261126_181534/simple/000_collect_dirt/seed_1/repeat_000/annotated/review-layout-v2.mp4`，1262帧全部解码通过；23项视频／调度相关回归通过。旧录像和报告未修改。
+
+
+2026-11-27 更新：按用户确认，当前S2返回协议为三个非空字符串字段 `focus / strategy / expected_progress`，不再要求applicability。提示词字段清单与校验器保持一致，并增加契约测试。历史四字段结果不改。
+
+四tick标注现在仅使用通用按键符号（LB/RB/MB、WASD、Space、Shift、Ctrl、One–Nine）与dx/dy。Minecraft到该表示的转换位于env/minecraft/input_format.py，渲染器只处理通用keys/mouse，便于后续适配其他环境。鼠标位移由实际camera与本局degrees_per_pixel反算；快捷栏选择显示One–Nine，不反推不存在于实际日志中的滚轮事件。
+
+新的单局采泥验证：`D:/ActRethink-runtime/runs/r2-review1-20261127_003831`，60秒控制、接纳2条中文指导并进入实际动作请求，S2传输错误0，1261帧原始／标注录像均完整。视频 `simple/000_collect_dirt/seed_1/repeat_000/annotated/review.mp4`，预览与证据results/review1_20261127。此前缺字段的一局和中止的一局均保留；未将其当作有效协作结果。API原生可见推理可能仍为英文，最终指导正文为中文。
+
+
+## 中文指导与输入状态修正（2026-11-27）
+
+当前S2提示正文及业务字段使用中文：最终目标、执行模型当前思考、当前指导、观察截止刻、截图游戏秒数、已执行输入等。HTTP协议字段保留接口规范的英文。最终目标仍保留任务原文，不自动翻译或改变MCU任务定义。动作使用通用按键符号与鼠标位移；快捷栏选择单列“快捷栏状态”，不是按键。
+
+建议输出“执行重点／操作策略／预期进展”，尽量150字以内，但代码不再检查固定字段名或字段数量。非空JSON对象按原字段接纳，非空纯文本也可接纳；空回复／网络错误仍拒绝。JSON object请求模式保留，纯文本兼容用于不完全遵循该模式的服务。长英文reasoning_content是提供商返回的原生推理，不是最终指导；其原文仍留日志，不注入S1，标注视频默认只显示最终content。本修改不等于关闭服务商推理、保证其语言或减少费用。
+
+四tick中的One此前由每tick重复的hotbar.1字段反推，是显示错误。该字段仅表明adapter维持选中槽位，现从keys中移除；原始六片若输出One仍原样展示，不把选择状态伪装成物理按键。底层动作执行与原日志不改。
+
+27项相关CPU回归通过（协调8、视频3、分段3、realtime13）。同一旧采泥轨迹的纯指导重渲染为 annotated/review-guidance-only.mp4，1261帧完整验证。此视频不代表本次新prompt的实测输出，未额外启动游戏或付费API。
+
+
+## 在线信息权限：仅屏幕和输入事件（2026-11-27）
+
+按用户明确约束，除任务文本、模型自身回复与协作消息外，S1/S2在线证据只有屏幕和实际执行的按键、鼠标位移、滚轮。不得提供选中槽位、背包、血量、坐标或其他结构化游戏状态。此前新增的快捷栏状态已移除，不再作为S2输入或专门的通用记录字段。
+
+通用输入契约在eval/input_events.py，只接受keys/mouse/wheel，额外字段直接拒绝。适配器在六片映射为四tick的执行边界记录源输入，成功step后发布tick_inputs；不从hotbar等引擎输出反推数字键。数字键和滚轮只有源命令存在才记录。空档延续仅保留持续按键，鼠标/滚轮/数字键不重放。realtime将这些输入写入ticks.jsonl.input并传给S2；S2不再接触原始引擎动作字典。
+
+适配器为实现滚轮操作而维护的内部变量仍属执行实现细节，不提供模型。原始引擎命令及私有评测证据仅用于离线审计；它们不进入在线输入。新标注优先使用源输入tick_inputs；旧日志只做有限显示兼容，不能反推出遗失的数字键/滚轮事件。
+
+50项相关CPU回归通过：输入记录1、adapter10、协调9、realtime13、视频3、suite14；包含结构化状态字段拒绝、维持槽位不产生数字键、真实数字键和滚轮记录。未启动付费API或真实游戏，新执行输入记录链路仍需后续实机验收。
+
+2026-11-27 simple30后台批次：按当前配置30任务×seed1，共30局；原FP8、60秒realtime、跳过评分、额外标注视频，idle_hold_ticks缺省0。运行目录 `/mnt/d/ActRethink-runtime/runs/r2-simple30-20261127_011134`，启动元数据results/r2_simple30_20261127/launch.json。首启动批次010742发现S2 HTTP400后停止保留证据；对同一请求移除强制response_format后API成功，现协调器不再强制JSON输出模式，仍接受非空JSON对象或纯文本，9项协调回归通过。此次没有处理延续动作职责重构。
+
+2026-11-27 simple30恢复：016_explore_chest初始化握手失败（0步），随后归档rename PermissionError导致整批退出，ledger仅16局。现对目录归档增加cleanup_timeout范围内的PermissionError重试，永久受阻的setup归档保留失败并继续下一任务。17项调度回归通过。冻结manifest与全部输入一致，ledger/status已备份recovery_20261127_103325，原失败局归档.setup_failed.*；同目录从剩余14局后台恢复，PID568，日志supervisor_resume_20261127_103325.log。证据results/r2_simple30_recovery_20261127/report.json。不能把这次初始化故障当作模型任务失败。

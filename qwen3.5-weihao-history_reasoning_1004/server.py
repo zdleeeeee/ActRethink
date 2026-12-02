@@ -581,6 +581,10 @@ def _check_capacity(n_new_tokens: int, auto_evict: bool = False):
                     recoverable = recoverable or bool(
                         _state.reasoning_context is not None
                         and len(_state.reasoning_context.reasoning) > 1)
+                elif _context_scheme == "reasoning_reprefill":
+                    recoverable = recoverable or bool(
+                        _state.reasoning_context is not None
+                        and _state.reasoning_context.reasoning)
             _emit({
                 "event":        "overflow",
                 "req_pos":      _state.req.pos,
@@ -1082,6 +1086,10 @@ def _reset_reasoning_segment() -> None:
         return
     if _context_scheme == "reasoning_reprefill":
         if _state.reasoning_context is not None:
+            # After dropping continuous frames, sparse thought rounds can still
+            # exceed capacity. Evict one oldest pair per retry, down to zero.
+            if not _state.reasoning_context.continuous and _state.reasoning_context.reasoning:
+                del _state.reasoning_context.reasoning[0]
             _state.reasoning_context.clear_continuous()
             _state.history = _state.reasoning_context.messages
         _state.reasoning_boundary = None
@@ -1137,7 +1145,8 @@ def _handle_chat(messages: list[dict], max_tokens: int, parse_ms: float = 0.0) -
                 if _context_scheme == "reasoning_sliding":
                     messages = _reasoning_messages(messages)
                     continue
-                return _run_turn(_reasoning_messages(messages), max_tokens, parse_ms)
+                messages = _reasoning_messages(messages)
+                continue
             _do_reset(source="overflow")
             return _run_turn(_cold_messages(messages), max_tokens, parse_ms)
 

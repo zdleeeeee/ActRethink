@@ -42,5 +42,6 @@
     "TRANSFORMERS_OFFLINE": "1",
     "MODEL_TIMEOUT": "600",
     "NO_PROXY": "localhost,127.0.0.1"
-  }
+  },
+  "annotate_video": true
 }

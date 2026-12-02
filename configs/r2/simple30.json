@@ -41,5 +41,6 @@
     "MODEL_TIMEOUT": "600",
     "NO_PROXY": "localhost,127.0.0.1"
   },
-  "coordination_config": "configs/r2/coordination.json"
+  "coordination_config": "configs/r2/coordination.json",
+  "annotate_video": true
 }

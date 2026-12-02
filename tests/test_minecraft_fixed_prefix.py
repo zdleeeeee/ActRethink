@@ -31,9 +31,9 @@ class Tests(unittest.TestCase):
         second=segment.prepare(dict(reversed(list(g1.items()))))
         third=segment.prepare(g2)
         self.assertEqual(first[0],second[0]);self.assertEqual(second[0],third[0])
-        self.assertEqual(json.loads(first[1]),{'segment_guidance':g1})
+        self.assertEqual(json.loads(first[1]),{'本段指导':g1})
         self.assertIsNone(second[1]);self.assertFalse(second[2])
-        self.assertTrue(third[2]);self.assertEqual(json.loads(third[1]),{'segment_guidance':g2})
+        self.assertTrue(third[2]);self.assertEqual(json.loads(third[1]),{'本段指导':g2})
         self.assertNotIn('guidance_version',third[1]);self.assertNotIn('s1_thought',third[1])
         self.assertFalse(first[2])
 

@@ -1,0 +1,36 @@
+{
+  "model_env": "R2_MODEL",
+  "base_url_env": "R2_BASE_URL",
+  "api_key_env": "R2_API_KEY",
+  "period_seconds": 5,
+  "history_seconds": 30,
+  "sample_seconds": 1,
+  "max_images": 8,
+  "timeout_seconds": 30,
+  "max_calls": 36,
+  "max_completion_tokens": 512,
+  "prompt_file": "guidance_prompt.txt",
+  "s1_context_protocol": "segmented_control_v3",
+  "mode": "periodic",
+  "cooldown_seconds": 10,
+  "max_observation_age_seconds": 30,
+  "monitor": {
+    "window_seconds": 8,
+    "check_seconds": 1,
+    "max_visual_change": 0.01,
+    "min_repeated_attempts": 3,
+    "persistence_checks": 3,
+    "max_hold_duty_cycle": 0.75
+  },
+  "evidence": {
+    "history_seconds": 30,
+    "max_bytes": 268435456,
+    "queue_frames": 4,
+    "short_seconds": 3,
+    "long_seconds": 20,
+    "short_max_images": 12,
+    "long_max_images": 16
+  },
+  "initialize_s2": true,
+  "max_event_attempts": 3
+}

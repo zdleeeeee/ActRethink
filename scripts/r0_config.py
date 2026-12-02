@@ -12,9 +12,15 @@ DEFAULT_CONFIG = ROOT / "configs/r0/simple30.json"
 
 def read_config(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    expected = set(json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8")))
+    expected = set(json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))) - {
+        "annotate_video"
+    }
+    expected |= {"annotate_video"} if "annotate_video" in data else set()
     expected |= {"idle_hold_ticks"} if "idle_hold_ticks" in data else set()
     expected |= {"coordination_config"} if "coordination_config" in data else set()
+    expected |= {"flat_episode"} if "flat_episode" in data else set()
+    if type(data.get("flat_episode", False)) is not bool:
+        raise ValueError("flat_episode must be boolean")
     if set(data) != expected:
         raise ValueError(f"configuration fields differ: {sorted(set(data)^expected)}")
     if (
@@ -64,8 +70,12 @@ def read_config(path):
         raise ValueError("unsupported baseline")
     if (data["baseline"] == "R2") != bool(data.get("coordination_config")):
         raise ValueError("R2 requires coordination_config; R0 must not enable it")
-    if type(data.get("idle_hold_ticks", 0)) is not int or data.get("idle_hold_ticks", 0) not in (0, 1):
+    if type(data.get("idle_hold_ticks", 0)) is not int or data.get(
+        "idle_hold_ticks", 0
+    ) not in (0, 1):
         raise ValueError("idle_hold_ticks must be 0 or 1")
+    if "annotate_video" in data and type(data["annotate_video"]) is not bool:
+        raise ValueError("annotate_video must be boolean")
     return data
 
 

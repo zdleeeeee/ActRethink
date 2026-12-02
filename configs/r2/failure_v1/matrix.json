@@ -1,0 +1,32 @@
+{
+  "profile": "configs/r2/failure_v1/suite.json",
+  "conditions": {
+    "off": "configs/r2/failure_v1/off.json",
+    "periodic": "configs/r2/failure_v1/periodic.json",
+    "event": "configs/r2/failure_v1/event.json"
+  },
+  "tasks": [
+    "collect_dirt",
+    "mine_obsidian",
+    "mine_iron_ore",
+    "combat_skeletons",
+    "build_a_wall",
+    "craft_oak_planks"
+  ],
+  "seeds": [
+    1,
+    2
+  ],
+  "watchdog": {
+    "poll_seconds": 15,
+    "heartbeat_timeout": 90,
+    "max_restarts": 2,
+    "phase_timeout": {
+      "loading_actor": 660,
+      "collecting": 1260,
+      "annotating": 900,
+      "starting": 90
+    }
+  },
+  "acceptance_config": "configs/r2/failure_v1/acceptance.json"
+}

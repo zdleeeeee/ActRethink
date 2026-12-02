@@ -1,6 +1,7 @@
 """Tick-driven MineStudio adapter with chunk and single-tick execution."""
 from pathlib import Path
 import math
+from copy import deepcopy
 import numpy as np
 
 KEYS = {
@@ -11,6 +12,21 @@ KEYS = {
     'mmb': 'pickItem', 'e': 'inventory', 'q': 'drop',
     **{str(i): f'hotbar.{i}' for i in range(1, 10)},
 }
+
+INPUT_NAMES = {'lmb':'LB','rmb':'RB','mmb':'MB','space':'Space',
+    'shift':'Shift','shiftleft':'Shift','shiftright':'RShift',
+    'ctrl':'Ctrl','ctrlleft':'Ctrl','ctrlright':'RCtrl',
+    **{str(i):name for i,name in enumerate(('One','Two','Three','Four','Five','Six','Seven','Eight','Nine'),1)}}
+
+class PreparedTick(tuple):
+    """Engine command plus its source input; unpacking remains (action, slot)."""
+    def __new__(cls, action, slot, inputs):
+        obj = super().__new__(cls, (action, slot))
+        obj.inputs = inputs
+        return obj
+
+    def __getnewargs__(self):
+        return self[0], self[1], self.inputs
 
 class MinecraftEnvAdapter:
     """Accept six parsed 30-Hz slices, advance four 20-Hz Minecraft ticks.
@@ -166,6 +182,8 @@ class MinecraftEnvAdapter:
                     overlap = max(0., min(end, index + 1) - max(start, index))
                     camera += np.array([mouse[1], mouse[0]], dtype=np.float32) * overlap * self.degrees_per_pixel
             action['camera'] = camera
+            input_keys={k for k in tick_keys[tick] if not k.isdigit()}
+            input_wheel=0
             # Slot-selection and wheel are discrete events, processed once per slice.
             while previous_slice < 6 and previous_slice < end:
                 mouse, names = normalized[previous_slice]
@@ -173,13 +191,18 @@ class MinecraftEnvAdapter:
                 if len(slots) > 1:
                     raise ValueError('multiple hotbar keys in one slice')
                 if slots:
+                    input_keys.update(str(i) for i in slots)
                     slot = slots[0]
+                input_wheel += int(mouse[2])
                 slot = (slot - 1 - int(mouse[2])) % 9 + 1
                 previous_slice += 1
             # Explicitly select tracked slot; wheel never requires GUI automation.
             for i in range(1,10):
                 action[f'hotbar.{i}'] = int(i == slot)
-            result.append((action, slot))
+            inputs={'keys':sorted({INPUT_NAMES.get(k,k.upper()) for k in input_keys}),
+                    'mouse':[float(camera[1]/self.degrees_per_pixel),float(camera[0]/self.degrees_per_pixel)],
+                    'wheel':input_wheel}
+            result.append(PreparedTick(action, slot, inputs))
         return result
 
     def validate_actions(self, actions):
@@ -195,6 +218,7 @@ class MinecraftEnvAdapter:
         if not self.ready or self.closed:
             raise RuntimeError('reset is required before step')
         action, slot = prepared
+        inputs = deepcopy(prepared.inputs)
         obs, reward, terminated, truncated, info = self.sim.step(action)
         self.hotbar_slot = slot
         if terminated or truncated:
@@ -203,6 +227,7 @@ class MinecraftEnvAdapter:
         info['adapter'] = {'executed_ticks': 1, 'simulated_seconds': .05,
                            'degrees_per_pixel': self.degrees_per_pixel,
                            'time_mode': time_mode, 'action_mapping': self.action_mapping,
+                           'tick_inputs': [inputs],
                            'tick_actions': [{k: v.tolist() if isinstance(v, np.ndarray) else v
                                              for k, v in action.items()}]}
         return obs['image'].copy(), float(reward), terminated, truncated, info
@@ -214,10 +239,13 @@ class MinecraftEnvAdapter:
         reward_sum = 0.
         executed = 0
         tick_actions = []
-        for action, slot in ticks:
+        tick_inputs = []
+        for prepared in ticks:
+            action, slot = prepared
             if self.action_mapping == "v2":
                 tick_actions.append({k: v.tolist() if isinstance(v, np.ndarray) else v for k, v in action.items()})
             obs, reward, terminated, truncated, info = self.sim.step(action)
+            tick_inputs.append(deepcopy(prepared.inputs))
             self.hotbar_slot = slot
             reward_sum += float(reward)
             executed += 1
@@ -229,7 +257,7 @@ class MinecraftEnvAdapter:
                            'degrees_per_pixel': self.degrees_per_pixel,
                            'time_mode': 'synchronous_tick_driven'}
         if self.action_mapping == 'v2':
-            info['adapter'].update(action_mapping='v2', tick_actions=tick_actions)
+            info['adapter'].update(action_mapping='v2', tick_actions=tick_actions, tick_inputs=tick_inputs)
         return obs['image'].copy(), reward_sum, terminated, truncated, info
 
     def close(self):

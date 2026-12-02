@@ -93,6 +93,7 @@ def find_chinese_font():
                   str(Path.home()/'.local/share/fonts/NotoSansCJKsc-Regular.otf'),
                   '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
                   '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc',
+                  '/mnt/c/Windows/Fonts/msyh.ttc',
                   'C:/Windows/Fonts/msyh.ttc', '/System/Library/Fonts/PingFang.ttc']
     return next((p for p in candidates if p and Path(p).is_file()), None)
 
