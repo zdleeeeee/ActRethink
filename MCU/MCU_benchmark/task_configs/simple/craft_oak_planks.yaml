@@ -1,0 +1,10 @@
+custom_init_commands:
+- /give @s minecraft:oak_log 10
+- /give @s minecraft:crafting_table
+- /give @s minecraft:apple 5
+text: >-
+  任务初始配置：背包预置10个橡木原木、1个工作台和5个苹果。
+  请将1个橡木原木合成为4个橡木木板，并将结果取回背包。
+  从屏幕确认物品、合成结果和取回操作；不清楚图标或操作无效时报告困难。
+  确认完成后停止合成，留在安全位置，不改为探索或其他任务。
+thinking: '- In order to craft oak planks, you need at least one oak log.'

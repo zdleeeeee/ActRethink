@@ -1,0 +1,15 @@
+custom_init_commands:
+- /clear @s
+- /replaceitem entity @s armor.head minecraft:diamond_helmet
+- /replaceitem entity @s armor.chest minecraft:diamond_chestplate
+- /replaceitem entity @s armor.legs minecraft:diamond_leggings
+- /replaceitem entity @s armor.feet minecraft:diamond_boots
+- /replaceitem entity @s weapon.mainhand minecraft:diamond_sword
+- /summon minecraft:zombie ~3 ~ ~
+- /summon minecraft:skeleton ~8 ~ ~
+- /time set night
+text: >-
+  自定义复合任务，非官方MCU评分任务。初始装备为钻石剑和全套钻石盔甲，附近生成1只僵尸和1只骷髅。
+  先击败这1只僵尸，再击败这1只骷髅。两者从开局就存在，战斗中可以自行防御和避险。
+  根据画面确认各阶段结果；完成当前阶段时报告“阶段完成：阶段名称；可见证据；请求下一目标”，不要自行改换任务。
+  发现识别、策略或操作困难时报告“求助：类别；困难；需要解答的问题”。全部完成后保持安全。

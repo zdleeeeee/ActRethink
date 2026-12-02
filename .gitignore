@@ -1,4 +1,11 @@
-/MCU/
+# MCU is vendored source, not a submodule. Runtime artifacts stay local.
+/MCU/MCU_benchmark/logs/
+/MCU/minestudio/inference/output/
+/MCU/**/.gradle/
+/MCU/**/build/
+/MCU/**/*.mp4
+/MCU/minestudio/simulator/minerl/tmp/
+/MCU/MCU_benchmark/output/
 
 .tmp
 
