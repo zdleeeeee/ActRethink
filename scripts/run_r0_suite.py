@@ -279,6 +279,8 @@ class Runner:
             http.close()
 
     def episode_directory(self, task, seed, repeat):
+        if getattr(self.a, 'episode_path', None):
+            return self.a.episode_path
         if getattr(self.a, "flat_episode", False):
             if self.plan["planned_episodes"] != 1:
                 raise ValueError("flat_episode requires exactly one episode per suite")
@@ -302,7 +304,7 @@ class Runner:
             )
         dest.mkdir(parents=True)
         command = episode_command(
-            self.a, ROOT, self.root / task["relative_dir"] / "task.yaml", seed, dest
+            self.a, ROOT, (self.a.shared_config_dir / 'tasks' / (task['task'] + '.yaml')) if getattr(self.a, 'shared_config_dir', None) else self.root / task["relative_dir"] / "task.yaml", seed, dest
         )
         reason = None
         with (dest / "console.log").open("a", encoding="utf-8") as log:
@@ -507,6 +509,9 @@ class Runner:
 
 def main(argv=None):
     a = parse_args(argv)
+    if a.shared_config_dir:
+        from compact_output import run_shared
+        return run_shared(a)
     plan = make_plan(a)
     plan["control_source_sha256"] = {
         name: digest(ROOT / "evaluation-main/eval/minecraft" / name)
@@ -544,6 +549,10 @@ def main(argv=None):
         plan["coordination_client_sha256"] = digest(
             ROOT / "evaluation-main/eval/genshin/model_client.py"
         )
+        plan["coordination_dns_transport_sha256"] = digest(ROOT / "evaluation-main/eval/genshin/doh_transport.py")
+        plan["coordination_s1_prompt_sha256"] = digest(ROOT / "evaluation-main/eval/system_prompts/Minecraft_coordination.txt")
+        dns_file = os.environ.get("R2_DNS_CONFIG")
+        plan["coordination_dns_config_sha256"] = digest(dns_file) if dns_file else None
         if not a.dry_run and coordination.get("mode") != "off":
             from eval.minecraft.coordination import ChatGuidanceClient
 

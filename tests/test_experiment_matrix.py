@@ -14,6 +14,14 @@ from summarize_experiment_matrix import summarize
 
 
 class Tests(unittest.TestCase):
+    def test_repeats_are_separate_cells_and_paths(self):
+        from run_experiment_matrix import run_directory
+        config = {"tasks": ["a","b","c"], "seeds": [0,1,2], "conditions": {"event":""}, "repeats":3}
+        cells = build_cells(config)
+        self.assertEqual(len({c['key'] for c in cells}),27)
+        paths = {str(run_directory(Path('/run'), c, 0)) for c in cells}
+        self.assertEqual(len(paths),27)
+        self.assertTrue(all('repeat_' in p for p in paths))
     def test_new_layout_has_no_cells_or_attempt_zero(self):
         cell = {"key": "collect_dirt_s1_event", "task": "collect_dirt", "seed": 1, "mode": "event"}
         root = Path("run")

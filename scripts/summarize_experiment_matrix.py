@@ -18,7 +18,7 @@ def summarize(root):
     ledger = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.exists() else {}
     metrics, review = [], []
     for key, cell in ledger.items():
-        episode = Path(cell["run"]) / f"simple/000_{cell['task']}/seed_{cell['seed']}/repeat_000"
+        episode = Path(cell.get('episode', str(Path(cell["run"]) / f"simple/000_{cell['task']}/seed_{cell['seed']}/repeat_000")))
         if (Path(cell["run"]) / "episode").is_dir():
             episode = Path(cell["run"]) / "episode"
         path = episode / "report.json"
@@ -54,9 +54,10 @@ def summarize(root):
                            "real_difficulty": "", "first_intervention_tick": "", "false_positive_reason": "",
                            "diagnosis_correct": "", "guidance_still_applicable": "", "s1_followed": "",
                            "later_drift": "", "task_progress": "", "task_result": "", "missed_event_notes": ""})
-    (root / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+    output = root.parent if root.name == '.runtime' else root
+    (output / ("summary.json" if root.name == '.runtime' else "metrics.json")).write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
     # Human annotations are never overwritten on a later summary refresh.
-    review_path = root / "human_review.csv"
+    review_path = output / "human_review.csv"
     if review and not review_path.exists():
         with review_path.open("w", encoding="utf-8-sig", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(review[0]))

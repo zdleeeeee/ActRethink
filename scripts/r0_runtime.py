@@ -17,6 +17,11 @@ def actor_environment(settings, plan, run_dir, server_root):
         FP8_LOG_FILE=str(run_dir / "actor_events.jsonl"),
         MINECRAFT_SYSTEM_PROMPT_FILE=str(run_dir / "minecraft_system_prompt.txt"),
     )
+    if getattr(settings, 'shared_config_dir', None):
+        env['MINECRAFT_SYSTEM_PROMPT_FILE'] = str(settings.shared_config_dir / 'prompts/minecraft.txt')
+        env['EXPERIMENT_SHARED_CONFIG'] = str(settings.shared_config_dir)
+        if (settings.shared_config_dir/'network.json').exists():
+            env['R2_DNS_CONFIG'] = str(settings.shared_config_dir/'network.json')
     return env
 
 
@@ -48,7 +53,7 @@ def episode_command(settings, project_root, task_path, seed, output_dir):
     if getattr(settings, "coordination_config", None):
         command += [
             "--coordination-config",
-            str(settings.run_dir / "r2/coordination.json"),
+            str(settings.coordination_config) if getattr(settings, 'shared_config_dir', None) else str(settings.run_dir / "r2/coordination.json"),
         ]
     command += ["--idle-hold-ticks", str(getattr(settings, "idle_hold_ticks", 0))]
     return command

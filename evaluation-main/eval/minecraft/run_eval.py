@@ -310,11 +310,15 @@ def main(argv=None):
         args.coordination_settings = load_config(args.coordination_config)
         if args.coordination_settings.get("mode") != "off":
             ChatGuidanceClient(args.coordination_settings)  # Fail before simulator startup.
-        config['coordination'] = args.coordination_settings
+        config['coordination'] = ({'config_ref':str(args.coordination_config), 'prompt_sha256':args.coordination_settings['prompt_sha256']}
+                                  if os.environ.get('EXPERIMENT_SHARED_CONFIG') else args.coordination_settings)
         config['coordination_model'] = os.environ.get(args.coordination_settings['model_env'])
+        dns_file = os.environ.get('R2_DNS_CONFIG')
+        config['coordination_dns_config_sha256'] = hashlib.sha256(Path(dns_file).read_bytes()).hexdigest() if dns_file else None
         config['coordination_endpoint_sha256'] = hashlib.sha256(
             os.environ.get(args.coordination_settings['base_url_env'], '').encode()).hexdigest()
-        write_json(output / 'coordination.config.json', args.coordination_settings)
+        if not os.environ.get('EXPERIMENT_SHARED_CONFIG'):
+            write_json(output / 'coordination.config.json', args.coordination_settings)
     write_json(output/'config.json', config)
     print(f'Results: {output}', flush=True)
     try:

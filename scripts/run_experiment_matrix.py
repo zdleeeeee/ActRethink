@@ -22,10 +22,20 @@ def read(path, default=None):
         return default
 
 
+def stop_requested(root):
+    return (root/'STOP').exists() or (root.name == '.runtime' and (root.parent/'STOP').exists())
+
+
 def save(path, data):
     temp = Path(str(path) + f".{os.getpid()}.tmp")
     temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temp.replace(path)
+    if path.parent.name == '.runtime':
+        public = path.parent.parent
+        if path.name == 'matrix_status.json':
+            save(public / 'status.json', data)
+        elif path.name == 'matrix_ledger.json':
+            (public/'episodes.jsonl').write_text(''.join(json.dumps(v,ensure_ascii=False)+'\n' for v in data.values()),encoding='utf-8')
 
 
 def file_hash(path):
@@ -38,7 +48,9 @@ def source_hashes(config_path):
                       "evaluation-main/eval/genshin", "qwen3.5-weihao-history_reasoning_1004"):
         files.extend((ROOT / directory).glob("*.py"))
     files.extend((ROOT / "configs/r2/failure_v1").glob("*"))
+    files.extend((ROOT / "configs/network").glob("*.json"))
     files += [ROOT / "evaluation-main/eval/input_events.py", ROOT / "evaluation-main/eval/system_prompts/Minecraft.txt", ROOT / ".env.r0.local"]
+    files.append(ROOT / "evaluation-main/eval/system_prompts/Minecraft_coordination.txt")
     return {str(p.resolve()): file_hash(p) for p in files if p.is_file()}
 
 
@@ -54,12 +66,32 @@ def build_cells(config):
             offset = (index + seed_index) % len(modes)
             for mode in modes[offset:] + modes[:offset]:
                 cells.append({"key": f"{task}_s{seed}_{mode}", "task": task, "seed": seed, "mode": mode})
+    repeats = config.get("repeats", 1)
+    if type(repeats) is not int or repeats < 1:
+        raise ValueError("matrix repeats must be a positive integer")
+    if repeats > 1:
+        cells = [dict(cell, key=f"{cell['key']}_r{repeat}", repeat=repeat) for cell in cells for repeat in range(repeats)]
     return cells
 
 
 def run_directory(root, cell, attempt):
-    return (root / "episodes" / cell["mode"] / cell["task"] / f"seed_{cell['seed']}" if attempt == 0
+    if root.name == '.runtime':
+        return root / 'jobs' / cell['key'] / f'run_{attempt}'
+    base = root / "episodes" / cell["mode"] / cell["task"] / f"seed_{cell['seed']}"
+    if "repeat" in cell:
+        base = base / f"repeat_{cell['repeat']:03d}"
+    return (base if attempt == 0
             else root / "retries" / cell["key"] / f"attempt_{attempt}")
+
+
+def public_episode_path(public, config, cell, attempt=0):
+    if attempt:
+        return public / 'retries' / cell['key'] / f'attempt_{attempt}'
+    profile = read(ROOT / config['profile'])
+    category = Path(profile['task_directory']).name
+    task = f"{config['tasks'].index(cell['task']):03d}_{cell['task']}"
+    base = public if len(config['conditions']) == 1 else public / cell['mode']
+    return base / category / task / f"seed_{cell['seed']}" / f"repeat_{cell.get('repeat',0):03d}"
 
 
 def advance_interrupted_attempt(root, key, limit):
@@ -152,30 +184,42 @@ def worker(config, root):
             if key in ledger:
                 continue
             for attempt in range(retries.get(key, 0), config["watchdog"]["max_restarts"] + 1):
-                if (root / "STOP").exists():
+                if stop_requested(root):
                     raise KeyboardInterrupt
                 state.update(status="running", cell=key, phase="starting", phase_since=time.time())
                 # Configs/logs belong to the scheduler, separate from the episode evidence.
-                cell_dir = root / "inputs" / key
-                cell_dir.mkdir(parents=True, exist_ok=True)
-                profile_path = cell_dir / "profile.json"
-                tasks_path = cell_dir / "tasks.json"
-                if not profile_path.exists():
-                    profile = read(ROOT / config["profile"])
-                    profile.update(coordination_config=config["conditions"][cell["mode"]], seeds=[cell["seed"]], tasks_file=str(tasks_path), flat_episode=True)
-                    save(profile_path, profile)
-                    save(tasks_path, {"tasks": [{"task": cell["task"]}]})
-                run = run_directory(root, cell, attempt)
-                command = ["bash", str(ROOT / "scripts/run_r0.sh"), "--config", str(profile_path), "--run-dir", str(run)]
-                if (run / "manifest.json").exists():
-                    command.append("--resume")
+                if config.get('compact_output'):
+                    public = root.parent
+                    shared = public / 'config'
+                    cell_dir = root / 'jobs' / key
+                    cell_dir.mkdir(parents=True,exist_ok=True)
+                    run = run_directory(root,cell,attempt)
+                    episode = public_episode_path(public,config,cell,attempt)
+                    episode.parent.mkdir(parents=True,exist_ok=True)
+                    command = ['bash',str(ROOT/'scripts/run_r0.sh'),'--config',str(shared / ('experiment.json' if len(config['conditions'])==1 else f"experiment.{cell['mode']}.json")),
+                               '--run-dir',str(run),'--shared-config-dir',str(shared),'--episode-path',str(episode),
+                               '--seeds',str(cell['seed']),'--tasks-file',str(shared/'selection'/(cell['task']+'.json'))]
+                else:
+                    cell_dir = root / "inputs" / key
+                    cell_dir.mkdir(parents=True, exist_ok=True)
+                    profile_path = cell_dir / "profile.json"
+                    tasks_path = cell_dir / "tasks.json"
+                    if not profile_path.exists():
+                        profile = read(ROOT / config["profile"])
+                        profile.update(coordination_config=config["conditions"][cell["mode"]], seeds=[cell["seed"]], tasks_file=str(tasks_path), flat_episode=True)
+                        save(profile_path, profile)
+                        save(tasks_path, {"tasks": [{"task": cell["task"]}]})
+                    run = run_directory(root, cell, attempt)
+                    command = ["bash", str(ROOT / "scripts/run_r0.sh"), "--config", str(profile_path), "--run-dir", str(run)]
+                    if (run / "manifest.json").exists():
+                        command.append("--resume")
                 retries[key] = attempt
                 save(root / "attempts.json", retries)
                 with (cell_dir / "supervisor.log").open("a") as log:
                     child = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
                     save(root / "active_child.json", owned_record(child))
                     while child.poll() is None:
-                        if (root / "STOP").exists():
+                        if stop_requested(root):
                             raise KeyboardInterrupt
                         status = read(run / "status.json", {})
                         phase = status.get("status", "starting")
@@ -186,7 +230,7 @@ def worker(config, root):
                 suite_rows = list(read(run / "ledger.json", {}).values())
                 terminal = read(run / "status.json", {}).get("status")
                 if terminal in ("collected", "collected_with_errors"):
-                    ledger[key] = {**cell, "run": str(run), "returncode": code, "episodes": suite_rows}
+                    ledger[key] = {**cell, "run": str(run), "returncode": code, "episodes": suite_rows, **({"episode": str(episode)} if config.get("compact_output") else {})}
                     save(root / "matrix_ledger.json", ledger)
                     break
                 if terminal == "stopped" or (run / "STOP").exists():
@@ -225,7 +269,7 @@ def guardian(config, root, config_path):
         restarts = previous.get("restarts", 0)
         while True:
             terminal = read(root / "matrix_status.json", {}).get("status")
-            if (root / "STOP").exists() or terminal in ("completed", "stopped", "blocked"):
+            if stop_requested(root) or terminal in ("completed", "stopped", "blocked"):
                 return 0
             stop_tree(read(root / "active_child.json"))
             command = [sys.executable, str(Path(__file__).resolve()), "--config", str(config_path), "--run-dir", str(root), "--worker"]
@@ -234,7 +278,7 @@ def guardian(config, root, config_path):
                 launched = time.time()
                 reason = "worker_exited"
                 while proc.poll() is None:
-                    if (root / "STOP").exists():
+                    if stop_requested(root):
                         reason = "STOP"
                         break
                     beat = read(root / "heartbeat.json", {})
@@ -251,7 +295,7 @@ def guardian(config, root, config_path):
                 stop_tree(read(root / "active_child.json"))
                 proc.wait()
             terminal = read(root / "matrix_status.json", {}).get("status")
-            if reason in ("heartbeat_timeout", "phase_timeout") and terminal == "stopped" and not (root / "STOP").exists():
+            if reason in ("heartbeat_timeout", "phase_timeout") and terminal == "stopped" and not stop_requested(root):
                 terminal = "interrupted"
                 save(root / "matrix_status.json", {"status": terminal, "reason": reason})
             if reason == "STOP" or terminal in ("completed", "stopped", "blocked"):
@@ -278,7 +322,16 @@ def main():
         print(json.dumps(cells, ensure_ascii=False, indent=2))
         return 0
     root = args.run_dir.resolve()
+    if config.get('compact_output') and root.name != '.runtime':
+        public = root
+        from compact_output import prepare
+        prepare(config,public)
+        root = public / '.runtime'
     root.mkdir(parents=True, exist_ok=True)
+    if config.get('compact_output'):
+        public = root.parent
+        if not (public/'manifest.json').exists():
+            save(public/'manifest.json', {'layout_version':4,'episode_layout':'category/numbered_task/seed/repeat','experiment':config,'planned_episodes':len(cells),'model_path':os.environ.get('MODEL_PATH'),'s2_model':os.environ.get('R2_MODEL'),'source_hashes_ref':'.runtime/frozen_sources.json'})
     if not args.worker:
         import fcntl
         launch_lock = (root / "launch.lock").open("a")
@@ -286,11 +339,11 @@ def main():
     if not (root / "cells.json").exists():
         save(root / "cells.json", cells)
         save(root / "matrix_config.json", config)
-        save(root / "frozen_sources.json", source_hashes(args.config))
+        save(root / "frozen_sources.json", {**source_hashes(args.config), **({str(p):file_hash(p) for p in (root.parent/'config').rglob('*') if p.is_file()} if config.get('compact_output') else {})})
     elif read(root / "matrix_config.json") != config:
         raise ValueError("matrix configuration changed")
     if not args.worker and config.get("acceptance_config"):
-        if (root / "STOP").exists():
+        if stop_requested(root):
             return 130
         save(root / "matrix_status.json", {"status": "validating", "acceptance": str(root / "acceptance")})
         acceptance_path = ROOT / config["acceptance_config"]
@@ -298,7 +351,7 @@ def main():
         command = [sys.executable, str(Path(__file__).resolve()), "--config", str(acceptance_path), "--run-dir", str(acceptance_root)]
         acceptance = subprocess.Popen(command, start_new_session=True)
         while acceptance.poll() is None:
-            if (root / "STOP").exists():
+            if stop_requested(root):
                 acceptance_root.mkdir(parents=True, exist_ok=True)
                 (acceptance_root / "STOP").touch()
                 acceptance.wait(timeout=90)

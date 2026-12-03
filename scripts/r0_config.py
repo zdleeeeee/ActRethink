@@ -115,6 +115,8 @@ def parse_args(argv=None):
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--shared-config-dir", type=Path)
+    p.add_argument("--episode-path", type=Path)
     # Existing commands remain valid; explicit CLI overrides win over the profile.
     path_args = ("tasks-file", "model-path")
     int_args = ("gpu", "port", "repeats", "max-len", "max-context-images")

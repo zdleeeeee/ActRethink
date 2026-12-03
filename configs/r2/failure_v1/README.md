@@ -1,5 +1,13 @@
 # 按需 R2 首版
 
+当前完整复合任务评测配置为 `composite_event9.json`：仅按需R2，三个自定义任务、seed0、每任务repeat3次，共9局，沿用180秒预算。紧凑布局直接沿用旧批次的类别/编号任务/seed/repeat路径，例如 `compositional/000_actrethink_combat_zombie_skeleton/seed_0/repeat_000/`；不再增加episodes或episode文件夹。公共config与内部.runtime仍各保留一份，旧结果不搬动。
+
+新紧凑布局通过矩阵配置 `compact_output: true` 启用；单局流程验收配置为 `compact_review1.json`。公共配置只保存于run/config，单局证据直接写run/episodes/<任务>/seed_N/repeat_N，不再套完整suite或episode目录；私有锁、心跳、actor运行日志和作业恢复记录进入.runtime。根目录manifest/status/episodes.jsonl/summary.json/human_review.csv用于查阅；顶层STOP仍有效。S2原始请求和响应分别保存于单局s2_requests，事件日志只保留请求引用、响应正文及usage摘要，不重复Base64或完整reasoning。旧布局继续兼容，旧结果不迁移。截图和双视频的保存策略不变。
+
+2026-12-03 回复审计：旧27局72次S2完成记录中47次正文为空且finish_reason=length，4次为截断正文，另有2次网络超时。max_completion_tokens包含内部reasoning，不能当作最终指导字数。新配置4096总输出预算、60秒请求/年龄预算；正文仍要求简短，不采用length截断的回复，日志和视频明确显示预算耗尽。三个任务文本＋合成图实网复验通过，真实游戏中的复杂failure仍待重测。任务text只含初始配置和目标，自定义/评分信息移至actrethink_metadata；协作规则集中在evaluation-main/eval/system_prompts/Minecraft_coordination.txt，仅启用R2时注入system。
+
+2026-12-03 网络修复与本轮评测：`composite_event27.json` 仅按需R2，3个自定义任务×seed0/1/2×repeat0/1/2，共27局、各180秒；重复有独立目录并保留恢复计数。机器环境变量 `R2_DNS_CONFIG` 可指向 `configs/network/s2_doh.json`，仅S2客户端经HTTPS DNS解析模型域名，使用DNS TTL缓存，保持原域名SNI与证书校验，不固定模型服务器IP、不修改系统DNS、不安装后台系统服务。机器变量和密钥不提交，DNS配置和实现哈希进入新批次清单。
+
 2026-12-03 更新：S2证据改为动作块开始前的执行画面＋随后实际执行的逐tick输入；不发送S1原始六片提案或决策截图，不合并输入。按实际边界选取最近连续片段，图片数量超预算则缩短窗口，缺失边界图显式记录。旧dense_fps/dense_tail_seconds参数仅作旧配置兼容，不再控制取图。
 
 S1用“求助：……”报告困难，用“阶段完成：阶段；可见证据；请求下一目标”请求推进；报告由S2结合画面核实，不自动视作成功。S2正常plan通常10至30字，仅明确failure时增加必要操作细节，通常50字以内。

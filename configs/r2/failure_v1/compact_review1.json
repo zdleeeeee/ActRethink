@@ -1,0 +1,25 @@
+{
+  "profile": "configs/r2/failure_v1/composite_suite.json",
+  "conditions": {
+    "event": "configs/r2/failure_v1/event.json"
+  },
+  "tasks": [
+    "actrethink_collect_wood_craft_table"
+  ],
+  "seeds": [
+    0
+  ],
+  "watchdog": {
+    "poll_seconds": 15,
+    "heartbeat_timeout": 90,
+    "max_restarts": 2,
+    "phase_timeout": {
+      "loading_actor": 660,
+      "collecting": 1260,
+      "annotating": 900,
+      "starting": 90
+    }
+  },
+  "repeats": 1,
+  "compact_output": true
+}
