@@ -1,5 +1,19 @@
 # ActRethink：项目交接与工作约定
 
+2026-12-03 本周R2设计总览见plan/stage-02-event-driven-r2-design.md，按模块说明当前真实实现、参数历史、输入权限和已知不足。网络/协调/输出/额外游戏prompt已分别提交1d75846、60689ed、42ac28f、622f6bc。最新9局已结束：8运行完成、1连续非法输出失败，S2调用16/接纳15/超时1，双视频9/9完整，阶段完成报告0，全部未评分，不能据此认定任务成功或阶段协作可靠。
+
+2026-12-03 用户要求恢复旧批次风格：紧凑布局不再包含episodes层，直接类别/编号任务/seed/repeat（如compositional/000_任务/seed_0/repeat_000）。公共config和内部.runtime去重保留，旧结果不迁移。composite_event9配置三个自定义复合任务、仅event、seed0、每任务3repeat，共9局，其他已确认预算不变。90项Linux CPU回归通过，新批次状态以运行目录为准。
+
+2026-12-03 紧凑输出单局验收：compact_review1启用compact_output，共享config只冻结一次；单局直写episodes/<task>/seed_N/repeat_N，内部锁/心跳/actor日志/作业状态置于.runtime，无inputs/cells/attempt_0/episode套层。S2请求图片仅存请求文件，事件日志保留引用和响应摘要，原始响应单独保存。89项Linux CPU通过；真实采木→木板→工作台seed0/repeat0、180秒流程完成，S2两次均接纳且进入601条执行记录，0请求错误/截断，原始及标注均3657帧完整验证。run=D:/ActRethink-runtime/runs/r2-compact-review1-20261203_171637，证据results/r2_compact_output_20261203/verification.json；仅流程验收，未评分，不代表任务成功。
+
+## 用户约定：新增固定限制须先确认
+
+未经用户明确要求，不得擅自新增固定限制，包括但不限于token预算、回复字数硬上限、超时、调用次数、重试次数、阈值和强制截断。若认为确有必要，应先说明拟限制的内容、原因及对行为、成本和实验结果的影响，询问用户并获得明确同意后再实施；不能把建议值或未获确认的默认值当作授权。本条不自动撤销已有配置，也不替代用户已明确授权的限制。
+
+2026-12-03 回复审计与提示精简：旧27局已结束，72次S2完成含47次空正文length、4次截断正文、2次网络超时。新配置4096总输出token（含reasoning），请求与观测年龄60秒；拒绝length回复并明确显示预算耗尽。初始化只询问当前第一步。三项自定义任务text去掉实验身份与通信协议，身份留元数据；协作规则独立system片段Minecraft_coordination.txt，按用户格式另起一行报告阶段完成/求助。87项Linux CPU通过；原DoH上游当前超时，新增经验证的国内DoH主上游。三个任务文本＋合成灰图实网探测均返回完整简短正文，1.9至3.0秒；未进行真实游戏重测或启动新批次。证据results/r2_response_audit_20261203。
+
+2026-12-03 DNS修复：WSL默认DNS及公共UDP DNS不稳定，S2通过R2_DNS_CONFIG启用应用内HTTPS DNS，保留解析TTL和原域名TLS/SNI校验，不固定模型IP。系统DNS改动已撤回，未安装被审批拒绝的systemd服务。20次独立解析＋3次文本＋3次12合成图请求通过，86项Linux CPU回归通过。新composite_event27配置仅event条件，三自定义任务×seed0/1/2×3repeat=27局，各180秒，重复路径独立；真实状态以新run目录为准。证据results/r2_network_20261203，不将连通性验证当作任务成功。
+
 2026-12-03 阶段协作与证据更新：S1新增“阶段完成：阶段；证据；请求下一目标”，S2核实后推进plan，正常指导10至30字、failure时才补必要细节。S2输入为执行前截图＋随后实际逐tick输入，按真实动作块配对、不合并、不传原始六片提案或决策图；hold/idle单列，截断及缺失边界记录。三项自定义复合任务明确初始物资与定量要求，composite_matrix配置18局，未启动实机或恢复旧批次。81项Linux CPU回归通过，证据results/r2_execution_pairs_20261203；这不能证明S1阶段判断或求助能力已可靠。
 
 2026-12-03 修正：MCU改为普通源码目录，嵌套Git元数据备份.tmp/mcu-upstream-git，来源与许可证边界见MCU/UPSTREAM.md，未自动commit。两项simple任务提示明确初始物资和定量目标，新增自定义采木→木板→工作台任务。按需/周期S2默认第一帧初始化，网络错误脱敏分类、失败去重释放且最多3次尝试；KV重建允许继续裁剪最旧thought直至可容纳，当前单轮仍超限则507。新矩阵去掉cells/attempt_0并采用flat episode，验收目录仍独立保留。旧结果不改，不自动重启旧冻结批次；真实网络故障恢复与GPU容量恢复仍待实机验证。

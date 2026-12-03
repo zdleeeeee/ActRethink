@@ -1,5 +1,7 @@
 # Stage 02：实时快慢协作基线与实证诊断
 
+2026-12-03 当前R2代码与本周实验复盘见 [按需R2模块设计](stage-02-event-driven-r2-design.md)，涵盖执行证据、plan/failure通信、请求门控、缓存、网络和输出恢复；本文保留总体研究与基线安排。
+
 创建：2026-11-15；更新：2026-11-23。状态：依据导师讨论更新研究与实验计划，本文不代表stage4接入、GPT协作或world model已实现／验收。研究stage与模型checkpoint编号无关。
 
 **当前重点：以stage4为S1、GPT接口为S2，研究实时协作中的通信、信息供给与调用成本，以及world model能否改善这些问题。** 本阶段承接[Stage 01文献计划](stage-01-literature-priorities-and-baselines.md)，后续安排以“和导师讨论后”的结论为准。先取得少量可信轨迹，再确定预测目标与训练方式；world model收益有限也应如实记录。
