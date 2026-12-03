@@ -1,0 +1,8 @@
+{
+  "timeout_seconds": 4,
+  "upstreams": [
+    {"hostname": "dns.alidns.com", "bootstrap_ip": "223.5.5.5", "path": "/dns-query"},
+    {"hostname": "cloudflare-dns.com", "bootstrap_ip": "1.1.1.1", "path": "/dns-query"},
+    {"hostname": "dns.google", "bootstrap_ip": "8.8.8.8", "path": "/dns-query"}
+  ]
+}
