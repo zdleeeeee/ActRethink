@@ -143,6 +143,11 @@ class ChatGuidanceClient:
         self.url = base + "/chat/completions"
         self.key = os.environ[config["api_key_env"]]
         self.model = os.environ[config["model_env"]]
+        self.opener = None
+        dns_file = os.environ.get("R2_DNS_CONFIG")
+        if dns_file:
+            from eval.genshin.doh_transport import make_opener
+            self.opener = make_opener(json.loads(Path(dns_file).read_text(encoding="utf-8")))
         parsed = urlsplit(self.url)
         if (
             parsed.scheme not in ("http", "https")
@@ -169,7 +174,7 @@ class ChatGuidanceClient:
                 "Authorization": "Bearer " + self.key,
             },
         )
-        with urllib.request.urlopen(
+        with (self.opener.open if self.opener else urllib.request.urlopen)(
             request, timeout=self.config["timeout_seconds"]
         ) as response:
             return json.load(response)
@@ -246,8 +251,13 @@ class Coordinator:
         if "error" in result:
             self.failures += 1
             return
+        choice = (result.get("response", {}).get("choices") or [{}])[0]
+        if choice.get("finish_reason") == "length":
+            self.emit({"event":"s2_rejected", "request_id":pending["request_id"],
+                       "reason":"output_token_limit", "error":"S2 output truncated; reasoning and content share the completion budget"})
+            return
         try:
-            content = result["response"]["choices"][0]["message"]["content"]
+            content = result["response"]["choices"][0]["message"].get("content")
             if not isinstance(content, str) or not content.strip():
                 raise ValueError("S2 returned empty guidance")
             # Field names are application prompt choices, not transport schema.

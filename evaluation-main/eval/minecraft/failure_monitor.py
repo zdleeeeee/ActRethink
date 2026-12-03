@@ -7,15 +7,9 @@ import numpy as np
 from PIL import Image
 
 
-HELP_PROTOCOL = '''
-协作求助协议：确实遇到执行困难、识别不清或策略无效时，可在原有 thought 中另起一行：
-求助：操作|识别|策略；观察到的困难；希望指导模型回答的问题。
-没有困难不必报告，不要为了协议每轮思考。没有新信息时不要反复求助。
-等待回复时仍按原格式输出六组动作；根据当前画面继续有效操作、局部修正、拉远距离或暂缓交互。
-新指导可能滞后，先检查当前画面是否仍适用，始终保持最终目标。
-完成当前阶段且有可见依据时，在 thought 中另起一行：阶段完成：已完成的阶段；可见证据；请求下一目标。
-不要自行另立目标。等待下一阶段指导时保持安全；只有最终目标所有要求都有证据完成，才报告任务完成。
-'''
+from pathlib import Path
+
+HELP_PROTOCOL = (Path(__file__).resolve().parents[1] / 'system_prompts/Minecraft_coordination.txt').read_text(encoding='utf-8')
 
 
 def help_request(thought):

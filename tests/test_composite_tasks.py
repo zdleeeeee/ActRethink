@@ -14,8 +14,10 @@ class Tests(unittest.TestCase):
             config = yaml.safe_load((ROOT / f'MCU/MCU_benchmark/task_configs/compositional/{name}.yaml').read_text(encoding='utf-8'))
             self.assertEqual(config['custom_init_commands'][0], '/clear @s')
             self.assertTrue(all(c.startswith('/') for c in config['custom_init_commands']))
-            for word in ('自定义', '初始', '阶段完成', '求助'):
-                self.assertIn(word, config['text'])
+            self.assertTrue(config['actrethink_metadata']['custom_task'])
+            self.assertIn('初始', config['text'])
+            for word in ('自定义', '非官方', '阶段完成', '求助'):
+                self.assertNotIn(word, config['text'])
 
     def test_s2_prompt_is_high_level_and_execution_only(self):
         text = (ROOT / 'configs/r2/failure_v1/guidance_prompt.txt').read_text(encoding='utf-8')

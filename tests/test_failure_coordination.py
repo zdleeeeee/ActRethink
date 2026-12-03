@@ -89,6 +89,23 @@ class Tests(unittest.TestCase):
         self.assertEqual(help_request("观察\n求助：操作；点击没生效；怎样定位？")["kind"], "操作")
         self.assertIsNone(help_request("求助："))
 
+    def test_truncated_reply_is_rejected_even_when_content_exists(self):
+        for content in (None, '先采集，然'):
+            c, client, events = self.make()
+            client.complete = lambda body: {'choices':[{'finish_reason':'length','message':{'content':content}}], 'usage':{'completion_tokens':4096}}
+            c.config['initialize_s2'] = True
+            try:
+                c.advance(0, '')
+                for _ in range(100):
+                    c.poll()
+                    if c.completed:
+                        break
+                    time.sleep(.001)
+                self.assertEqual(c.version,0)
+                self.assertTrue(any(e.get('reason')=='output_token_limit' for e in events))
+            finally:
+                c.close()
+
     def test_continuous_hold_and_idle_are_not_failure(self):
         for source in ("model", "hold", "idle"):
             monitor = DifficultyMonitor(self.config()["monitor"])
@@ -139,6 +156,10 @@ class Tests(unittest.TestCase):
             for tick in range(1,5):
                 evidence.observe(tick, np.full((8,8,3), tick, dtype=np.uint8), {"keys":["LB"],"mouse":[0,0],"wheel":0})
                 evidence.queue.join()
+            initial, initial_actions, initial_coverage = evidence.select(0, "策略")
+            self.assertEqual([f[0] for f in initial], [0])
+            self.assertEqual(initial_actions, [])
+            self.assertEqual(initial_coverage['execution_blocks'], [])
             frames, actions, coverage = evidence.select(2, "操作")
             self.assertEqual([f[0] for f in frames], [0])
             self.assertEqual(frames[0][2], "0")
@@ -195,7 +216,7 @@ class Tests(unittest.TestCase):
                 if c.pending and not c.pending["queue"].empty():
                     break
                 time.sleep(.001)
-            now[0] = 40
+            now[0] = 100
             c.poll()
             self.assertEqual(c.version, 0)
             self.assertEqual(c.usage["total_tokens"], 9)
@@ -237,7 +258,7 @@ class Tests(unittest.TestCase):
             report = run_episode(env, S1(), args, Path(directory), "<instruction>", {"text": "goal"})
         self.assertEqual(report["fallback_actions"], 0)
         self.assertGreater(report["coordination"]["guidance_versions"], 0)
-        self.assertTrue(all("协作求助协议" in m[0]["content"] for m, _ in requests))
+        self.assertTrue(all("协作协议" in m[0]["content"] for m, _ in requests))
         self.assertTrue(all(k["context"]["reset"] for _, k in requests if "context" in k))
 
 

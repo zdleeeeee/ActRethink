@@ -12,6 +12,15 @@ from eval.minecraft.failure_monitor import DifficultyMonitor, help_request
 class EventCoordinator(Coordinator):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        original_emit = self.emit
+        def emit_event(row):
+            if row.get('response_file') and 'response' in row:
+                response = row['response']
+                row = dict(row, response={'usage':response.get('usage'), 'choices':[
+                    {'finish_reason':c.get('finish_reason'), 'message':{'content':c.get('message',{}).get('content')}}
+                    for c in response.get('choices',[])]})
+            original_emit(row)
+        self.emit = emit_event
         self.evidence = EvidenceBuffer(self.config["evidence"], self.encode, self.clock)
         self.monitor = DifficultyMonitor(self.config["monitor"])
         self.candidate = None
@@ -73,7 +82,7 @@ class EventCoordinator(Coordinator):
                 self.candidate = request
         mode = self.config["mode"]
         if mode != "off" and self.config.get("initialize_s2", False) and not self.initialized:
-            self.candidate = {"source": "initialization", "kind": "策略", "question": "根据任务文本和第一帧画面初始化任务步骤，明确完成条件、当前应执行的第一步及可见验证依据。不要假设动态状态。"}
+            self.candidate = {"source": "initialization", "kind": "策略", "question": "根据任务和第一帧画面，只给出当前第一步目标，不复述完整任务或阶段顺序。"}
         periodic = mode == "periodic" and tick / 20 >= self.next_due
         if periodic:
             self.next_due = (int(tick / 20 / self.config["period_seconds"]) + 1) * self.config["period_seconds"]
@@ -145,7 +154,10 @@ class EventCoordinator(Coordinator):
                     content.append({"type": "text", "text": json.dumps({"随后实际执行": block or {"executed_ticks": actions}, "说明": "逐tick实际输入，不是模型原始提案；不足四tick只表示截止时已执行部分或额外hold/idle。"}, ensure_ascii=False)})
                 body = {"model": self.model, "max_completion_tokens": self.config["max_completion_tokens"],
                         "messages": [{"role": "system", "content": self.config["prompt"]}, {"role": "user", "content": content}]}
-                record["request"] = body
+                if not self.archive_dir:
+                    record["request"] = body
+                else:
+                    record["request_file"] = f"s2_requests/{number}.request.json"
                 record["image_count"] = len(frames)
                 record["request_bytes"] = len(json.dumps(body).encode())
                 if self.archive_dir:
@@ -153,6 +165,9 @@ class EventCoordinator(Coordinator):
                 record["api_started_monotonic"] = self.clock()
                 record["request_preparation_seconds"] = record["api_started_monotonic"] - record["started_monotonic"]
                 record["response"] = self.client.complete(body)
+                if self.archive_dir:
+                    (self.archive_dir / f"{number}.response.json").write_text(json.dumps(record["response"],ensure_ascii=False),encoding='utf-8')
+                    record['response_file'] = f's2_requests/{number}.response.json'
             except Exception as exc:
                 record.update(transport_error(exc))
             record["returned_monotonic"] = self.clock()

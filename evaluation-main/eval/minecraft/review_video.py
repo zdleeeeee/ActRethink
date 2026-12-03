@@ -98,6 +98,8 @@ class EpisodeReview:
                 choices = response.get("choices") or []
                 message = choices[0].get("message", {}) if choices else {}
                 text = message.get("content") or row.get("error") or "（无文本）"
+                if choices and choices[0].get('finish_reason') == 'length':
+                    text = '（S2输出预算耗尽，回复被截断，未采用）'
                 try:
                     data = json.loads(text)
                     labels = {

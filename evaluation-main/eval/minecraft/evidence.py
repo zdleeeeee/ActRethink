@@ -86,6 +86,11 @@ class EvidenceBuffer:
                     selected_blocks.append({k:v for k,v in block.items() if k != "identity"} | {"end_tick": min(end, tick)})
             selected_blocks = selected_blocks[-limit:]
             selected = [frame_map[b["image_tick"]] for b in selected_blocks] if boundaries else frames[-limit:]
+            # Initialization can request frame zero after execution has already
+            # begun. It is valid evidence even though no tick had executed at zero.
+            if tick == 0:
+                selected = [f for f in all_frames if f[0] == 0]
+                selected_blocks = []
             if selected:
                 start = selected[0][0]
             actions = [a for a in self.actions if start <= a["tick"] <= tick]
