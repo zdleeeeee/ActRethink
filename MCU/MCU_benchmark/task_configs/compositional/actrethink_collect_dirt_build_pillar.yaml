@@ -4,7 +4,7 @@ custom_init_commands:
 - /give @s minecraft:dirt 64
 text: >-
   初始物资为1把木铲和64个泥土方块。
-  先从地面额外挖掘并拾取4个泥土方块，初始64个不计入；再用泥土搭建一个竖直、连续的4格高柱子。
+  先从地面额外挖掘并拾取4个泥土方块，初始64个不计入，新的泥土方块不一定会和原本64个泥土方块放于相同的快捷栏；再用泥土搭建一个竖直、连续的4格高柱子。
 actrethink_metadata:
   custom_task: true
   official_scoring: false
