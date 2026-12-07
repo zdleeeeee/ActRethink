@@ -26,10 +26,8 @@
     "history_seconds": 30,
     "max_bytes": 268435456,
     "queue_frames": 4,
-    "short_seconds": 3,
-    "long_seconds": 20,
-    "short_max_images": 12,
-    "long_max_images": 16
+    "window_seconds": 20,
+    "max_images": 16
   },
   "initialize_s2": false,
   "max_event_attempts": 3

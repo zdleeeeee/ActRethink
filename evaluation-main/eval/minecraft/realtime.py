@@ -46,6 +46,9 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
             from eval.minecraft.failure_monitor import HELP_PROTOCOL
             template += HELP_PROTOCOL
             Coordinator = EventCoordinator
+            if config.get('coordinator_type') == 'r2':
+                from eval.minecraft.r2_coordination import R2Coordinator
+                Coordinator = R2Coordinator
         coordinator = Coordinator(config, instruction, coordination_emit, encode_frame,
                                   archive_dir=output_dir / "s2_requests",
                                   **({"client": object()} if config.get("mode") == "off" else {}))

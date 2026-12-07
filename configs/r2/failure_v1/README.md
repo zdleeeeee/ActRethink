@@ -1,5 +1,7 @@
 # 按需 R2 首版
 
+2026-12-05：event配置显式选择`coordinator_type: r2`和`periodic_check_seconds: 20`。这是R2专属的事件＋兜底核查策略：自最近一次实际请求发出计墙钟，任意触发来源都重置计时；有请求在途时不并发，到期后在可用时核查。通用EventCoordinator无此定时器。取消问题kind分类，统一取证window_seconds/max_images，保留原策略默认的20秒/16图；source只作触发溯源。其他原有预算不变。新实验仍为三个复合任务×seed0×3repeat，使用新时间戳，旧结果不改。
+
 当前完整复合任务评测配置为 `composite_event9.json`：仅按需R2，三个自定义任务、seed0、每任务repeat3次，共9局，沿用180秒预算。紧凑布局直接沿用旧批次的类别/编号任务/seed/repeat路径，例如 `compositional/000_actrethink_combat_zombie_skeleton/seed_0/repeat_000/`；不再增加episodes或episode文件夹。公共config与内部.runtime仍各保留一份，旧结果不搬动。
 
 新紧凑布局通过矩阵配置 `compact_output: true` 启用；单局流程验收配置为 `compact_review1.json`。公共配置只保存于run/config，单局证据直接写run/episodes/<任务>/seed_N/repeat_N，不再套完整suite或episode目录；私有锁、心跳、actor运行日志和作业恢复记录进入.runtime。根目录manifest/status/episodes.jsonl/summary.json/human_review.csv用于查阅；顶层STOP仍有效。S2原始请求和响应分别保存于单局s2_requests，事件日志只保留请求引用、响应正文及usage摘要，不重复Base64或完整reasoning。旧布局继续兼容，旧结果不迁移。截图和双视频的保存策略不变。

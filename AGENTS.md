@@ -1,5 +1,7 @@
 # ActRethink：项目交接与工作约定
 
+2026-12-05 R2周期核查：按用户要求删除问题kind分类，统一既有20秒/16图执行证据窗口，source仅为触发来源。R2Coordinator独立实现最近实际HTTP发送后20秒墙钟兜底；任意请求重置，忙时不并发/不堆积，可用后发起到期核查，通用EventCoordinator无此timer。event配置显式选择r2，后续变体可不选用。95项Linux CPU通过。新实验仍三个任务×seed0×3repeat、各180秒，保留当前用户prompt修改，旧批次不覆盖；状态见新run目录，证据results/r2_periodic20_20261205。
+
 2026-12-03 本周R2设计总览见plan/stage-02-event-driven-r2-design.md，按模块说明当前真实实现、参数历史、输入权限和已知不足。网络/协调/输出/额外游戏prompt已分别提交1d75846、60689ed、42ac28f、622f6bc。最新9局已结束：8运行完成、1连续非法输出失败，S2调用16/接纳15/超时1，双视频9/9完整，阶段完成报告0，全部未评分，不能据此认定任务成功或阶段协作可靠。
 
 2026-12-03 用户要求恢复旧批次风格：紧凑布局不再包含episodes层，直接类别/编号任务/seed/repeat（如compositional/000_任务/seed_0/repeat_000）。公共config和内部.runtime去重保留，旧结果不迁移。composite_event9配置三个自定义复合任务、仅event、seed0、每任务3repeat，共9局，其他已确认预算不变。90项Linux CPU回归通过，新批次状态以运行目录为准。

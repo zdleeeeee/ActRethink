@@ -15,15 +15,14 @@ HELP_PROTOCOL = (Path(__file__).resolve().parents[1] / 'system_prompts/Minecraft
 def help_request(thought):
     completed = re.search(r"(?:^|\n)\s*阶段完成[：:]\s*([^\n]+)", thought or "")
     if completed and completed.group(1).strip():
-        return {"source": "s1_completion", "kind": "策略", "question": completed.group(1).strip()}
+        return {"source": "s1_completion", "question": completed.group(1).strip()}
     match = re.search(r"(?:^|\n)\s*求助[：:]\s*([^\n]+)", thought or "")
     if not match:
         return None
     text = match.group(1).strip()
     if not text:
         return None
-    kind = next((k for k in ("操作", "识别", "策略") if text.startswith(k)), "策略")
-    return {"source": "s1", "kind": kind, "question": text}
+    return {"source": "s1", "question": text}
 
 
 class DifficultyMonitor:
@@ -67,6 +66,6 @@ class DifficultyMonitor:
         suspicious = (not mostly_hold and change <= self.config["max_visual_change"]
                       and repeats >= self.config["min_repeated_attempts"])
         self.consecutive = self.consecutive + 1 if suspicious else 0
-        return {"source": "rule", "kind": "操作", "question": "重复交互且画面变化较小，请判断操作是否生效、是否属于正常等待，并给出可执行修正。",
+        return {"source": "rule", "question": "重复交互且画面变化较小，请判断操作是否生效、是否属于正常等待，并给出可执行修正。",
                 "visual_change": change, "repeated_attempts": repeats, "hold_suppressed": mostly_hold, "progress": "unknown",
                 "trigger": self.consecutive >= self.config["persistence_checks"]}

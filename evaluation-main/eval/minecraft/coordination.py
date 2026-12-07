@@ -48,6 +48,15 @@ def load_config(path):
     }
     if "s1_context_protocol" in data:
         expected.add("s1_context_protocol")
+    if 'coordinator_type' in data:
+        expected.add('coordinator_type')
+        if data['coordinator_type'] not in ('event', 'r2'):
+            raise ValueError('unknown coordinator_type')
+        if data['coordinator_type'] == 'r2':
+            expected.add('periodic_check_seconds')
+            value = data.get('periodic_check_seconds')
+            if type(value) not in (int,float) or not math.isfinite(value) or value <= 0:
+                raise ValueError('invalid periodic_check_seconds')
     if "mode" in data:
         expected |= {"mode", "monitor", "evidence", "cooldown_seconds", "max_observation_age_seconds"}
         for key in ("initialize_s2", "max_event_attempts"):
@@ -61,7 +70,7 @@ def load_config(path):
             raise ValueError("invalid coordination mode")
         groups = {
             "monitor": {"window_seconds", "check_seconds", "max_visual_change", "min_repeated_attempts", "persistence_checks", "max_hold_duty_cycle"},
-            "evidence": {"history_seconds", "max_bytes", "queue_frames", "short_seconds", "long_seconds", "short_max_images", "long_max_images"},
+            "evidence": {"history_seconds", "max_bytes", "queue_frames", "window_seconds", "max_images"},
         }
         for name, fields in groups.items():
             if name == "evidence":
@@ -71,7 +80,7 @@ def load_config(path):
             for key, value in data[name].items():
                 if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
                     raise ValueError(f"invalid {name}.{key}")
-            for key in fields & {"max_bytes", "queue_frames", "short_max_images", "long_max_images", "min_repeated_attempts", "persistence_checks"}:
+            for key in fields & {"max_bytes", "queue_frames", "max_images", "min_repeated_attempts", "persistence_checks"}:
                 if type(data[name][key]) is not int:
                     raise ValueError(f"{name}.{key} must be integer")
         for key in ("cooldown_seconds", "max_observation_age_seconds"):

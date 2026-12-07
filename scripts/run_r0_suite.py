@@ -544,7 +544,7 @@ def main(argv=None):
         )
         plan["coordination_source_sha256"] = {
             name: digest(ROOT / "evaluation-main/eval/minecraft" / name)
-            for name in ("coordination.py", "event_coordination.py", "failure_monitor.py", "evidence.py", "realtime.py", "run_eval.py")
+            for name in ("coordination.py", "event_coordination.py", "r2_coordination.py", "failure_monitor.py", "evidence.py", "realtime.py", "run_eval.py")
         }
         plan["coordination_client_sha256"] = digest(
             ROOT / "evaluation-main/eval/genshin/model_client.py"

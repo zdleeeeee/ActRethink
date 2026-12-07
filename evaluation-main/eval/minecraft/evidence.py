@@ -69,14 +69,13 @@ class EvidenceBuffer:
             finally:
                 self.queue.task_done()
 
-    def select(self, tick, kind):
+    def select(self, tick):
         with self.lock:
             all_frames = [f for f in self.frames if f[0] <= tick]
-            short = kind in ("操作", "识别")
-            duration = self.config["short_seconds"] if short else self.config["long_seconds"]
+            duration = self.config["window_seconds"]
             start = max(0, tick - int(duration * 20))
             frames = [f for f in all_frames if f[0] >= start]
-            limit = self.config["short_max_images"] if short else self.config["long_max_images"]
+            limit = self.config["max_images"]
             boundaries = list(self.blocks)
             frame_map = {f[0]: f for f in frames}
             selected_blocks = []

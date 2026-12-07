@@ -47,6 +47,15 @@ class EventCoordinator(Coordinator):
     def begin_execution(self, tick, source, block_id):
         self.evidence.mark_block(tick, source, block_id)
 
+    def request_key(self, candidate):
+        return (candidate['source'], candidate['question'], self.version)
+
+    def cooling_down(self, tick):
+        return tick - self.last_return_tick < self.config['cooldown_seconds'] * 20
+
+    def request_sent(self, stamp):
+        """Policy hook; the general event coordinator has no periodic fallback."""
+
     def poll(self):
         ready = self.pending and not self.pending["queue"].empty()
         pending = self.pending
@@ -82,7 +91,7 @@ class EventCoordinator(Coordinator):
                 self.candidate = request
         mode = self.config["mode"]
         if mode != "off" and self.config.get("initialize_s2", False) and not self.initialized:
-            self.candidate = {"source": "initialization", "kind": "策略", "question": "根据任务和第一帧画面，只给出当前第一步目标，不复述完整任务或阶段顺序。"}
+            self.candidate = {"source": "initialization", "question": "根据任务和第一帧画面，只给出当前第一步目标，不复述完整任务或阶段顺序。"}
         periodic = mode == "periodic" and tick / 20 >= self.next_due
         if periodic:
             self.next_due = (int(tick / 20 / self.config["period_seconds"]) + 1) * self.config["period_seconds"]
@@ -98,11 +107,11 @@ class EventCoordinator(Coordinator):
                 self.emit({"event": "difficulty_candidate", "tick": tick, **candidate})
         if self.closed or not (periodic or (mode == "event" and candidate) or (candidate and candidate["source"] == "initialization")):
             return
-        candidate = candidate or {"source": "periodic", "kind": "策略", "question": "根据当前执行证据，给出必要的策略修正。", "event_id": None}
-        key = (candidate["source"], candidate["question"], self.version)
+        candidate = candidate or {"source": "periodic", "question": "根据当前执行证据，给出必要的策略修正。", "event_id": None}
+        key = self.request_key(candidate)
         reason = ("busy" if self.pending else "budget" if self.calls >= self.config["max_calls"]
                   else "attempt_limit" if self.attempts.get(key, 0) >= self.config.get("max_event_attempts", 3)
-                  else "cooldown" if mode == "event" and tick - self.last_return_tick < self.config["cooldown_seconds"] * 20
+                  else "cooldown" if mode == "event" and self.cooling_down(tick)
                   else "duplicate" if mode == "event" and key in self.seen else None)
         if reason:
             if mode == "event" and reason in ("busy", "cooldown"):
@@ -112,12 +121,12 @@ class EventCoordinator(Coordinator):
             return
         selection_started = self.clock()
         evidence_tick = 0 if candidate["source"] == "initialization" and not self.initialized else tick
-        frames, actions, coverage = self.evidence.select(evidence_tick, candidate["kind"])
+        frames, actions, coverage = self.evidence.select(evidence_tick)
         if candidate["source"] == "initialization" and frames:
             if not self.initial_frames:
                 self.initial_frames = frames[:1]
             elif frames[0][0] != 0:
-                frames = self.initial_frames + frames[-(self.config["evidence"]["long_max_images"]-1):]
+                frames = self.initial_frames + frames[-(self.config["evidence"]["max_images"]-1):]
         coverage["selection_seconds"] = self.clock() - selection_started
         if not frames:
             self.candidate = candidate
@@ -163,6 +172,7 @@ class EventCoordinator(Coordinator):
                 if self.archive_dir:
                     (self.archive_dir / f"{number}.request.json").write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
                 record["api_started_monotonic"] = self.clock()
+                self.request_sent(record['api_started_monotonic'])
                 record["request_preparation_seconds"] = record["api_started_monotonic"] - record["started_monotonic"]
                 record["response"] = self.client.complete(body)
                 if self.archive_dir:

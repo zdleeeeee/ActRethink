@@ -86,7 +86,7 @@ class Tests(unittest.TestCase):
     def test_help_is_explicit(self):
         self.assertEqual(help_request("阶段完成：采木；看到原木拾取；请求下一步")["source"], "s1_completion")
         self.assertIsNone(help_request("不知道怎么办"))
-        self.assertEqual(help_request("观察\n求助：操作；点击没生效；怎样定位？")["kind"], "操作")
+        self.assertNotIn('kind', help_request("观察\n求助：操作；点击没生效；怎样定位？"))
         self.assertIsNone(help_request("求助："))
 
     def test_truncated_reply_is_rejected_even_when_content_exists(self):
@@ -137,7 +137,7 @@ class Tests(unittest.TestCase):
             for tick in range(1, 7):
                 evidence.observe(tick, np.zeros((8, 8, 3), dtype=np.uint8), {"keys": ["LB"], "mouse": [1, 0] if tick == 3 else [0, 0], "wheel": 0})
                 evidence.queue.join()
-            frames, runs, coverage = evidence.select(5, "操作")
+            frames, runs, coverage = evidence.select(5)
             self.assertTrue(all(f[0] <= 5 for f in frames))
             self.assertEqual([r["tick"] for r in runs], [1,2,3,4,5])
             self.assertEqual([r["tick"] for r in runs if r["action"]["mouse"] != [0, 0]], [3])
@@ -156,11 +156,11 @@ class Tests(unittest.TestCase):
             for tick in range(1,5):
                 evidence.observe(tick, np.full((8,8,3), tick, dtype=np.uint8), {"keys":["LB"],"mouse":[0,0],"wheel":0})
                 evidence.queue.join()
-            initial, initial_actions, initial_coverage = evidence.select(0, "策略")
+            initial, initial_actions, initial_coverage = evidence.select(0)
             self.assertEqual([f[0] for f in initial], [0])
             self.assertEqual(initial_actions, [])
             self.assertEqual(initial_coverage['execution_blocks'], [])
-            frames, actions, coverage = evidence.select(2, "操作")
+            frames, actions, coverage = evidence.select(2)
             self.assertEqual([f[0] for f in frames], [0])
             self.assertEqual(frames[0][2], "0")
             self.assertEqual([a["tick"] for a in coverage["execution_blocks"][0]["executed_ticks"]], [1,2])
