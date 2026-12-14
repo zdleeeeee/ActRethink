@@ -239,6 +239,7 @@ def create_app(backend, *, force_thinking_steps=135, history_rounds=15,
         with lock:
             return {'status':'ok','backend':'transformers_bf16_sdpa','dtype':'bfloat16',
                     'model_path':backend.model_path, 'context_scheme':'reasoning_reprefill',
+                    'training_context_export':True,
                     'max_len':backend.max_len,'max_context_images':max_context_images,
                     'force_thinking_steps':force_thinking_steps,'reasoning_history_rounds':history_rounds,
                     'cycle_images':None,'total_turns':session.total_turns,
@@ -311,19 +312,26 @@ def create_app(backend, *, force_thinking_steps=135, history_rounds=15,
                     reset_backend()
                     emit({'event':'generation_error','error':str(exc)})
                     raise HTTPException(500,str(exc)) from exc
+            training_context = None
+            if payload.get('include_training_context'):
+                training_context = {'schema':1, 'messages':copy.deepcopy(context),
+                                    'chat_template_kwargs':{'enable_thinking':False}}
             session.commit(user,reply)
             last_finished = time.monotonic()
             emit({'event':'generation','turn':session.total_turns,'force_thinking':force,
                   'seconds':last_finished-started,'prompt_tokens':backend.last_prompt_tokens,
                   'completion_tokens':backend.last_completion_tokens,
                   'timing':getattr(backend,'last_timings',{}),'reply':reply})
-            return {'id':f'bf16-{time.time_ns()}','object':'chat.completion','created':int(time.time()),
+            response = {'id':f'bf16-{time.time_ns()}','object':'chat.completion','created':int(time.time()),
                     'model':Path(backend.model_path).name,
                     'choices':[{'index':0,'message':{'role':'assistant','content':reply},
                                 'finish_reason':'stop' if '<|action_end|>' in reply else 'length'}],
                     'usage':{'prompt_tokens':backend.last_prompt_tokens,
                              'completion_tokens':backend.last_completion_tokens,
                              'total_tokens':backend.last_prompt_tokens+backend.last_completion_tokens}}
+            if training_context is not None:
+                response['training_context'] = training_context
+            return response
     return app
 
 

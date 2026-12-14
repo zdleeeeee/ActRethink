@@ -1123,7 +1123,8 @@ def _snapshot_reasoning_context() -> dict:
     }
 
 
-def _handle_chat(messages: list[dict], max_tokens: int, parse_ms: float = 0.0) -> tuple[str, dict]:
+def _handle_chat(messages: list[dict], max_tokens: int, parse_ms: float = 0.0,
+                 capture_training_context: bool = False) -> tuple[str, dict]:
     """Returns (reply, log_extras) — log_extras is merged into the request event."""
     _check_idle_reset()
     if _stateless:
@@ -1132,7 +1133,13 @@ def _handle_chat(messages: list[dict], max_tokens: int, parse_ms: float = 0.0) -
         messages = _reasoning_messages(messages)
     while True:
         try:
-            return _run_turn(messages, max_tokens, parse_ms)
+            reply, extras = _run_turn(messages, max_tokens, parse_ms)
+            if capture_training_context and _context_scheme == "reasoning_reprefill":
+                from training_context import snapshot
+                extras["training_context"] = snapshot(
+                    _state.system_prompt, _state.history, messages[-1],
+                    _state.persistent_user_prefix)
+            return reply, extras
         except _KVOverflow:
             if _context_scheme == "reasoning_reprefill_action_sliding":
                 # Make room one action at a time; rebuild pending-close tokens
@@ -1404,7 +1411,8 @@ async def chat_completions(request: Request):
     t0         = time.perf_counter()
 
     try:
-        reply, extras = _handle_chat(messages, max_tokens, parse_ms=parse_ms)
+        reply, extras = _handle_chat(messages, max_tokens, parse_ms=parse_ms,
+                                    capture_training_context=bool(body.get("include_training_context")))
         _record_history(cur_user, reply)
         # Read the turn index before advancing: a sawtooth boundary resets
         # episode_turns to 0, which would otherwise mislabel this turn's log.
@@ -1497,6 +1505,8 @@ async def chat_completions(request: Request):
     }
     if body.get("include_reasoning_context") and _context_scheme in ("reasoning_sliding", "reasoning_reprefill", "reasoning_reprefill_action_sliding"):
         response_body["reasoning_context"] = extras["reasoning_context"]
+    if "training_context" in extras:
+        response_body["training_context"] = extras["training_context"]
     return JSONResponse(response_body)
 
 
@@ -1510,6 +1520,8 @@ async def reset():
 async def health():
     return {
         "status":        "ok",
+        "model_path": os.path.realpath(MODEL_PATH),
+        "training_context_export": _context_scheme == "reasoning_reprefill",
         "reasoning_temperature": _executor.reasoning_temperature,
         "reasoning_top_p": _executor.reasoning_top_p,
         "action_top_p": 1.0,

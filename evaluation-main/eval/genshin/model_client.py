@@ -121,6 +121,8 @@ class GenshinModelClient:
             if getattr(self, "server_health", {}).get("context_protocol") != "persistent_user_prefix_v1":
                 raise RuntimeError("Server does not support persistent_user_prefix_v1")
             payload["context"] = context
+        if getattr(self, "capture_training_context", False):
+            payload["include_training_context"] = True
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
@@ -128,6 +130,7 @@ class GenshinModelClient:
             resp = self._session.post(self.api_url, data=orjson.dumps(payload), headers=headers, timeout=self.timeout)
             resp.raise_for_status()
             body = orjson.loads(resp.content)
+            self.last_training_context = body.get("training_context")
         except requests.HTTPError as exc:
             raise RuntimeError(
                 f"Model API HTTP {exc.response.status_code}: {exc.response.text[:500]}"
