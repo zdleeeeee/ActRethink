@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-12",
+  "scope": "Stage03 framework implementation and selected CPU regressions; not real-game or target-model training acceptance",
+  "watcher": {
+    "source_commit": "c54965d8f51ff0be10383a51f68ff6901cda3120",
+    "source": "https://github.com/T-Eric/mcu-watcher",
+    "license": "MIT",
+    "git_metadata_backup": ".tmp/mcu-watcher-upstream-git",
+    "nested_git_removed_from_source": true,
+    "catalog_consistency": "passed",
+    "fabric_tasks": 87,
+    "minestudio_stock_tasks": 6,
+    "real_game_acceptance": false
+  },
+  "validation": {
+    "selected_tests": 66,
+    "passed": 62,
+    "skipped": 4,
+    "failed": 0,
+    "patterns": [
+      "test_stage03.py",
+      "test_stage03_torch.py",
+      "test_minecraft_adapter.py",
+      "test_minecraft_realtime.py",
+      "test_minecraft_coordination.py",
+      "test_r2_periodic_check.py",
+      "test_bf16_service.py",
+      "test_minecraft_fixed_prefix.py"
+    ],
+    "compileall": "passed",
+    "git_diff_check": "passed",
+    "cli_help": "passed",
+    "windows_test_environment": "Python 3.13.9, -X utf8; test launcher maps mkdir mode to 0777 to avoid the sandbox/tempfile 0700 ACL failure. Production code unchanged by this launcher.",
+    "not_completed": [
+      "Two genuine torch/PEFT gradient/export tests skipped because training dependencies are unavailable",
+      "Two existing realtime batch CLI integration tests skipped because PyYAML is unavailable",
+      "Full HTTP API tests require unavailable orjson/FastAPI dependencies",
+      "BF16 tensor/input regressions require unavailable torch",
+      "Target Qwen processor and GPU LoRA backward",
+      "Merged checkpoint reload through the real FP8 service",
+      "Real MineStudio positive and negative task validation",
+      "Real S2 API and complete-video review validation",
+      "Independent post-training capability and retention evaluation",
+      "Fabric client and complete catalog integration"
+    ]
+  },
+  "execution": {
+    "gpu_training_started": false,
+    "game_started": false,
+    "historical_video_uploaded": false,
+    "new_fixed_experiment_budgets_added": false,
+    "committed": false
+  }
+}

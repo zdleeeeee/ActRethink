@@ -1,5 +1,11 @@
 # 测试入口
 
+Stage03：`python -m unittest discover -s tests -p 'test_stage03.py' -v`。
+覆盖Watcher替身与realtime控制器集成、奖励去重、训练数据审核／mask、课程和阶段恢复；
+同时检查vendored Watcher题库与源码一致。无需游戏、API或GPU，需NumPy。
+`test_stage03_torch.py`需要torch、Transformers及PEFT，检查真实LoRA梯度、保存恢复及合并；
+缺依赖时明确跳过。使用与真实验收边界见`docs/STAGE03.md`。
+
 按需R2：`test_failure_coordination.py` 覆盖困难信号、长按保护、证据因果性、求助和分段实机替身闭环；`test_experiment_matrix.py` 覆盖配对轮换、有界恢复、守护心跳和人工标签保留。守护进程测试需Linux，CPU替身测试不调用API或GPU。
 
 `test_r0_suite.py`：新R0单卡批量采集的dry-run、STOP、恢复、冻结输入和actor清理。
