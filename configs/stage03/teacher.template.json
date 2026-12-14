@@ -1,0 +1,11 @@
+{
+  "url": "https://YOUR-ENDPOINT/v1/chat/completions",
+  "model": "YOUR-MODEL",
+  "api_key_env": "STAGE03_TEACHER_KEY",
+  "timeout_seconds": null,
+  "frames_per_request": null,
+  "generation": {"stream": false},
+  "review_prompt": "阅读按时间顺序提供的视频片段，记录任务推进、具体操作弱项与帧编号证据。区分观察事实与原因假设，不生成键鼠动作示范。",
+  "synthesis_prompt": "汇总覆盖整局的片段复盘，给出弱项、证据区间、原因假设和可检验的练习建议。不要把未看到的状态当事实。",
+  "course_prompt": "只输出JSON课程，包含tasks和dependencies。严格使用提供的TaskSpec模板及支持的传感器；预算沿用模板已确认值。不要输出Python、shell或未支持的传感器。"
+}

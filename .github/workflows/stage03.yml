@@ -1,0 +1,13 @@
+name: Stage03 contracts
+on: [push, pull_request]
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m pip install -e . -e ./mcu-watcher/adapter numpy
+      - run: python -m unittest discover -s tests -p 'test_stage03.py' -v
+      - run: python -m mcu_watcher.catalog --check mcu-watcher/src/main/resources/microeval/watcher_catalog.json

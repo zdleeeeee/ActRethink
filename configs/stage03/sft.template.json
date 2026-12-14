@@ -1,0 +1,21 @@
+{
+  "base_model": "/absolute/path/to/original-unquantized-checkpoint",
+  "train_file": "/absolute/path/to/train/samples.jsonl",
+  "validation_file": "/absolute/path/to/validation/samples.jsonl",
+  "output_dir": "/absolute/path/to/new-training-run",
+  "revision": "sft-v1",
+  "rank": null,
+  "alpha": null,
+  "dropout": null,
+  "max_tokens": null,
+  "training_args": {
+    "learning_rate": null,
+    "gradient_accumulation_steps": null,
+    "per_device_train_batch_size": null,
+    "per_device_eval_batch_size": null,
+    "num_train_epochs": null,
+    "save_strategy": "epoch",
+    "eval_strategy": "epoch",
+    "seed": null
+  }
+}

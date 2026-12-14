@@ -1,0 +1,78 @@
+{
+  "revision": "round-v1",
+  "phases": {
+    "diagnose": {
+      "kind": "review",
+      "args": {
+        "config": null,
+        "video": "/absolute/path/to/authorized-new-episode.mp4",
+        "instruction": "原始任务指令",
+        "output": "/absolute/path/to/new-round/review"
+      }
+    },
+    "course": {
+      "kind": "course",
+      "args": {
+        "teacher": null,
+        "review": {"$ref": "diagnose.review"},
+        "template": null,
+        "selection": {"strategy": "fixed", "qualified": [], "scores": {}},
+        "output": "/absolute/path/to/new-round/course-response.json"
+      }
+    },
+    "collect": {
+      "kind": "collect",
+      "args": {
+        "config": {
+          "task": {"$ref": "course.selected_task"},
+          "seed": null,
+          "settle_ticks": null,
+          "reasoning": true,
+          "coordination_config": null,
+          "reward": null
+        },
+        "output": "/absolute/path/to/new-round/episode"
+      }
+    },
+    "dataset": {
+      "kind": "external",
+      "args": {
+        "config": {
+          "argv": [],
+          "cwd": "/absolute/path/to/ActRethink",
+          "env": {},
+          "result_file": "/absolute/path/to/new-round/dataset-result.json"
+        },
+        "output": "/absolute/path/to/new-round/dataset-job"
+      }
+    },
+    "train": {
+      "kind": "train",
+      "args": {
+        "config": null,
+        "merged_output": "/absolute/path/to/new-round/merged-model"
+      }
+    },
+    "evaluate": {
+      "kind": "external",
+      "args": {
+        "config": {
+          "argv": [],
+          "cwd": "/absolute/path/to/ActRethink",
+          "env": {"MODEL_PATH": {"$ref": "train.merged_model"}},
+          "result_file": "/absolute/path/to/new-round/evaluation-result.json"
+        },
+        "output": "/absolute/path/to/new-round/evaluation-job"
+      }
+    },
+    "accept": {
+      "kind": "accept",
+      "args": {
+        "artifact": {"$ref": "train"},
+        "metrics": {"$ref": "evaluate.metrics"},
+        "criteria": {},
+        "output": "/absolute/path/to/new-round/accepted-model.json"
+      }
+    }
+  }
+}
