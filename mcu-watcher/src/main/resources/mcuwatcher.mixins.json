@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "org.mcuwatcher.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "OreDropMixin",
+    "PickupMixin",
+    "DirtPlaceMixin",
+    "EndermanArenaMixin",
+    "CraftingResultMixin",
+    "ContainerClickMixin",
+    "ConsumeMixin",
+    "DropMixin",
+    "LiquidReactionMixin",
+    "ShearMixin",
+    "SleepMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

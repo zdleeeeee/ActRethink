@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcu-watcher"
+version = "0.3.0"
+description = "Task builders, JSONL telemetry and MineStudio adapter for MCU Watcher."
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = {text = "See the MCU Watcher repository README for Minecraft and MineStudio setup.", content-type = "text/plain"}
+
+[project.optional-dependencies]
+minestudio = ["minestudio==1.1.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

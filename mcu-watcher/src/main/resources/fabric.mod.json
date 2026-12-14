@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "mcuwatcher",
+  "version": "${version}",
+  "name": "MCU Watcher",
+  "description": "Reusable objective checkpoints and timing for Minecraft tasks.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["org.mcuwatcher.CatalogWatcher"]
+  },
+  "mixins": ["mcuwatcher.mixins.json"],
+  "depends": {
+    "minecraft": "26.3",
+    "fabricloader": ">=0.20.1",
+    "fabric-api": ">=0.169.0",
+    "java": ">=25"
+  },
+  "suggests": {
+    "speedrunigt": "*"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "key.category.mcuwatcher.controls": "MCU Watcher",
+  "key.mcuwatcher.menu": "Open task picker",
+  "mcuwatcher.title": "MCU Watcher",
+  "mcuwatcher.search": "Find by title or task ID",
+  "mcuwatcher.family.all": "All tasks",
+  "mcuwatcher.family.craft": "Craft & process",
+  "mcuwatcher.family.make": "Build & interact",
+  "mcuwatcher.family.combat": "Combat & entities",
+  "mcuwatcher.family.mine": "Mine & collect",
+  "mcuwatcher.family.explore": "Move & explore",
+  "mcuwatcher.start": "Start",
+  "mcuwatcher.stop": "Stop",
+  "mcuwatcher.hud_on": "HUD on",
+  "mcuwatcher.hud_off": "HUD off",
+  "mcuwatcher.result_count": "%s matching tasks",
+  "mcuwatcher.enable_hint": "To prepare this exam world, use /mcu_watch enable",
+  "mcuwatcher.enabled": "Exam world enabled. Press F8 to choose a task.",
+  "mcuwatcher.help": "F8 opens the picker. Commands include start, status, stop, enable and reload.",
+  "mcuwatcher.unknown_task": "Unknown Watcher task %s",
+  "mcuwatcher.reloaded": "Loaded %s Watcher tasks"
+}

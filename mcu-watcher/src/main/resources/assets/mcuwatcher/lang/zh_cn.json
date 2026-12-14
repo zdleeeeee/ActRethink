@@ -1,0 +1,22 @@
+{
+  "key.category.mcuwatcher.controls": "MCU Watcher",
+  "key.mcuwatcher.menu": "打开评测任务列表",
+  "mcuwatcher.title": "MCU Watcher 任务选择",
+  "mcuwatcher.search": "按英文名称或任务 ID 搜索",
+  "mcuwatcher.family.all": "所有任务",
+  "mcuwatcher.family.craft": "制作与加工",
+  "mcuwatcher.family.make": "建造与操作",
+  "mcuwatcher.family.combat": "战斗与实体",
+  "mcuwatcher.family.mine": "采掘与收集",
+  "mcuwatcher.family.explore": "移动与探索",
+  "mcuwatcher.start": "开始",
+  "mcuwatcher.stop": "结束",
+  "mcuwatcher.hud_on": "显示 HUD",
+  "mcuwatcher.hud_off": "隐藏 HUD",
+  "mcuwatcher.result_count": "找到 %s 项任务",
+  "mcuwatcher.enable_hint": "在考场世界运行 /mcu_watch enable 以启用评测",
+  "mcuwatcher.enabled": "已启用考场。按 F8 选择任务。",
+  "mcuwatcher.help": "按 F8 选任务。命令支持 start、status、stop、enable 和 reload。",
+  "mcuwatcher.unknown_task": "找不到任务 %s",
+  "mcuwatcher.reloaded": "已加载 %s 个 Watcher 任务"
+}
