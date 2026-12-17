@@ -246,6 +246,11 @@ class Coordinator:
         while self.actions and self.actions[0]["tick"] / 20.0 < cutoff:
             self.actions.popleft()
 
+    def observation_age(self, pending):
+        if getattr(self, 'execution_time_mode', 'realtime') == 'pause' and 'snapshot_tick' in pending:
+            return max(0., (self.current_tick - pending['snapshot_tick']) / 20.)
+        return self.clock() - pending['snapshot_time']
+
     def poll(self):
         if self.closed or self.pending is None or self.pending["queue"].empty():
             return
@@ -292,7 +297,8 @@ class Coordinator:
                 "request_id": pending["request_id"],
                 "version": self.version,
                 "monotonic": self.clock(),
-                "observation_age_seconds": self.clock() - pending["snapshot_time"],
+                "observation_age_seconds": self.observation_age(pending),
+                "observation_age_clock": 'game_ticks' if getattr(self, 'execution_time_mode', 'realtime') == 'pause' else 'wall',
                 "guidance": guidance,
             }
         )
@@ -406,6 +412,7 @@ class Coordinator:
             "queue": result,
             "request_id": request_id,
             "snapshot_time": frames[-1][1],
+            "snapshot_tick": round(frames[-1][0] * 20),
         }
         threading.Thread(target=work, daemon=True, name="minecraft-s2").start()
         self.emit(

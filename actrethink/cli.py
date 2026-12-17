@@ -29,6 +29,11 @@ def main(argv=None):
     command.add_argument("--replay", action="store_true")
     command = sub.add_parser("checkpoint-check")
     command.add_argument("path", type=Path)
+    command = sub.add_parser("relabel")
+    command.add_argument("facts", type=Path)
+    command.add_argument("evaluation", type=Path)
+    command.add_argument("reward", type=Path)
+    command.add_argument("--output", type=Path, required=True)
     command = sub.add_parser("reconcile")
     command.add_argument("round_dir", type=Path)
     command.add_argument("phase")
@@ -48,6 +53,9 @@ def main(argv=None):
     elif args.command == "checkpoint-check":
         from .training.lora import inspect_checkpoint
         result = inspect_checkpoint(args.path)
+    elif args.command == "relabel":
+        from .relabel import relabel
+        result = relabel(args.facts, read_json(args.evaluation), read_json(args.reward), args.output)
     elif args.command == "export":
         from .datasets import export_reviewed
         result = {"samples": len(export_reviewed(args.episode, read_json(args.review), args.output))}

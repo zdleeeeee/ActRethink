@@ -6,11 +6,19 @@ class R2Coordinator(EventCoordinator):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.last_sent_monotonic = None
+        self.last_sent_tick = None
 
     def request_sent(self, stamp):
+        self.last_sent_tick = self.current_tick
         self.last_sent_monotonic = stamp
+        self.emit({'event': 'r2_review_timer_reset', 'monotonic': stamp,
+                   'tick': self.last_sent_tick,
+                   'clock': 'game_ticks' if getattr(self, 'execution_time_mode', 'realtime') == 'pause' else 'wall'})
 
     def review_due(self):
+        if getattr(self, 'execution_time_mode', 'realtime') == 'pause':
+            return (self.config['mode'] == 'event' and self.last_sent_tick is not None
+                    and self.current_tick - self.last_sent_tick >= 400)
         return (self.config['mode'] == 'event' and self.last_sent_monotonic is not None
                 and self.clock() - self.last_sent_monotonic >= self.config['periodic_check_seconds'])
 

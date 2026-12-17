@@ -76,7 +76,7 @@ class WatcherEvaluator:
         self.result = {"status": environment.last_feedback.status, "reason": ""}
 
     def check_wall(self):
-        if self.result["status"] == "running" and time.monotonic() >= self.env.deadline:
+        if self.result["status"] == "running" and self.env.deadline is not None and time.monotonic() >= self.env.deadline:
             self.env.finish("truncated", "wall_timeout")
             self.result = {"status": "truncated", "reason": "wall_timeout"}
         return self.result
@@ -88,8 +88,13 @@ class WatcherEvaluator:
         return self.result
 
     def state(self):
-        return {**self.result, "backend": "watcher-minestudio-1.16.5",
-                "completed": list(self.env.last_feedback.completed)}
+        result = {**self.result, "backend": "watcher-minestudio-1.16.5",
+                  "completed": list(self.env.last_feedback.completed)}
+        if hasattr(self.env, "evaluation_result"):
+            result["evaluation"] = self.env.evaluation_result
+        else:
+            result["evaluation_mode"] = "legacy_ordered_checkpoints"
+        return result
 
 
 class ControlBridge:
@@ -99,6 +104,10 @@ class ControlBridge:
 
     def prepare_actions(self, actions):
         return self.environment.adapter.prepare_actions(actions)
+
+    def begin_execution(self, tick, source, observation_index):
+        self.environment.execution_context = {"controller_tick": tick,
+                    "source": source, "observation_index": observation_index}
 
     def step_tick(self, prepared):
         observation, feedback, terminated, truncated = self.environment.step_tick(prepared)
@@ -118,12 +127,26 @@ def collect(config, output):
     from eval.genshin.model_client import make_model_client
     task = TaskSpec(**config["task"])
     task.validate()
+    from .timing import validate_timing
+    time_mode = validate_timing(config)
+    coordination_settings = None
+    if config.get('coordination_config'):
+        from eval.minecraft.coordination import load_config
+        coordination_settings = load_config(config['coordination_config'])
     from .environments.watcher import scenario_for
     scenario_for(task)
     for name in ("seed", "settle_ticks"):
         if type(config[name]) is not int or config[name] < 0:
             raise ValueError(f"explicit nonnegative {name} required")
-    reward = CheckpointReward(**config["reward"])
+    reward = None
+    if task.evaluation is None:
+        reward = CheckpointReward(**config["reward"])
+    else:
+        from .fact_rewards import RewardSpec
+        from .task_specs import load_spec
+        from .environments.fact_watcher import CAPABILITIES
+        load_spec(task.evaluation).validate(CAPABILITIES)
+        RewardSpec(**config["reward"]).validate(CAPABILITIES)
     output = Path(output)
     if output.exists():
         raise FileExistsError("episode output exists; collect into a fresh directory")
@@ -144,18 +167,22 @@ def collect(config, output):
             if config.get("expected_model") and Path(client.server_health.get("model_path", "")).resolve() != Path(config["expected_model"]).resolve():
                 raise RuntimeError("server is not running the expected model checkpoint")
             client.reset()
-            env = WatcherEnvironment(MinecraftEnvAdapter(seed=config["seed"],
-                    settle_ticks=config["settle_ticks"], callbacks=[recorder]),
-                    reward, log=output / "private" / "watcher.jsonl", recorder=recorder)
+            adapter = MinecraftEnvAdapter(seed=config["seed"], settle_ticks=config["settle_ticks"], callbacks=[recorder])
+            if task.evaluation is None:
+                env = WatcherEnvironment(adapter, reward, log=output / "private" / "watcher.jsonl", recorder=recorder)
+            else:
+                from .environments.fact_watcher import FactWatcherEnvironment
+                env = FactWatcherEnvironment(adapter, config["reward"], log=output / "private" / "watcher.jsonl")
+            env.execution_time_mode = time_mode
             observation = env.reset(task)
             evaluator = WatcherEvaluator(env)
             captured = CapturingClient(client, output)
             args = SimpleNamespace(max_steps=0, reasoning=config["reasoning"], action_mapping="v2",
-                                   idle_hold_ticks=0, evaluation_mode="watcher", coordination_config=None)
+                                   idle_hold_ticks=0, evaluation_mode="watcher", coordination_config=None,
+                                   time_mode=time_mode)
             if config.get("coordination_config"):
-                from eval.minecraft.coordination import load_config
                 args.coordination_config = config["coordination_config"]
-                args.coordination_settings = load_config(args.coordination_config)
+                args.coordination_settings = coordination_settings
             template = (root / "evaluation-main/eval/system_prompts/Minecraft.txt").read_text(encoding="utf-8")
             template = template.replace("<thinking_mode>", "Adaptive Thinking" if config["reasoning"] else "Instant")
             state = {"image": observation.image}
@@ -168,7 +195,7 @@ def collect(config, output):
                                   task.instruction, evaluator, summary, state, emit, encode_rgb_frame)
             else:
                 summary.update(session_reusable=True, stop_reason="initial_goals_met",
-                               realtime={"control_wall_seconds": 0., "ticks": 0})
+                               time_mode=time_mode, realtime={"control_wall_seconds": 0., "ticks": 0})
             if evaluator.result["status"] == "running":
                 env.finish("aborted", summary.get("stop_reason", "controller_stopped"))
                 evaluator.result = {"status": "aborted", "reason": summary.get("stop_reason", "controller_stopped")}
@@ -180,6 +207,9 @@ def collect(config, output):
             env.finish("error", type(exc).__name__)
         raise
     finally:
+        if env is not None and hasattr(env, "evaluation_result"):
+            summary["task_evaluation"] = env.evaluation_result
+            summary["reward_valid"] = env.reward_result.value is not None
         try:
             if state is not None:
                 from PIL import Image

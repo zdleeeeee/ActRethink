@@ -9,7 +9,12 @@ def validate_course(course):
     if len(tasks) != len(course["tasks"]):
         raise ValueError("duplicate course task id")
     for task in tasks.values():
-        scenario_for(TaskSpec(**task))
+        spec = TaskSpec(**task)
+        scenario_for(spec)
+        if spec.evaluation is not None:
+            from .task_specs import load_spec
+            from .environments.fact_watcher import CAPABILITIES
+            load_spec(spec.evaluation).validate(CAPABILITIES)
     dependencies = course["dependencies"]
     if set(dependencies) != set(tasks):
         raise ValueError("dependencies must describe every task")

@@ -16,10 +16,11 @@ class TaskSpec:
     instruction: str
     scenario: dict
     game_ticks: int
-    wall_seconds: float
+    wall_seconds: float | None
     preparation_ticks: int
     revision: str
     backend: str = "minestudio-1.16.5"
+    evaluation: dict | None = None
 
     def validate(self):
         if self.backend != "minestudio-1.16.5":
@@ -31,8 +32,8 @@ class TaskSpec:
             value = getattr(self, name)
             if type(value) is not int or value <= 0:
                 raise ValueError(f"{name} must be an explicit positive integer")
-        if not isinstance(self.wall_seconds, (int, float)) or not math.isfinite(self.wall_seconds) or self.wall_seconds <= 0:
-            raise ValueError("wall_seconds must be explicit, positive and finite")
+        if self.wall_seconds is not None and (not isinstance(self.wall_seconds, (int, float)) or not math.isfinite(self.wall_seconds) or self.wall_seconds <= 0):
+            raise ValueError("wall_seconds must be positive and finite, or null for tick-only pause")
 
 
 @dataclass(frozen=True)

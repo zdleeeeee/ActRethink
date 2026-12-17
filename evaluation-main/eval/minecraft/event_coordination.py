@@ -64,7 +64,7 @@ class EventCoordinator(Coordinator):
         if ready:
             with pending["queue"].mutex:
                 failed = "error" in pending["queue"].queue[0]
-        if ready and not failed and self.clock() - self.pending["snapshot_time"] > self.config["max_observation_age_seconds"]:
+        if ready and not failed and self.observation_age(self.pending) > self.config["max_observation_age_seconds"]:
             result = self.pending["queue"].get_nowait()
             self.completed += 1
             for key, value in (result.get("response", {}).get("usage") or {}).items():
@@ -146,6 +146,7 @@ class EventCoordinator(Coordinator):
         result = queue.Queue(maxsize=1)
         # Age measures the newest transmitted observation; older context is timestamped separately.
         self.pending = {"queue": result, "request_id": request_id, "snapshot_time": frames[-1][1],
+                        "snapshot_tick": frames[-1][0],
                         "candidate": candidate, "event_key": key}
 
         def work():

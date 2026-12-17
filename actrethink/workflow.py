@@ -47,6 +47,9 @@ def operation(spec):
         from .datasets import export_reviewed
         samples = export_reviewed(args["episode"], args["review"], args["output"])
         return {"file": str(Path(args["output"]).resolve() / "samples.jsonl"), "samples": len(samples)}
+    if kind == "relabel":
+        from .relabel import relabel
+        return relabel(args["facts"], args["evaluation"], args["reward"], args["output"])
     if kind == "train":
         from .training.lora import LoRABackend, merge_adapter
         artifact = LoRABackend().train(args["config"])

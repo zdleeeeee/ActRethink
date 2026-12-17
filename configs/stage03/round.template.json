@@ -24,6 +24,7 @@
       "kind": "collect",
       "args": {
         "config": {
+          "time_mode": "pause",
           "task": {"$ref": "course.selected_task"},
           "seed": null,
           "settle_ticks": null,

@@ -1,4 +1,4 @@
-"""Single-owner, wall-clock-paced Minecraft control with pipelined inference."""
+"""Single-owner tick control: realtime pipeline or pause-during-inference execution."""
 import base64
 import copy
 from collections import deque
@@ -14,12 +14,16 @@ from eval.minecraft.actions import parse_minecraft_output
 
 def run_realtime_loop(env, client, args, output_dir, template, instruction,
                       evaluator, summary, state, emit, encode_frame):
-    """Execute the previous chunk while inferring the latest observation.
+    """Execute a realtime pipeline, or serialize observation/inference/action in pause.
 
     Only this thread touches the environment, evaluator and logs. A completed
     result waits behind the current chunk; there is never an inference backlog.
     """
     period = .05
+    mode = getattr(args, 'time_mode', 'realtime')
+    if mode not in ('realtime', 'pause'):
+        raise ValueError('controller mode must be realtime or pause')
+    paused = mode == 'pause'
     origin = deadline = time.monotonic()
     ticks = covered = overlap = overruns = invalid = 0
     pending = None
@@ -31,7 +35,7 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
     actions = deque()
     latencies, ages = [], []
     mcu = getattr(args, 'evaluation_mode', 'native') == 'mcu'
-    summary.update(time_mode='realtime', session_reusable=True)
+    summary.update(time_mode=mode, session_reusable=True)
     coordinator = None
     s1_thought = ''
     segment = None
@@ -52,6 +56,10 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
         coordinator = Coordinator(config, instruction, coordination_emit, encode_frame,
                                   archive_dir=output_dir / "s2_requests",
                                   **({"client": object()} if config.get("mode") == "off" else {}))
+        coordinator.execution_time_mode = mode
+        coordinator.current_tick = 0
+        coordination_emit({'event': 'execution_clock', 'time_mode': mode,
+                           'r2_periodic_check_ticks': 400 if paused and config.get('coordinator_type') == 'r2' else None})
         coordinator.observe(0, state['image'])
         if config.get('s1_context_protocol') == 'segmented_control_v3':
             from eval.minecraft.coordination import SegmentContext
@@ -75,7 +83,7 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                   'timestamp': datetime.now(timezone.utc).isoformat(),
                   'instruction': current_instruction, 'guidance_version': coordinator.version if coordinator else None, 'raw_output': None, 'thought': '',
                   'parsed_action': None, 'executed_action': None,
-                  'frame': f'frames/{index:06d}.jpg', 'time_mode': 'realtime'}
+                  'frame': f'frames/{index:06d}.jpg', 'time_mode': mode}
         user_context = None
         messages_system = template.replace('<instruction>', current_instruction)
         if segment_messages:
@@ -139,6 +147,7 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                     summary['stop_reason'] = 'wall_timeout'
                     break
                 if coordinator:
+                    coordinator.current_tick = ticks
                     coordinator.advance(ticks, s1_thought)
                 if not actions:
                     finish_active()
@@ -148,6 +157,23 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                     if invalid >= 3:
                         summary['stop_reason'] = 'consecutive_invalid_outputs'
                         break
+                    if paused:
+                        if pending is None:
+                            pending = submit()
+                        # No environment calls while waiting. Respect only an
+                        # explicitly configured real-time protection deadline.
+                        wall_deadline = getattr(getattr(evaluator, 'env', None), 'deadline', None)
+                        wait = max(0., wall_deadline - time.monotonic()) if wall_deadline is not None else None
+                        pending[0].join(timeout=wait)
+                        if pending[0].is_alive():
+                            evaluator.check_wall()
+                            summary['stop_reason'] = 'wall_timeout'
+                            break
+                        if evaluator and evaluator.check_wall()['status'] != 'running':
+                            summary['stop_reason'] = 'wall_timeout'
+                            break
+                        if coordinator:
+                            coordinator.poll()
                     if pending is not None and not pending[1].empty():
                         active = pending[1].get_nowait()
                         pending = None
@@ -156,7 +182,7 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                             active['execution_status'] = 'not_executed'
                             emit(active)
                             active = None
-                            raise RuntimeError('realtime model request failed; inspect execution.jsonl')
+                            raise RuntimeError(f'{mode} model request failed; inspect execution.jsonl')
                         thought = ''
                         try:
                             thought, parsed = parse_minecraft_output(
@@ -174,12 +200,12 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                             fallback = True
                         active.update(executed_action=parsed, executed_action_observation_index=active['observation_index'],
                                       execution_start_tick=ticks + 1, execution_start_monotonic=time.monotonic(),
-                                      reward=0., adapter={'executed_ticks': 0, 'time_mode': 'realtime',
+                                      reward=0., adapter={'executed_ticks': 0, 'time_mode': mode,
                                                           'action_mapping': getattr(env, 'action_mapping', 'v2'),
                                                           'simulated_seconds': 0., 'tick_actions': [], 'tick_inputs': []})
                         summary['steps'] += 1
                         summary['fallback_actions' if fallback else 'valid_actions'] += 1
-                        print(f"Step {summary['steps']}: realtime, thought={thought!r}, fallback={fallback}", flush=True)
+                        print(f"Step {summary['steps']}: {mode}, thought={thought!r}, fallback={fallback}", flush=True)
                         latencies.append(active['inference_seconds'])
                         ages.append(time.monotonic() - active['observation_monotonic'])
                         if args.reasoning and thought:
@@ -188,7 +214,7 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                             else:
                                 instruction = thought
                         # Pipeline the next request BEFORE executing this chunk.
-                        if invalid < 3 and (not args.max_steps or summary['steps'] < args.max_steps):
+                        if not paused and invalid < 3 and (not args.max_steps or summary['steps'] < args.max_steps):
                             pending = submit()
 
                 model_action = bool(actions)
@@ -220,6 +246,9 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                         hold_used += 1
                         held_ticks += 1
                 tick_started = time.monotonic()
+                if hasattr(env, 'begin_execution'):
+                    env.begin_execution(ticks, 'model' if model_action else 'hold' if held else 'idle',
+                                        active['observation_index'] if model_action else last_observation_index if held else None)
                 if coordinator and hasattr(coordinator, 'begin_execution'):
                     coordinator.begin_execution(ticks, 'model' if model_action else 'hold' if held else 'idle',
                                                 active['observation_index'] if model_action else None)
@@ -244,6 +273,7 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                                'input': info['adapter']['tick_inputs'][0],
                                'reward': float(reward), 'terminated': bool(terminated), 'truncated': bool(truncated)}
                 if coordinator:
+                    coordinator.current_tick = ticks
                     coordinator.observe(ticks, state['image'], tick_record['input'], **({'source': tick_record['source']} if 'mode' in coordinator.config else {}))
                 tick_log.write(json.dumps(tick_record, ensure_ascii=False) + '\n')
                 if active is not None:
@@ -255,13 +285,14 @@ def run_realtime_loop(env, client, args, output_dir, template, instruction,
                     if evaluation:
                         active['rollout' if mcu else 'evaluation'] = evaluation
                 # A completed tick occupies its 50ms slot, including the last tick.
-                deadline += period
-                now = time.monotonic()
-                if now > deadline:
-                    overruns += 1
-                    deadline = now
-                else:
-                    time.sleep(deadline - now)
+                if not paused:
+                    deadline += period
+                    now = time.monotonic()
+                    if now > deadline:
+                        overruns += 1
+                        deadline = now
+                    else:
+                        time.sleep(deadline - now)
                 if evaluation and evaluation['status'] != 'running':
                     summary['stop_reason'] = evaluation['reason']
                     break

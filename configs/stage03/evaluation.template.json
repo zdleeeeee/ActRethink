@@ -1,0 +1,25 @@
+{
+  "suite_revision": "pause-validation-v1",
+  "expected_model": "/absolute/path/to/deployed-model",
+  "episodes": [
+    {
+      "time_mode": "pause",
+      "group": "heldout-scene-identity",
+      "task": {
+        "id": "throw_a_snowball",
+        "instruction": "投掷一个雪球。初始已提供雪球。",
+        "scenario": {"stock": "throw_a_snowball"},
+        "evaluation": {"builtin": "throw_a_snowball"},
+        "game_ticks": null,
+        "wall_seconds": null,
+        "preparation_ticks": null,
+        "revision": "snowball-simple-v1"
+      },
+      "seed": null,
+      "settle_ticks": null,
+      "reasoning": true,
+      "coordination_config": null,
+      "reward": {"revision": "evaluation-zero-v1", "components": {}, "success_reward": 0, "failure_reward": 0}
+    }
+  ]
+}

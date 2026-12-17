@@ -10,8 +10,12 @@ def scenario_for(task):
     spec = task.scenario
     if set(spec) == {"stock"}:
         if spec["stock"] not in SCENARIOS:
-            raise ValueError("unknown stock MineStudio scenario")
-        scenario = SCENARIOS[spec["stock"]]
+            if task.evaluation is None:
+                raise ValueError("additional fixtures require an explicit versioned evaluation")
+            from .fixtures import additional_fixture
+            scenario = additional_fixture(spec["stock"])
+        else:
+            scenario = SCENARIOS[spec["stock"]]
     else:
         allowed = {"pitch", "loadout", "setup", "ready", "goals"}
         if set(spec) != allowed:
@@ -103,7 +107,7 @@ class WatcherEnvironment:
                 self.finish("error", "fixture_environment_ended")
                 raise RuntimeError("fixture environment ended")
         self.last_feedback = self.reward.update(self._state(state))
-        self.deadline = time.monotonic() + task.wall_seconds
+        self.deadline = (time.monotonic() + task.wall_seconds if task.wall_seconds is not None else None)
         return PolicyObservation(image, task.instruction)
 
     def _state(self, state):
@@ -112,7 +116,8 @@ class WatcherEnvironment:
     def step_tick(self, action):
         if self.runner is None or self.runner.round.status != "running":
             raise RuntimeError("no running Watcher episode")
-        image, _, terminated, truncated, info = self.adapter.step_tick(action)
+        mode = getattr(self, 'execution_time_mode', 'realtime')
+        image, _, terminated, truncated, info = self.adapter.step_tick(action, **({'time_mode': mode} if mode == 'pause' else {}))
         self.last_execution = info['adapter']
         state = self.runner.feed(info)
         reason = ""

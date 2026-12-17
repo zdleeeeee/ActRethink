@@ -107,4 +107,13 @@ class Teacher:
                   {"role": "user", "content": json.dumps({"review": visual_review,
                           "supported_template": template}, ensure_ascii=False)}], output, replay=replay)
         from .curricula import validate_course
-        return validate_course(json.loads(response))
+        course = validate_course(json.loads(response))
+        if isinstance(template, dict) and template.get("evaluation") is not None:
+            from dataclasses import asdict
+            from .task_specs import load_spec
+            expected = digest(asdict(load_spec(template["evaluation"])))
+            for task in course["tasks"]:
+                if task["id"] == template.get("id"):
+                    if task.get("evaluation") is None or digest(asdict(load_spec(task["evaluation"]))) != expected:
+                        raise ValueError("teacher cannot revise the fixed main-task evaluation; declare a distinct subtask")
+        return course

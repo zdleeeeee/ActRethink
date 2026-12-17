@@ -22,10 +22,11 @@ class Client:
         return {'choices':[{'finish_reason':'stop','message':{'content':'继续当前任务。'}}]}
 
 class Tests(unittest.TestCase):
-    def make(self, cls=R2Coordinator, blocked=False):
+    def make(self, cls=R2Coordinator, blocked=False, execution_mode='realtime'):
         config=load_config(ROOT/'configs/r2/failure_v1/event.json')
         self.now=[0.];self.events=[];self.client=Client(blocked)
         self.c=cls(config,'goal',self.events.append,lambda im:'AA==',client=self.client,clock=lambda:self.now[0])
+        self.c.execution_time_mode=execution_mode
         self.add_frame(0)
         self.c.advance(0,'')
         return self.c
@@ -69,5 +70,32 @@ class Tests(unittest.TestCase):
         request=next(e['request'] for e in self.events if e.get('event')=='s2_completed')
         text=json.loads(request['messages'][1]['content'][0]['text'])
         self.assertNotIn('kind',text['本次求助'])
+
+    def test_pause_uses_400_actual_ticks_not_wall_wait_and_accepts_fresh_game_observation(self):
+        c=self.make(execution_mode='pause')
+        self.now[0]=10000.
+        self.finish()
+        self.assertEqual(c.version,1)
+        self.add_frame(399);c.advance(399,'');self.assertEqual(c.calls,1)
+        self.add_frame(400);c.advance(400,'');self.assertEqual(c.calls,2);self.finish()
+        self.now[0]=20000.
+        c.advance(799,'');self.assertEqual(c.calls,2)
+        self.add_frame(800);c.advance(800,'');self.assertEqual(c.calls,3)
+
+    def test_pause_help_resets_tick_timer(self):
+        c=self.make(execution_mode='pause');self.finish()
+        self.add_frame(220);c.advance(220,'求助：目前受阻');self.assertEqual(c.calls,2);self.finish()
+        self.add_frame(619);c.advance(619,'求助：目前受阻');self.assertEqual(c.calls,2)
+        self.add_frame(620);c.advance(620,'求助：目前受阻');self.assertEqual(c.calls,3)
+
+    def test_pause_busy_request_defers_review_without_burst(self):
+        c=self.make(blocked=True,execution_mode='pause')
+        self.add_frame(400);c.advance(400,'');self.assertEqual(c.calls,1)
+        self.client.release.set()
+        for _ in range(200):
+            if not c.pending['queue'].empty():break
+            time.sleep(.001)
+        c.advance(401,'');self.assertEqual(c.calls,2);self.finish()
+        c.advance(402,'');self.assertEqual(c.calls,2)
 
 if __name__=='__main__':unittest.main()
