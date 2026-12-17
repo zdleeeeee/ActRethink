@@ -184,6 +184,15 @@ class PauseTests(unittest.TestCase):
                                              for mode in ('pause', 'realtime')]}, root)
             collect.assert_not_called()
 
+    def test_fixed_rule_plan_allows_pause_with_explicit_online_guidance(self):
+        from actrethink.self_training.planning import validate_plan
+        task = TaskSpec('throw_a_snowball', 'throw', {'stock': 'throw_a_snowball'},
+                       6, None, 10, 'v1', evaluation={'builtin': 'throw_a_snowball'})
+        validate_plan({'method': 'sft', 'collection': [{'group': 'train', 'config': {
+            'task': asdict(task), 'time_mode': 'pause', 'seed': 0, 'settle_ticks': 0,
+            'coordination_config': str(ROOT / 'configs/r2/failure_v1/event.json')}}],
+            'dataset': {'seed': 0, 'quotas': [{'task': task.id, 'source': 'current',
+                                             'samples': 1, 'replacement': False}]}}, {'heldout'})
 
 
 if __name__ == '__main__': unittest.main()

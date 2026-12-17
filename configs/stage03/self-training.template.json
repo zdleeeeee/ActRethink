@@ -1,0 +1,94 @@
+{
+  "revision": "fixed-self-training-v1",
+  "initial_model": "/absolute/path/to/unquantized-initial-model",
+  "training_environment": {"CUDA_VISIBLE_DEVICES": "0"},
+  "service": {
+    "argv": ["/absolute/path/to/python", "/absolute/path/to/server.py", "--host", "127.0.0.1", "--port", "8002"],
+    "cwd": "/absolute/path/to/ActRethink",
+    "env": {"MODEL_PATH": "{model}", "CUDA_VISIBLE_DEVICES": "0"},
+    "health_url": "http://127.0.0.1:8002/health",
+    "api_url": "http://127.0.0.1:8002/v1/chat/completions",
+    "startup_seconds": null,
+    "poll_seconds": null,
+    "request_seconds": null,
+    "shutdown_seconds": null,
+    "health_matches": {}
+  },
+  "training": {
+    "validation_file": "/absolute/path/to/heldout/samples.jsonl",
+    "rank": null,
+    "alpha": null,
+    "dropout": null,
+    "max_tokens": null,
+    "training_args": {
+      "learning_rate": null,
+      "gradient_accumulation_steps": null,
+      "per_device_train_batch_size": null,
+      "per_device_eval_batch_size": null,
+      "num_train_epochs": null,
+      "save_strategy": "epoch",
+      "eval_strategy": "epoch",
+      "seed": null
+    }
+  },
+  "evaluation": {
+    "suite_revision": "validation-and-retention-v1",
+    "episodes": [
+      {
+        "group": "heldout-scene-identity",
+        "time_mode": "pause",
+        "task": {
+          "id": "throw_a_snowball",
+          "instruction": "投掷一个雪球。初始已提供雪球。",
+          "scenario": {"stock": "throw_a_snowball"},
+          "evaluation": {"builtin": "throw_a_snowball"},
+          "game_ticks": null,
+          "wall_seconds": null,
+          "preparation_ticks": null,
+          "revision": "snowball-simple-v1"
+        },
+        "seed": null,
+        "settle_ticks": null,
+        "reasoning": true,
+        "coordination_config": null,
+        "reward": {"revision": "terminal-v1", "components": {}, "success_reward": 0, "failure_reward": 0}
+      }
+    ]
+  },
+  "acceptance": {},
+  "rounds": [
+    {
+      "method": "sft",
+      "collection": [
+        {
+          "group": "training-scene-identity",
+          "config": {
+            "time_mode": "pause",
+            "task": {
+              "id": "throw_a_snowball",
+              "instruction": "投掷一个雪球。初始已提供雪球。",
+              "scenario": {"stock": "throw_a_snowball"},
+              "evaluation": {"builtin": "throw_a_snowball"},
+              "game_ticks": null,
+              "wall_seconds": null,
+              "preparation_ticks": null,
+              "revision": "snowball-simple-v1"
+            },
+            "seed": null,
+            "settle_ticks": null,
+            "reasoning": true,
+            "coordination_config": null,
+            "reward": {"revision": "terminal-v1", "components": {}, "success_reward": 0, "failure_reward": 0}
+          }
+        }
+      ],
+      "dataset": {
+        "seed": null,
+        "quotas": [
+          {"task": "throw_a_snowball", "source": "current", "samples": null, "replacement": false},
+          {"task": "throw_a_snowball", "source": "history", "samples": 0, "replacement": false}
+        ]
+      }
+    }
+  ]
+}

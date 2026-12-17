@@ -9,10 +9,10 @@ from .storage import read_json
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("collect", "train", "round", "job", "course-check", "evaluate"):
+    for name in ("collect", "train", "round", "job", "course-check", "evaluate", "self-train"):
         command = sub.add_parser(name)
         command.add_argument("config", type=Path)
-        if name in ("collect", "round", "job", "evaluate"):
+        if name in ("collect", "round", "job", "evaluate", "self-train"):
             command.add_argument("--output", type=Path, required=True)
     command = sub.add_parser("export")
     command.add_argument("episode", type=Path)
@@ -39,8 +39,20 @@ def main(argv=None):
     command.add_argument("phase")
     command.add_argument("result", type=Path)
     command.add_argument("evidence", type=Path, help="JSON mapping artifact paths to SHA256")
+    command = sub.add_parser('self-train-reconcile')
+    command.add_argument('run_dir', type=Path)
+    command.add_argument('phase')
+    command.add_argument('result', type=Path)
+    command.add_argument('evidence', type=Path)
     args = parser.parse_args(argv)
-    if args.command == "collect":
+    if args.command == 'self-train':
+        from .self_training.runner import run
+        result = run(read_json(args.config), args.output)
+    elif args.command == 'self-train-reconcile':
+        from .self_training.runner import reconcile
+        reconcile(args.run_dir, args.phase, read_json(args.result), read_json(args.evidence))
+        result = {'reconciled': args.phase}
+    elif args.command == "collect":
         from .rollouts import collect
         result = collect(read_json(args.config), args.output)
     elif args.command == "train":

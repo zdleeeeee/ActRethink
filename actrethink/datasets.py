@@ -11,6 +11,8 @@ TOKENS = ("<|action_start|>", "<|action_end|>", "<|action_sep|>",
 
 
 def validate_sample(sample, root):
+    if sample.get('loss_mode', 'current_turn') not in ('current_turn', 'action_only'):
+        raise ValueError('unsupported supervision mode')
     messages, images = sample["messages"], sample["images"]
     if not messages or messages[-1]["role"] != "assistant" or not messages[-1]["content"]:
         raise ValueError("sample must end in a nonempty reviewed assistant target")
@@ -134,6 +136,17 @@ def supervision_labels(full_ids, prefix_ids, attention_mask=None):
     return labels
 
 
+def mask_action_labels(labels, ids, start_id, end_id):
+    """Mask unreviewed thought/text while preserving its causal conditioning."""
+    starts = [i for i, (value, label) in enumerate(zip(ids, labels))
+              if value == start_id and label != -100]
+    ends = [i for i, (value, label) in enumerate(zip(ids, labels))
+            if value == end_id and label != -100]
+    if len(starts) != 1 or len(ends) != 1 or starts[0] >= ends[0]:
+        raise ValueError('action-only supervision requires one ordered action span')
+    return [label if starts[0] <= i <= ends[0] else -100 for i, label in enumerate(labels)]
+
+
 class CurrentTurnCollator:
     """Causal multi-image batches, with no padding loss or silent truncation."""
     def __init__(self, processor, root, max_tokens):
@@ -165,6 +178,10 @@ class CurrentTurnCollator:
         attention = encoded.get("attention_mask")
         labels = supervision_labels(ids[0].tolist(), prefix_ids[0].tolist(),
                                     attention[0].tolist() if attention is not None else None)
+        if sample.get('loss_mode') == 'action_only':
+            labels = mask_action_labels(labels, ids[0].tolist(),
+                        self.processor.tokenizer.convert_tokens_to_ids('<|action_start|>'),
+                        self.processor.tokenizer.convert_tokens_to_ids('<|action_end|>'))
         encoded["labels"] = torch.tensor([labels], dtype=ids.dtype)
         return encoded
 
@@ -193,9 +210,14 @@ class CurrentTurnCollator:
         if ids.shape[-1] > self.max_tokens:
             raise ValueError("batch exceeds explicitly configured context; no automatic truncation")
         labels = []
-        for row, mask, prefix in zip(ids.tolist(), masks.tolist(), prefixes):
+        for sample, row, mask, prefix in zip(samples, ids.tolist(), masks.tolist(), prefixes):
             unpadded = [token for token, valid in zip(row, mask) if valid]
-            targets = iter(supervision_labels(unpadded, prefix))
+            target_labels = supervision_labels(unpadded, prefix)
+            if sample.get('loss_mode') == 'action_only':
+                target_labels = mask_action_labels(target_labels, unpadded,
+                            self.processor.tokenizer.convert_tokens_to_ids('<|action_start|>'),
+                            self.processor.tokenizer.convert_tokens_to_ids('<|action_end|>'))
+            targets = iter(target_labels)
             labels.append([next(targets) if valid else -100 for valid in mask])
         encoded["labels"] = torch.tensor(labels, dtype=ids.dtype)
         return encoded

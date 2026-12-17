@@ -31,7 +31,7 @@ class LoRABackend:
         return {"method": "sft", "precision": "bf16", "adapter": "lora",
                 "current_turn_loss": True, "rl": False, "mtp_training": False}
 
-    def validate(self, config):
+    def validate_settings(self, config):
         required = {"base_model", "train_file", "validation_file", "output_dir", "revision",
                     "rank", "alpha", "dropout", "max_tokens", "training_args"}
         if required - config.keys():
@@ -67,6 +67,8 @@ class LoRABackend:
         for name in ("num_train_epochs", "max_steps"):
             if name in args and (not isinstance(args[name], (int, float)) or not math.isfinite(args[name]) or args[name] <= 0):
                 raise ValueError(f"explicit positive {name} required")
+    def validate(self, config):
+        self.validate_settings(config)
         assert_disjoint(config["train_file"], config["validation_file"])
         inspect_checkpoint(config["base_model"])
 
@@ -132,15 +134,43 @@ class LoRABackend:
             for value in dataset.values:
                 value["_split"] = kind
         def collate(samples):
-            return collators[samples[0]["_split"]](samples)
+            encoded = collators[samples[0]["_split"]](samples)
+            encoded['_exposure_tasks'] = [s.get('channel', 'unspecified') for s in samples]
+            return encoded
         arguments = TrainingArguments(output_dir=str(output / "checkpoints"), bf16=True,
                 fp16=False,
                 remove_unused_columns=False, report_to=[], data_seed=config["training_args"]["seed"],
                 **config["training_args"])
-        trainer = Trainer(model=model, args=arguments, train_dataset=train, eval_dataset=val,
+        class ExposureTrainer(Trainer):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.exposure = {}
+
+            def compute_loss(self, model, inputs, *args, **kwargs):
+                tasks = inputs.pop('_exposure_tasks')
+                if model.training:
+                    for task, labels in zip(tasks, inputs['labels']):
+                        count = self.exposure.setdefault(task, {'samples': 0, 'supervised_tokens': 0})
+                        count['samples'] += 1
+                        count['supervised_tokens'] += int((labels[1:] != -100).sum().item())
+                return super().compute_loss(model, inputs, *args, **kwargs)
+
+        trainer = ExposureTrainer(model=model, args=arguments, train_dataset=train, eval_dataset=val,
                           data_collator=collate)
-        result = trainer.train(resume_from_checkpoint=config.get("resume_from"))
-        write_json(output / "training_metrics.json", result.metrics)
+        # Per-process counts include actual forwards, including distributed padding
+        # or repeated epochs. A resumed invocation is a separately identified segment.
+        import uuid
+        exposure_file = output / 'exposure' / f'{arguments.process_index}-{uuid.uuid4().hex}.json'
+        completed = False
+        try:
+            result = trainer.train(resume_from_checkpoint=config.get("resume_from"))
+            completed = True
+        finally:
+            write_json(exposure_file, {'tasks': trainer.exposure, 'global_step': trainer.state.global_step,
+                       'resume_from': config.get('resume_from'), 'completed': completed,
+                       'semantics': 'training forward attempts; current invocation; shifted non-masked labels'})
+        write_json(output / "training_metrics.json", {**result.metrics,
+                   'optimizer_steps': trainer.state.global_step})
         trainer.save_state()
         adapter = output / "adapter"
         trainer.save_model(str(adapter))
