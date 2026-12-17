@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-16",
+  "suite_patterns": [
+    "test_self_training.py",
+    "test_stage03.py",
+    "test_stage03_torch.py",
+    "test_task_facts.py",
+    "test_minecraft_adapter.py",
+    "test_minecraft_realtime.py",
+    "test_minecraft_coordination.py",
+    "test_r2_periodic_check.py",
+    "test_bf16_service.py",
+    "test_minecraft_fixed_prefix.py"
+  ],
+  "tests": 101,
+  "passed": 97,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [
+    {
+      "test": "test_current_turn_collator_and_lora_update_reload_merge (test_stage03_torch.GradientTests.test_current_turn_collator_and_lora_update_reload_merge)",
+      "reason": "requires torch, transformers and peft; no mock gradient verification"
+    },
+    {
+      "test": "test_inference_only_weights_survive_export (test_stage03_torch.GradientTests.test_inference_only_weights_survive_export)",
+      "reason": "requires torch, transformers and peft; no mock gradient verification"
+    },
+    {
+      "test": "test_batch_aborts_before_resetting_busy_model_for_next_seed (test_minecraft_realtime.Tests.test_batch_aborts_before_resetting_busy_model_for_next_seed)",
+      "reason": "PyYAML required for batch CLI integration"
+    },
+    {
+      "test": "test_batch_freezes_and_forwards_mode_and_rejects_cross_mode_resume (test_minecraft_realtime.Tests.test_batch_freezes_and_forwards_mode_and_rejects_cross_mode_resume)",
+      "reason": "PyYAML required for batch CLI integration"
+    }
+  ],
+  "verification": "CPU contracts, fake multi-round training and actual local HTTP service; no game, GPU training, model inference or external API",
+  "test_harness": "Windows Python temporary-directory mode 0700 sandbox ACL workaround: test-process os.mkdir mode normalized to 0777; production permissions unchanged"
+}

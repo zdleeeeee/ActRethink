@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-15",
+  "scope": "Versioned task facts, fixed evaluation, independent reward and offline relabel implementation",
+  "validation": {
+    "tests_run": 86,
+    "passed": 82,
+    "skipped": 4,
+    "failed": 0,
+    "new_task_fact_tests": 20,
+    "patterns": [
+      "test_task_facts.py",
+      "test_stage03.py",
+      "test_stage03_torch.py",
+      "test_minecraft_adapter.py",
+      "test_minecraft_realtime.py",
+      "test_minecraft_coordination.py",
+      "test_r2_periodic_check.py",
+      "test_bf16_service.py",
+      "test_minecraft_fixed_prefix.py"
+    ],
+    "skipped_reasons": [
+      "Two torch/PEFT tests require unavailable training dependencies",
+      "Two existing realtime batch CLI tests require unavailable PyYAML"
+    ],
+    "syntax_compile": "passed",
+    "diff_check": "passed",
+    "test_environment": "Python 3.13.9 on Windows; -X utf8 and a test-launcher-only mkdir mode override were used for the previously identified sandbox tempfile ACL issue. Production permission handling was not changed."
+  },
+  "implemented": [
+    "Backend evidence and three-valued predicate library",
+    "Independent fixed task evaluation with progress, time and extra metrics",
+    "Versioned simplified six-task profiles, preserving original stock rules",
+    "Representative crafting-table and category-level zombie fixtures and specifications",
+    "Private per-tick fact capture with actual execution references",
+    "Independent first/current component rewards and terminal rewards",
+    "Offline reward relabel with immutable evaluation fingerprint and missing-evidence rejection",
+    "Legacy configuration compatibility and mixed-definition evaluation guards"
+  ],
+  "not_verified_or_not_implemented": [
+    "Real MineStudio task positive and negative runs",
+    "Actual engine field availability and event reliability",
+    "Target visibility or target-specific damage sensors",
+    "Specified-UUID kill attribution",
+    "Target-model GPU training or model capability improvement",
+    "Actual PPO or PPO-plus-SFT joint optimization",
+    "Complete periodic reflection and multi-round curriculum learning loop",
+    "Fabric client migration"
+  ],
+  "execution": {
+    "real_game_started": false,
+    "gpu_training_started": false,
+    "external_model_called": false,
+    "historical_results_modified": false,
+    "new_fixed_experiment_limits_added": false,
+    "committed": false
+  }
+}

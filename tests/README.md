@@ -1,5 +1,9 @@
 # 测试入口
 
+任务事实与简化评测：`python -m unittest discover -s tests -p test_task_facts.py -v`。
+覆盖三值事实、当前／历史进展、独立终局与额外指标、首次奖励去重、重标与版本保护、六题正反例及新环境替身接入。
+不需要游戏、模型或API；CI同时运行此组及原Stage03测试。
+
 Stage03：`python -m unittest discover -s tests -p 'test_stage03.py' -v`。
 覆盖Watcher替身与realtime控制器集成、奖励去重、训练数据审核／mask、课程和阶段恢复；
 同时检查vendored Watcher题库与源码一致。无需游戏、API或GPU，需NumPy。
@@ -46,3 +50,9 @@ R2 CPU 协调与实时闭环：`python -m unittest discover -s tests -p test_min
 固定 system 前缀／原 FP8 warm/cold 消息准备：`python -m unittest discover -s tests -p test_minecraft_fixed_prefix.py`。无 GPU 或外部 API。
 
 逐tick标注视频：`python -m unittest discover -s tests -p test_review_video.py`，覆盖时序隔离、动作表示和主区域缩放。
+
+## 多轮固定规则自训练
+
+`python -m unittest discover -s tests -p 'test_self_training.py' -v` 覆盖多轮模型传递、配额和历史回放、去重、场景隔离、成功轨迹过滤、动作监督掩码、停止／恢复及真实本地 HTTP 服务生命周期；不调用外部 API、Minecraft 或 GPU。
+
+暂停推理采集／评测：`python -m unittest discover -s tests -p 'test_minecraft_pause.py' -v`。覆盖推理期间不推进tick、动作后新画面、部分动作、真实上下文导出、可选墙钟保护及Stage03入口。`test_r2_periodic_check.py` 同时检查 realtime 的20秒和 pause 的400tick语义；不调用外部S2。
