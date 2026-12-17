@@ -33,6 +33,7 @@ SFT在独立Linux/CUDA环境安装`.[sft]`；torch需按目标CUDA环境安装�
 
 复制`configs/stage03/collection.template.json`到本地配置，填写任务与模型参数。
 `game_ticks`是正式20Hz环境tick预算，`preparation_ticks`是场景未就绪时允许额外等待的tick。
+按用户确认，采集、评测及自训练模板统一使用 `game_ticks: 2400`，即120秒游戏时间；任务成功可提前结束。该值为可修改的实验配置，不是框架硬上限，旧运行配置不迁移。
 `wall_seconds`从ready后计真实耗时，包括推理等待；pause 下可显式设为 null，只按 game_ticks 限制任务；填正值则额外启用真实墙钟保护。其他预算 null 仍须填写。
 `settle_ticks`使用现有adapter初始化语义。不会继承Watcher原有1000步／60步固定值。
 
@@ -256,6 +257,7 @@ python -m actrethink self-train configs/stage03/my-self-training.json --output /
 从 `configs/stage03/self-training.template.json` 复制配置。除 pause 下用于关闭墙钟保护的 `wall_seconds: null` 外，其他 `null`、模型路径、服务命令、端口和接纳标准须明确填写；模板不能直接运行。实现设计见 [Stage 03-05](../plan/stage-03-05-fixed-rule-self-training.md)。旧 `round` 命令保持兼容。
 
 - `rounds` 的长度是 SI 轮次数；每项 `collection` 的长度是该轮采集局数。增加任务或不同 seed/repeat 时增加对应 episode，`group` 填真实场景来源组。
+- 固定规则自训练允许局中 S2 指导：每局 `collection.config.coordination_config` 指向已有 R2 配置，或设为 `null` 使用独立 S1；验证 episode 同样可独立配置。它与固定课程／配额分开，pause 下仍沿用上文的 tick 时间协议。轮汇总 `collection_s2_calls` 统计实际采集调用，`organization_cost` 单独记录课程组织成本；自动导出的训练上下文保留实际指导。对照实验应保持指导条件一致。
 - `dataset.quotas` 分别为每个 task 的 `current` 和 `history` 指定 `samples` 与 `replacement`。第一轮没有历史数据时，历史配额应为零；未来轮次按实验设计填写。配额单位是当前轮监督样本，不是整局。
 - `training` 使用现有 LoRA 参数；轮次运行器注入 base_model、train_file、output_dir 和 revision。`training_environment` 显式选择训练 GPU；`service.env` 独立指定推理 GPU。两阶段串行，不抢占或关闭外部服务。
 - 服务 `argv`／`env` 中的 `{model}` 替换为该阶段权重路径，不经 shell；直接启动真正的服务器。原 FP8 服务用 `MODEL_PATH`，BF16 服务需在 argv 传 `--model-path {model}`。运行器不自动转换权重或切换后端；SFT 初始权重必须非量化。

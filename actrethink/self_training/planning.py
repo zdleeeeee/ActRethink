@@ -26,6 +26,11 @@ class DatasetPlan(TypedDict):
 
 
 def validate_plan(plan, heldout_groups):
+    """Validate learning allocation; online S2 is an independent episode setting.
+
+    coordination_config is passed through to the existing collector in both
+    pause and realtime modes. Fixed organization does not imply unassisted play.
+    """
     if plan.get('method') != 'sft':
         raise ValueError('only SFT is implemented; RL requires a capable training backend')
     if not plan.get('collection'):

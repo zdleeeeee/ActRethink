@@ -146,6 +146,51 @@ class SelfTrainingTests(unittest.TestCase):
         self.assertEqual(result['current_model'], str(Path(config['initial_model']).resolve()))
         self.assertEqual(len(runtime.collections), 1)
 
+    def test_pause_with_online_s2_preserves_episode_settings_and_costs(self):
+        config = self.config()
+        expected = []
+        for index, plan in enumerate(config['rounds']):
+            episode = plan['collection'][0]['config']
+            episode.update(time_mode='pause', coordination_config='configs/r2/explicit-guidance.json')
+            episode['task'].update(wall_seconds=None, game_ticks=24 + index * 4)
+            expected.append(copy.deepcopy(episode))
+        evaluation = config['evaluation']['episodes'][0]
+        evaluation.update(time_mode='pause', coordination_config='configs/r2/explicit-guidance.json')
+        evaluation['task']['wall_seconds'] = None
+        before = copy.deepcopy(config)
+        runtime = FakeRuntime()
+        collect = runtime.collect
+        def assisted(cfg, output):
+            report = collect(cfg, output)
+            report['coordination'] = {'calls': 3}
+            write_json(output / 'report.json', report)
+            return report
+        runtime.collect = assisted
+        evaluate = runtime.evaluate
+        def check_evaluation(cfg, output, **kwargs):
+            self.assertEqual(cfg['episodes'], config['evaluation']['episodes'])
+            return evaluate(cfg, output, **kwargs)
+        runtime.evaluate = check_evaluation
+        result = run(config, self.root / 'run', runtime=runtime)
+        self.assertEqual(config, before)
+        for actual, original in zip(runtime.collections, expected):
+            self.assertEqual({k: v for k, v in actual.items() if k != 'expected_model'}, original)
+        self.assertEqual([r['collection_s2_calls'] for r in result['rounds']], [3, 3])
+        self.assertTrue(all(r['organization_cost']['teacher_calls'] == 0 for r in result['rounds']))
+
+    def test_success_export_retains_actual_s2_guidance_context(self):
+        episode = self.root / 'assisted'
+        config = episode_config()
+        config['coordination_config'] = 'configs/r2/explicit-guidance.json'
+        write_episode(episode, config)
+        record = list(rows(episode / 'execution.jsonl'))[0]
+        record['training_messages'].insert(0, {'role': 'system', 'content': 'S2指导：瞄准后投掷。'})
+        (episode / 'execution.jsonl').unlink()
+        append(episode / 'execution.jsonl', record)
+        samples, _ = SuccessSelector().select(episode, 'train')
+        self.assertEqual(samples[0]['messages'][:-1], record['training_messages'])
+        self.assertEqual(samples[0]['loss_mode'], 'action_only')
+
     def test_unusable_sessions_rotate_owned_services_without_recollecting(self):
         config = self.config()
         config['rounds'] = config['rounds'][:1]

@@ -42,7 +42,7 @@
           "instruction": "投掷一个雪球。初始已提供雪球。",
           "scenario": {"stock": "throw_a_snowball"},
           "evaluation": {"builtin": "throw_a_snowball"},
-          "game_ticks": null,
+          "game_ticks": 2400,
           "wall_seconds": null,
           "preparation_ticks": null,
           "revision": "snowball-simple-v1"
@@ -69,7 +69,7 @@
               "instruction": "投掷一个雪球。初始已提供雪球。",
               "scenario": {"stock": "throw_a_snowball"},
               "evaluation": {"builtin": "throw_a_snowball"},
-              "game_ticks": null,
+              "game_ticks": 2400,
               "wall_seconds": null,
               "preparation_ticks": null,
               "revision": "snowball-simple-v1"
